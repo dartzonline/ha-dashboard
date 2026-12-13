@@ -1,0 +1,16 @@
+.hatch-view { display: flex; flex-direction: column; min-height: 0; }
+.hatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; flex: 1; min-height: 0; overflow-y: auto; }
+.hatch-card { display: flex; flex-direction: column; align-items: stretch; justify-content: space-evenly; gap: .6rem; padding: 1rem; }
+.hatch-card h3 { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.hatch-card p { margin: 0; color: var(--muted); }
+.hatch-orb { align-self: center; display: grid; place-items: center; width: 9rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--muted); background: var(--surface-raised); color: inherit; cursor: pointer; }
+.hatch-orb svg { width: 3.5rem; height: 3.5rem; }
+.hatch-orb.is-on { border-color: var(--hatch-glow); box-shadow: 0 0 2.5rem var(--hatch-glow), inset 0 0 2rem var(--hatch-glow); }
+.hatch-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem; }
+.hatch-swatch { width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 2px solid var(--surface-raised); cursor: pointer; }
+.hatch-button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: .4rem .8rem; border-radius: .6rem; border: 1px solid transparent; background: var(--surface-raised); color: inherit; font: inherit; cursor: pointer; }
+.hatch-button[aria-pressed='true'] { border-color: currentColor; }
+.hatch-sounds { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.hatch-times { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.hatch-times label { display: flex; flex-direction: column; gap: .2rem; color: var(--muted); }
+.hatch-times input { min-height: 2.75rem; font: inherit; color: inherit; background: var(--surface-raised); border: 1px solid transparent; border-radius: .6rem; padding: 0 .5rem; }

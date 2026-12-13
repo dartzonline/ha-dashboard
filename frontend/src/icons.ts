@@ -31,6 +31,7 @@ export const sectionIcons: Record<string, LucideIcon> = {
   security: Shield,
   lights: Lightbulb,
   appliances: WashingMachine,
+  hatch: Baby,
   roborock: Bot,
   scenes: Sparkles,
   photos: Image,

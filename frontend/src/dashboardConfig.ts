@@ -121,7 +121,18 @@ export const dashboardSections: DashboardSection[] = [
       { entityId: 'light.smart_wi_fi_switch_4', label: 'Garage light', kind: 'toggle', icon: 'warehouse' },
       { entityId: 'light.media_room_media_hue', label: 'Media Hue', kind: 'toggle', icon: 'sparkles' },
       { entityId: 'light.my_rest_clock', label: 'Nursery clock', kind: 'toggle', icon: 'moon' },
+      { entityId: 'light.master_bedroom_hatch_8dd788_night_light', label: 'Hatch light', kind: 'toggle', icon: 'moon' },
+      { entityId: 'light.master_bedroom_hatch_8dd788_clock_display', label: 'Hatch clock', kind: 'toggle', icon: 'moon' },
+      { entityId: 'light.zooz_double_switch_relay', label: 'Porch light 1', kind: 'toggle', icon: 'lightbulb' },
+      { entityId: 'switch.smart_outdoor_plug_switch_1', label: 'Xmas lawn 1', kind: 'toggle', icon: 'sparkles' },
+      { entityId: 'switch.smart_outdoor_plug_switch_2', label: 'Xmas lawn 2', kind: 'toggle', icon: 'sparkles' },
+      { entityId: 'switch.outdoor_outlet_porch', label: 'Landscape lights', kind: 'toggle', icon: 'sparkles' },
     ],
+  },
+  {
+    id: 'hatch',
+    label: 'Hatch',
+    tiles: [],
   },
   {
     id: 'appliances',
@@ -136,6 +147,7 @@ export const dashboardSections: DashboardSection[] = [
       { entityId: 'fan.dyson_3wf_us_ugf5956a', label: 'Dyson fan', kind: 'toggle', icon: 'wind' },
       { entityId: 'switch.washer_power', label: 'Washer power', kind: 'toggle', icon: 'washing-machine' },
       { entityId: 'switch.dryer_power', label: 'Dryer power', kind: 'toggle', icon: 'rotate-cw' },
+      { entityId: 'switch.refrigerator_express_mode', label: 'Fridge express', kind: 'toggle', icon: 'refrigerator' },
     ],
   },
   {
