@@ -1502,6 +1502,21 @@ async def fetch_statistics(statistic_ids: list[str], days: int) -> dict[str, lis
     return result if isinstance(result, dict) else {}
 
 
+_STATISTIC_ID = re.compile(r"^[a-z0-9_]+[.:][a-z0-9_]+$")
+
+
+@app.get("/api/statistics", dependencies=[Depends(require_configuration)])
+async def statistics(ids: str, days: int = 30) -> dict[str, list[dict[str, Any]]]:
+    """Read-only daily long-term statistics (mean and change) for up to 50 sensors, up to a year back."""
+    wanted = [item for item in dict.fromkeys(part.strip() for part in ids.split(",")) if item]
+    if not wanted or len(wanted) > 50 or not all(_STATISTIC_ID.match(item) for item in wanted):
+        raise HTTPException(422, "ids must be 1-50 comma-separated sensor ids")
+    try:
+        return await fetch_statistics(wanted, max(1, min(days, 365)))
+    except (ConnectionError, RuntimeError, asyncio.TimeoutError) as error:
+        raise HTTPException(502, f"Home Assistant statistics request failed: {error}") from error
+
+
 @app.get("/api/insights/fridge", dependencies=[Depends(require_configuration)])
 async def fridge_insight(client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
     """Whether the fridge is using more electricity than it used to."""
