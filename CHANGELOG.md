@@ -3,6 +3,14 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 1.30.1 - 2026-12-13: Hatch clock stays off outside its schedule
+
+The Hatch clock is now off outside the night and day windows. It was left on. Switching the schedule
+off puts the clock back on.
+
+**Statistics.** A read-only `GET /api/statistics?ids=...&days=90` returns Home Assistant's daily
+averages and totals for up to 50 sensors, up to a year back.
+
 ## 1.30.0 - 2026-12-13: Hatch page, clock schedule and sunset lights
 
 **Hatch page.** A new page for the Hatch reflashed with ESPHome: night light colour and brightness,

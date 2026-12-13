@@ -163,7 +163,7 @@ export function HatchView({ entities, onService }: HatchViewProps) {
                 <label key={key}>{label}<input type="time" value={schedule[key]} onChange={(event) => { if (event.target.value) void save({ [key]: event.target.value }) }} /></label>
               ))}
             </div>
-            <p>In both windows the clock shows for {schedule.blinkSeconds} seconds of every minute.</p>
+            <p>In both windows the clock shows for {schedule.blinkSeconds} seconds of every minute; outside them it stays off.</p>
           </section>
         )}
       </div>

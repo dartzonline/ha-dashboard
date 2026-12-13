@@ -666,3 +666,26 @@ class TestQuickLinks:
         assert client.put("/api/config", json={"quickLinks": [{"label": "  ", "url": "http://192.168.1.5"}]}).status_code == 422
         too_many = [{"label": f"L{i}", "url": f"http://192.168.1.{i}"} for i in range(1, 14)]
         assert client.put("/api/config", json={"quickLinks": too_many}).status_code == 422
+
+
+def test_statistics_validates_ids_and_caps_days(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import main
+
+    seen = {}
+
+    async def fake(ids, days):
+        seen.update(ids=ids, days=days)
+        return {ids[0]: [{"mean": 70.0}]}
+
+    monkeypatch.setattr(main, "fetch_statistics", fake)
+    monkeypatch.setattr(main, "require_configuration", lambda: None)
+    main.app.dependency_overrides[main.require_configuration] = lambda: None
+    try:
+        client = TestClient(main.app)
+        response = client.get("/api/statistics", params={"ids": "sensor.attic_temperature", "days": 9999})
+        assert response.status_code == 200
+        assert seen == {"ids": ["sensor.attic_temperature"], "days": 365}
+        assert client.get("/api/statistics", params={"ids": "sensor.x;drop"}).status_code == 422
+    finally:
+        main.app.dependency_overrides.clear()

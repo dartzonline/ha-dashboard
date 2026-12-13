@@ -7,7 +7,7 @@ keeps going while every tablet is asleep.
 * Night (`nightStart` to `nightEnd`): the night light is held on red, and the clock shows for the
   first `blinkSeconds` of each minute.
 * Day window (`dayStart` to `dayEnd`): the clock does the same; the night light is left alone.
-* Any other time the clock is left on, as set.
+* Any other time the clock is kept off. With the schedule switched off, the clock is put back on.
 """
 
 from __future__ import annotations
@@ -107,7 +107,6 @@ class HatchKeeper:
         self._dark: set[str] = set()  # clocks this keeper switched off and has not switched back on
         self._lit: set[str] = set()  # night lights this keeper is holding on for the night
         self._blinking: list[str] = []
-        self._started = False
 
     async def _light(self, service: str, entity_id: str, **data: Any) -> bool:
         try:
@@ -133,14 +132,15 @@ class HatchKeeper:
             entity = states.get(clock)
             if entity is None or entity.get("state") == "unavailable":
                 continue
-            # Shown for its ten seconds; put back once a window ends; and, on the first look after a
-            # restart, switched on again if the restart fell in a dark part of a minute.
-            restore = clock in self._dark or (settings.enabled and not self._started and entity.get("state") == "off")
-            if (blink or restore) and await self._light("turn_on", clock):
-                self._dark.discard(clock)
             if blink:
+                if await self._light("turn_on", clock):
+                    self._dark.discard(clock)
                 self._blinking.append(clock)
-        self._started = True
+            elif settings.enabled:
+                if entity.get("state") == "on" and await self._light("turn_off", clock):
+                    self._dark.add(clock)
+            elif clock in self._dark and await self._light("turn_on", clock):
+                self._dark.discard(clock)
 
     async def _keep_night_light(self, entity_id: str, entity: dict[str, Any], wanted: bool, settings: HatchSettings) -> None:
         state = entity.get("state")

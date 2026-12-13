@@ -45,18 +45,20 @@ def test_day_window_blinks_the_clock_and_leaves_the_night_light():
     assert House().minute(11) == [("turn_on", CLOCK), ("turn_off", CLOCK)]
 
 
-def test_between_windows_the_clock_is_left_on():
+def test_between_windows_the_clock_is_kept_off():
     house = House()
-    assert house.minute(8) == []
+    assert house.minute(8) == [("turn_off", CLOCK)]
+    assert house.minute(8, 1) == []
+    house.states[CLOCK]["state"] = "on"
+    assert house.minute(9) == [("turn_off", CLOCK)]
     house.minute(16, 59)
-    assert house.minute(17) == [("turn_on", CLOCK)]
-    assert house.minute(17, 1) == []
+    assert house.minute(17) == []
 
 
 def test_morning_ends_the_night_light_and_restores_the_clock():
     house = House()
     house.minute(6, 59)
-    assert house.minute(7) == [("turn_off", NIGHT), ("turn_on", CLOCK)]
+    assert house.minute(7) == [("turn_off", NIGHT)]
 
 
 def test_turning_the_schedule_off_restores_the_clock():
