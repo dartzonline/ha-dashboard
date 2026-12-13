@@ -10,9 +10,14 @@ import type { HAEntity, LightAutoOffSettings } from './types'
 const WARN_AFTER_MS = 2 * 60 * 60 * 1000
 const EXEMPT_LIGHT_TERMS = ['landscape', 'christmas', 'xmas']
 
+/** The Hatch's night light and clock are meant to stay on (and the clock blinks on a schedule). */
+export function isHatchLight(entityId: string): boolean {
+  return /^light\.\w*hatch\w*_(night_light|clock_display)$/.test(entityId)
+}
+
 function isExemptLight(entity: HAEntity): boolean {
   const searchable = `${entity.entity_id} ${friendlyName(entity)}`.toLowerCase()
-  return EXEMPT_LIGHT_TERMS.some((term) => searchable.includes(term))
+  return isHatchLight(entity.entity_id) || EXEMPT_LIGHT_TERMS.some((term) => searchable.includes(term))
 }
 
 function isGroup(entity: HAEntity): boolean {

@@ -45,7 +45,7 @@ import { useAutoDim } from './useAutoDim'
 import { WeatherView } from './WeatherView'
 import { WorldTimeMap } from './WorldTimeMap'
 import { friendlyName } from './entityNames'
-import { formatOnDuration, longRunningLights } from './longRunningLights'
+import { formatOnDuration, isHatchLight, longRunningLights } from './longRunningLights'
 import { formatNumber, isThroughputUnit, toMbps } from './units'
 import { clampSlide, parseShellHash, readRotationHold, shellHash, writeRotationHold } from './urlState'
 import { PageFrame } from './ui/PageFrame'
@@ -65,6 +65,7 @@ const NetworkView = lazy(() => import('./NetworkView').then((module) => ({ defau
 const HealthView = lazy(() => import('./HealthView').then((module) => ({ default: module.HealthView })))
 const MaintenanceView = lazy(() => import('./MaintenanceView').then((module) => ({ default: module.MaintenanceView })))
 const PhotosView = lazy(() => import('./PhotosView').then((module) => ({ default: module.PhotosView })))
+const HatchView = lazy(() => import('./HatchView').then((module) => ({ default: module.HatchView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
 
 /** The WAN sensor is a plain on/off, so its detail sheet gets the router's throughput story instead. */
@@ -192,6 +193,8 @@ const alertingBinaryClasses = new Set(['door', 'garage_door', 'window', 'opening
 
 function createStateAlert(change: HAStateChange): StateAlert | null {
   const { entity, previousState } = change
+  // The Hatch schedule switches these all day; a toast and a log line each time would bury real events.
+  if (isHatchLight(entity.entity_id)) return null
   const domain = entity.entity_id.split('.')[0]
   const deviceClass = String(entity.attributes.device_class ?? '')
   if (!discreteDomains.has(domain) && !(domain === 'binary_sensor' && alertingBinaryClasses.has(deviceClass))) return null
@@ -1413,6 +1416,8 @@ function App() {
           lazyView('Loading photos', <PhotosView />)
         ) : activeSection === 'network' ? (
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
+        ) : activeSection === 'hatch' ? (
+          lazyView('Preparing Hatch', <HatchView entities={entities} onService={callService} />)
         ) : activeSection === 'roborock' ? (
           lazyView('Preparing Roborock', <RoborockView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.roborock ?? 0} onSelectSlide={(index) => selectTabSlide('roborock', index)} />)
         ) : activeSection === 'energy' ? (

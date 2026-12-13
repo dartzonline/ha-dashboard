@@ -3,6 +3,21 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 1.30.0 - 2026-12-13: Hatch page, clock schedule and sunset lights
+
+**Hatch page.** A new page for the Hatch reflashed with ESPHome: night light colour and brightness,
+sounds and volume, the clock, and the schedule.
+
+**Night schedule.** The night light is held on red from 7 pm to 7 am. The clock shows for ten seconds
+of every minute through the night and from 11 am to 5 pm, and stays on the rest of the time. The
+times are set on the Hatch page.
+
+**Never auto-off.** The house watch no longer switches off the Hatch's night light or clock.
+
+**Christmas lights.** Both outlets of the outdoor plug run from sunset to sunrise.
+
+**New tiles.** The Hatch, the lawn plug, Porch light 1, the landscape lights and the fridge's express mode.
+
 ## 1.29.2 - 2026-11-17: Fixes the 1.29.1 install failing
 
 1.29.1 could not be installed: its build stopped on a new test file that the production type check

@@ -97,6 +97,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterable
 
+from . import hatch
+
 logger = logging.getLogger(__name__)
 
 MINUTE = 60.0
@@ -274,7 +276,7 @@ def _mentions(entity: dict[str, Any], terms: Iterable[str]) -> bool:
 
 def is_exempt_light(entity: dict[str, Any]) -> bool:
     """True for lights meant to stay on, such as landscape lighting."""
-    return _mentions(entity, EXEMPT_LIGHT_TERMS)
+    return _mentions(entity, EXEMPT_LIGHT_TERMS) or hatch.is_hatch_light(str(entity.get("entity_id", "")))
 
 
 def is_group(entity: dict[str, Any]) -> bool:

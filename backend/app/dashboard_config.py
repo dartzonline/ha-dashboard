@@ -3,7 +3,7 @@ import logging
 import re
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -117,6 +117,20 @@ class QuickLink(BaseModel):
         return value
 
 
+_HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class HatchSchedulePayload(BaseModel):
+    enabled: bool = True
+    nightLight: bool = True
+    brightness: int = Field(default=20, ge=1, le=100)
+    nightStart: str = Field(default="19:00", pattern=_HHMM)
+    nightEnd: str = Field(default="07:00", pattern=_HHMM)
+    dayStart: str = Field(default="11:00", pattern=_HHMM)
+    dayEnd: str = Field(default="17:00", pattern=_HHMM)
+    blinkSeconds: int = Field(default=10, ge=1, le=50)
+
+
 class DashboardConfigPayload(BaseModel):
     sections: list[DashboardSection] | None = None
     # Night Mode only ever calls `light.turn_off` on these, so anything that is not a `light.`
@@ -138,6 +152,9 @@ class DashboardConfigPayload(BaseModel):
     lightAutoOffExcludedIds: list[str] | None = None
     binSchedule: BinSchedulePayload | None = None
     morningRun: MorningRunPayload | None = None
+    hatchSchedule: HatchSchedulePayload | None = None
+    # Switches that run from sunset to sunrise. [] runs none.
+    sunsetSwitches: list[Annotated[str, Field(pattern=r"^switch\.[a-z0-9_]+$")]] | None = None
     guestWifi: GuestWifiPayload | None = None
     # Named addresses for the Share button's QR codes. An empty list clears them (the merging save
     # drops only None, so [] is how a household takes them all back).

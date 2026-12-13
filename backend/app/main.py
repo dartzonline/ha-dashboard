@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
+from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -38,6 +38,7 @@ registry_snapshot = RegistrySnapshot(bridge)
 salt_log = salt_watch.SaltWatch(data_file("salt-log.json"))
 hvac_log = hvac_runtime.HvacLog(data_file("hvac-log.json"))
 run_tracker = morning_run.MorningRun()
+sunset_switches = sun_switches.SunSwitches(ha_client.call_service)
 
 
 async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
@@ -46,6 +47,7 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     if salt is not None and not salt.get("sensorFault"):
         salt_log.record(salt.get("percent"), moment)
     overrides = load_overrides()
+    await sunset_switches.tick(states, overrides)
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
     run_tracker.observe(states, moment, datetime.fromtimestamp(moment, zone), run_settings)
@@ -159,6 +161,14 @@ phone_notifier = notifier.Notifier(notifier.Sources(
 ))
 
 
+hatch_keeper = hatch.HatchKeeper(
+    get_states=ha_client.states,
+    call_service=ha_client.call_service,
+    get_zone=lambda: local_time.home_zone(ha_client.config),
+    get_overrides=load_overrides,
+)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     house_watch.apply_settings(house_watch.settings_from_overrides(load_overrides()))
@@ -166,12 +176,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Runs server-side so lights and sprinklers still get switched off when no tablet is awake.
     watchdog_task = asyncio.create_task(house_watcher.run()) if settings.configured else None
     notifier_task = asyncio.create_task(phone_notifier.run()) if settings.configured else None
+    hatch_task = asyncio.create_task(hatch_keeper.run()) if settings.configured else None
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task):
         if background is None:
             continue
         background.cancel()
@@ -418,6 +429,8 @@ def config_response(overrides: dict[str, Any]) -> dict[str, Any]:
         "binSchedule": bins.schedule_as_dict(bins.schedule_from_overrides(overrides)),
         "notifications": notifier.settings_as_dict(notifier.settings_from_overrides(overrides)),
         "morningRun": morning_run.settings_as_dict(morning_run.settings_from_overrides(overrides)),
+        "sunsetSwitches": sun_switches.switches_from_overrides(overrides),
+        "hatchSchedule": hatch.settings_as_dict(hatch.settings_from_overrides(overrides)),
         # Never the password: this response is cached by browsers and read by every screen.
         "guestWifi": guest_wifi_summary(overrides.get("guestWifi")),
         "quickLinks": overrides.get("quickLinks") or [],
