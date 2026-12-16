@@ -15,7 +15,7 @@ class House:
     def __init__(self, tmp_path, **raw):
         self.calls = []
         self.routines = 0
-        self.settings = modes.settings_from_overrides({"homeModes": raw})
+        self.settings = modes.settings_from_overrides({"homeModes": {"phones": [], **raw}})
         self.keeper = modes.ModeKeeper(tmp_path / "modes.json", self.call, self.routine, random.Random(1))
         self.states = [row(PHONE, "home"), row("lock.front", "unlocked"), row("light.kitchen", "on"), row("light.hatch_x_night_light", "on")]
 
@@ -88,6 +88,45 @@ def test_vacation_moves_lights_in_the_evening_and_ends_at_eleven(tmp_path):
     house.calls.clear()
     house.tick(23, 5)
     assert house.calls == ["light.turn_off light.kitchen"]
+
+
+def test_away_waits_for_a_quiet_house(tmp_path):
+    house = House(tmp_path, phones=[PHONE], awayAfterMinutes=15)
+    motion = row("binary_sensor.living_motion", "on", device_class="motion")
+    house.states.append(motion)
+    house.tick(12, moment=0)
+    house.states[0] = row(PHONE, "not_home")
+    assert house.tick(12, 20, moment=1200) == "home"  # phone gone, but someone is moving about
+    house.states[-1] = {**row("binary_sensor.living_motion", "off", device_class="motion"), "last_changed": "1970-01-01T00:00:00+00:00"}
+    house.tick(12, 21, moment=1260)
+    assert house.tick(12, 37, moment=2220) == "away"
+
+
+def test_dog_alert_when_the_den_gets_cold_while_away(tmp_path):
+    sent = []
+
+    async def notify(title, message):
+        sent.append(message)
+
+    house = House(tmp_path)
+    house.keeper._notify = notify
+    den = row("sensor.office_temperature_temperature_2", "58", unit_of_measurement="°F")
+    house.states.append(den)
+    house.tick(12, moment=0)
+    assert sent == [] and house.keeper.state()["pet"]["watching"] is False  # home: not watched
+    asyncio.run(house.keeper.set_mode("away", house.states, house.settings, manual=True))
+    house.tick(12, 1, moment=60)
+    house.tick(12, 12, moment=720)
+    assert len(sent) == 1 and "58°F" in sent[0]
+    house.tick(12, 30, moment=1800)
+    assert len(sent) == 1  # not again for two hours
+    house.states[-1] = row("sensor.office_temperature_temperature_2", "68", unit_of_measurement="°F")
+    house.tick(12, 31, moment=1860)
+    assert house.keeper.state()["pet"]["status"] == "ok"
+
+
+def test_default_phones_are_the_households():
+    assert modes.settings_from_overrides({}).phones == modes.DEFAULT_PHONES
 
 
 def test_settings_are_validated():

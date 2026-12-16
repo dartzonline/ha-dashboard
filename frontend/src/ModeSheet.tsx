@@ -39,6 +39,7 @@ export function ModeSheet({ state, entities, onSetMode, onSave, onClose }: ModeS
 
   const all = Array.from(entities.values())
   const phones = all.filter((entity) => entity.entity_id.startsWith('device_tracker.') && (PHONE_HINT.test(entity.entity_id) || PHONE_HINT.test(friendlyName(entity)) || draft.phones.includes(entity.entity_id)))
+  const temperatures = all.filter((entity) => entity.entity_id.startsWith('sensor.') && entity.attributes.device_class === 'temperature')
   const lights = all.filter((entity) => entity.entity_id.startsWith('light.') && !Array.isArray(entity.attributes.entity_id))
 
   async function run(task: () => Promise<void>) {
@@ -65,6 +66,13 @@ export function ModeSheet({ state, entities, onSetMode, onSave, onClose }: ModeS
           <button type="button" className="mode-close" onClick={onClose} aria-label="Close"><X /></button>
         </header>
         <p className="mode-now">{MODE_INFO[state.mode].label} for {since(state.since)}{state.manual ? ' · picked by hand' : ' · automatic'}</p>
+        {state.pet && (
+          <p className={`mode-pet is-${state.pet.status}`}>
+            Dog in the den: {state.pet.temperature === null ? 'temperature unknown' : `${Math.round(state.pet.temperature)}${state.pet.unit}`}
+            {state.pet.status === 'cold' ? ' · too cold' : state.pet.status === 'hot' ? ' · too warm' : ''}
+            {state.pet.watching ? ' · watched while you are out' : ''}
+          </p>
+        )}
         <div className="mode-grid">
           {(Object.keys(MODE_INFO) as HomeModeId[]).map((mode) => (
             <button key={mode} type="button" className="mode-choice" aria-pressed={state.mode === mode} disabled={busy} onClick={() => void run(() => onSetMode(mode))}>
@@ -100,6 +108,16 @@ export function ModeSheet({ state, entities, onSetMode, onSave, onClose }: ModeS
                 ))}
               </div>
             ))}
+            <h3>Dog in the den</h3>
+            <p className="mode-hint">While Away or on Vacation, phones are told if the den stays outside this range for 10 minutes, or if its sensor stops reporting. Modes never change the thermostat.</p>
+            <label className="mode-check"><input type="checkbox" checked={draft.petCare.enabled} onChange={(event) => setDraft({ ...draft, petCare: { ...draft.petCare, enabled: event.target.checked } })} /> Watch the den's temperature</label>
+            <div className="mode-times">
+              <label>Sensor<select value={draft.petCare.sensor} onChange={(event) => setDraft({ ...draft, petCare: { ...draft.petCare, sensor: event.target.value } })}>
+                {temperatures.map((entity) => <option key={entity.entity_id} value={entity.entity_id}>{friendlyName(entity)}</option>)}
+              </select></label>
+              <label>Too cold below<input type="number" min={30} max={100} value={draft.petCare.low} onChange={(event) => setDraft({ ...draft, petCare: { ...draft.petCare, low: Number(event.target.value) || 62 } })} /></label>
+              <label>Too warm above<input type="number" min={30} max={110} value={draft.petCare.high} onChange={(event) => setDraft({ ...draft, petCare: { ...draft.petCare, high: Number(event.target.value) || 80 } })} /></label>
+            </div>
             <h3>Vacation lights</h3>
             <div className="mode-list">
               {lights.map((entity) => (

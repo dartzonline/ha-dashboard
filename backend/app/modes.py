@@ -11,6 +11,14 @@ read it. It changes in two ways:
   phones chosen there is no automatic Away (Home Assistant's own `person` presence was found stale
   for days in this house, so it is not trusted).
 
+Away also needs a quiet house: no indoor motion for `QUIET_FOR_S`, so one phone dropping off the
+Wi-Fi never locks up with someone inside. Modes never touch the thermostat: the dog stays in the den
+while everyone is out, so the house is never set back.
+
+Pet care: while Away or on Vacation the den's temperature is watched, and the household's phones
+hear about it if it stays outside `petLow`..`petHigh` for `PET_OUT_FOR_S`, or if the sensor stops
+reporting.
+
 Entering a mode runs that mode's actions, each switched on or off in Settings: lock the doors,
 switch lights off, run the Night routine. Vacation also switches a few lights on and off in the
 evening so the house looks lived in.
@@ -37,6 +45,15 @@ MODES = ("home", "away", "night", "guest", "vacation")
 MANUAL_ONLY = {"guest", "vacation"}
 _CLOCK = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 VACATION_LIGHTS_UNTIL = clock_time(23, 0)
+QUIET_FOR_S = 15 * 60.0
+PET_OUT_FOR_S = 10 * 60.0
+PET_SILENT_FOR_S = 30 * 60.0
+PET_REMIND_EVERY_S = 2 * 3600.0
+# Alex's iPhone through the Home Assistant app (GPS), and the router's entry for the iPhone that comes
+# and goes like a carried phone, believed to be Sam's. Changed in the mode sheet's settings.
+DEFAULT_PHONES = ("device_tracker.alexs_iphone", "device_tracker.sams_iphone")
+DEFAULT_PET_SENSOR = "sensor.office_temperature_temperature_2"
+_MOTION_CLASSES = {"motion", "occupancy", "presence"}
 # Roughly one change every 25 minutes while the vacation evening runs.
 VACATION_CHANGE_CHANCE = 1 / 25
 
@@ -54,10 +71,14 @@ class ModeSettings:
     auto: bool = True
     night_start: clock_time = clock_time(22, 30)
     night_end: clock_time = clock_time(6, 30)
-    phones: tuple[str, ...] = ()
+    phones: tuple[str, ...] = DEFAULT_PHONES
     away_after_s: float = 15 * 60.0
     actions: dict[str, dict[str, bool]] = field(default_factory=lambda: {mode: dict(flags) for mode, flags in DEFAULT_ACTIONS.items()})
     vacation_lights: tuple[str, ...] = ()
+    pet_enabled: bool = True
+    pet_sensor: str = DEFAULT_PET_SENSOR
+    pet_low: float = 62.0
+    pet_high: float = 80.0
 
 
 def _clock(value: Any, default: clock_time) -> clock_time:
@@ -75,14 +96,25 @@ def settings_from_overrides(overrides: dict[str, Any]) -> ModeSettings:
         if mode in actions and isinstance(flags, dict):
             actions[mode].update({key: value for key, value in flags.items() if key in DEFAULT_ACTIONS[mode] and isinstance(value, bool)})
     minutes = raw.get("awayAfterMinutes")
+    pet = raw.get("petCare") if isinstance(raw.get("petCare"), dict) else {}
+    low, high = pet.get("low"), pet.get("high")
+    low = float(low) if isinstance(low, (int, float)) and not isinstance(low, bool) else default.pet_low
+    high = float(high) if isinstance(high, (int, float)) and not isinstance(high, bool) else default.pet_high
+    if low >= high:
+        low, high = default.pet_low, default.pet_high
+    phones = raw.get("phones")
     return ModeSettings(
         auto=raw.get("auto") if isinstance(raw.get("auto"), bool) else default.auto,
         night_start=_clock(raw.get("nightStart"), default.night_start),
         night_end=_clock(raw.get("nightEnd"), default.night_end),
-        phones=tuple(item for item in raw.get("phones") or [] if isinstance(item, str) and item.startswith("device_tracker.")),
+        phones=tuple(item for item in phones if isinstance(item, str) and item.startswith("device_tracker.")) if isinstance(phones, list) else default.phones,
         away_after_s=float(minutes) * 60 if type(minutes) is int and 1 <= minutes <= 240 else default.away_after_s,
         actions=actions,
         vacation_lights=tuple(item for item in raw.get("vacationLights") or [] if isinstance(item, str) and item.startswith("light.")),
+        pet_enabled=pet.get("enabled") if isinstance(pet.get("enabled"), bool) else default.pet_enabled,
+        pet_sensor=pet.get("sensor") if isinstance(pet.get("sensor"), str) and pet["sensor"].startswith("sensor.") else default.pet_sensor,
+        pet_low=low,
+        pet_high=high,
     )
 
 
@@ -95,7 +127,16 @@ def settings_as_dict(settings: ModeSettings) -> dict[str, Any]:
         "awayAfterMinutes": round(settings.away_after_s / 60),
         "actions": settings.actions,
         "vacationLights": list(settings.vacation_lights),
+        "petCare": {"enabled": settings.pet_enabled, "sensor": settings.pet_sensor, "low": settings.pet_low, "high": settings.pet_high},
     }
+
+
+def _number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number == number else None
 
 
 def lights_to_switch_off(states: list[dict[str, Any]]) -> list[str]:
@@ -124,7 +165,14 @@ class ModeKeeper:
         call_service: Callable[[str, str, dict[str, Any]], Awaitable[Any]],
         run_night_routine: Callable[[], Awaitable[Any]],
         rng: random.Random | None = None,
+        notify: Callable[[str, str], Awaitable[Any]] | None = None,
     ) -> None:
+        self._notify = notify
+        self._last_motion: float | None = None
+        self._pet_out_since: float | None = None
+        self._pet_silent_since: float | None = None
+        self._pet_alerted_at: float | None = None
+        self.pet: dict[str, Any] | None = None
         self._path = store_path
         self._call_service = call_service
         self._run_night_routine = run_night_routine
@@ -142,7 +190,7 @@ class ModeKeeper:
             data = {}
         if not isinstance(data, dict) or data.get("mode") not in MODES:
             data = {"mode": "home", "since": time.time(), "manual": False}
-        return data
+        return {**data, "pet": self.pet}
 
     def _write(self, mode: str, manual: bool, moment: float) -> None:
         write_text_atomic(self._path, json.dumps({"mode": mode, "since": moment, "manual": manual}))
@@ -151,13 +199,31 @@ class ModeKeeper:
 
     def desired(self, states: list[dict[str, Any]], local: datetime, moment: float, settings: ModeSettings) -> str:
         """What the automatic rules say the mode should be right now."""
+        if any(self._motion_now(entity, moment) for entity in states) or self._last_motion is None:
+            self._last_motion = moment
         if settings.phones:
             present = {str(entity.get("entity_id")): entity.get("state") for entity in states}
             if any(present.get(phone) == "home" for phone in settings.phones) or self._last_phone_home is None:
                 self._last_phone_home = moment
-            if moment - self._last_phone_home >= settings.away_after_s:
+            quiet = moment - self._last_motion >= QUIET_FOR_S
+            if moment - self._last_phone_home >= settings.away_after_s and quiet:
                 return "away"
         return "night" if hatch.within(local.time(), settings.night_start, settings.night_end) else "home"
+
+    @staticmethod
+    def _motion_now(entity: dict[str, Any], moment: float) -> bool:
+        """Motion now, or within the quiet window by the sensor's own clock."""
+        if not str(entity.get("entity_id", "")).startswith("binary_sensor."):
+            return False
+        if (entity.get("attributes") or {}).get("device_class") not in _MOTION_CLASSES:
+            return False
+        if entity.get("state") == "on":
+            return True
+        try:
+            changed = datetime.fromisoformat(str(entity.get("last_changed")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return False
+        return entity.get("state") == "off" and moment - changed < QUIET_FOR_S
 
     async def set_mode(self, mode: str, states: list[dict[str, Any]], settings: ModeSettings, manual: bool, moment: float | None = None) -> None:
         if mode not in MODES:
@@ -180,8 +246,38 @@ class ModeKeeper:
             # restart nothing is overridden, so a restart never undoes a choice.
             if not first_look and (changed or not current.get("manual")):
                 await self.set_mode(desired, states, settings, manual=False, moment=moment)
-        if current["mode"] == "vacation" and settings.actions["vacation"].get("simulateLights"):
+        mode_now = self.state()["mode"]
+        if mode_now == "vacation" and settings.actions["vacation"].get("simulateLights"):
             await self._vacation_evening(states, local, settings)
+        await self._pet_watch(states, moment, settings, mode_now in ("away", "vacation"))
+
+    async def _pet_watch(self, states: list[dict[str, Any]], moment: float, settings: ModeSettings, out: bool) -> None:
+        sensor = next((entity for entity in states if entity.get("entity_id") == settings.pet_sensor), None)
+        temperature = _number(sensor.get("state")) if sensor else None
+        unit = str(((sensor or {}).get("attributes") or {}).get("unit_of_measurement") or "")
+        status = "unknown" if temperature is None else "cold" if temperature < settings.pet_low else "hot" if temperature > settings.pet_high else "ok"
+        self.pet = {"enabled": settings.pet_enabled, "watching": settings.pet_enabled and out, "temperature": temperature, "unit": unit, "status": status} if settings.pet_enabled else None
+        if not (settings.pet_enabled and out):
+            self._pet_out_since = self._pet_silent_since = self._pet_alerted_at = None
+            return
+        self._pet_out_since = (self._pet_out_since or moment) if status in ("cold", "hot") else None
+        self._pet_silent_since = (self._pet_silent_since or moment) if status == "unknown" else None
+        message = None
+        if self._pet_out_since is not None and moment - self._pet_out_since >= PET_OUT_FOR_S:
+            message = f"The den is {temperature:.0f}{unit} with the dog in it ({'below' if status == 'cold' else 'above'} {settings.pet_low if status == 'cold' else settings.pet_high:.0f}{unit})."
+        elif self._pet_silent_since is not None and moment - self._pet_silent_since >= PET_SILENT_FOR_S:
+            message = "The den's temperature sensor has stopped reporting while the dog is home alone."
+        if message is None:
+            self._pet_alerted_at = None
+            return
+        if self._pet_alerted_at is not None and moment - self._pet_alerted_at < PET_REMIND_EVERY_S:
+            return
+        self._pet_alerted_at = moment
+        if self._notify:
+            try:
+                await self._notify("Check on the dog", message)
+            except Exception:
+                logger.warning("Could not send the pet-care alert", exc_info=True)
 
     # --- acting -----------------------------------------------------------------------
 
