@@ -23,6 +23,7 @@ from . import discovery as device_discovery
 from . import modes as home_modes
 from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
+from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from . import house_log, inbox
 from .storage import data_file
@@ -57,6 +58,7 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     house_watch.set_scheduled_ids(member["entityId"] for member in holiday_keeper.group().get("members") or [])
     await mode_keeper.tick(states, datetime.fromtimestamp(moment, zone_now), moment, home_modes.settings_from_overrides(overrides))
     heartbeat.beat("modes")
+    await rule_engine.tick(states, datetime.fromtimestamp(moment, zone_now), moment)
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
     run_tracker.observe(states, moment, datetime.fromtimestamp(moment, zone), run_settings)
@@ -206,6 +208,12 @@ async def notify_household(title: str, message: str) -> None:
 
 mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client), notify=notify_household)
 panel_lock.configure(mode=lambda: mode_keeper.state()["mode"], state=ha_client.state)
+rule_engine = house_rules.RuleEngine(
+    data_file("rules.json"), ha_client.call_service, house_rules.household_sender(household_phones, phone_notifier),
+    set_mode=lambda mode, states: mode_keeper.set_mode(mode, states, home_modes.settings_from_overrides(load_overrides()), manual=True),
+    get_mode=lambda: mode_keeper.state()["mode"], get_phones=lambda: home_modes.settings_from_overrides(load_overrides()).phones,
+    get_states=ha_client.states, presence_path=data_file("presence.json"),
+)
 
 
 hatch_keeper = hatch.HatchKeeper(
@@ -261,6 +269,7 @@ app.include_router(system_status.build_router(system_status.Sources(
     get_states=ha_client.states, get_registry=registry_snapshot.get, get_about=lambda: about.about(addon_version(), Path(__file__).resolve().parents[2] / "CHANGELOG.md"), get_health=lambda: health(ha_client),
     get_ha_config=ha_client.config, get_discovery=device_finder.snapshot, get_overrides=load_overrides, raw_get=ha_client.raw_get, data_dir=data_file("x").parent,
 )))
+app.include_router(house_rules.build_router(rule_engine))
 
 
 def _json_safe(value: Any) -> Any:

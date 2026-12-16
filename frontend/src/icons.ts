@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Baby, Battery, Sunrise, BedDouble, Bot, BriefcaseBusiness, Car, ChartNoAxesCombined, CircleDot, CloudSun,
   DoorOpen, Droplets, Filter, Gauge, Globe2, Home, Image, Lamp, Lightbulb, Lock, Moon, Plane, Projector, Refrigerator,
-  RotateCw, ScanLine, ScrollText, Server, Shield, Stethoscope, Sparkles, Sprout, Thermometer, Tv, Warehouse, WashingMachine, Waves, Wifi, Wind, Wrench, Zap,
+  RotateCw, ScanLine, ScrollText, Server, Shield, Stethoscope, Sparkles, Sprout, Thermometer, Tv, Warehouse, WashingMachine, Waves, Wifi, Wind, Workflow, Wrench, Zap,
 } from 'lucide-react'
 
 /** Keyed by the `icon` string stored in tile config, so tiles can reference an icon by name in JSON. */
@@ -35,6 +35,7 @@ export const sectionIcons: Record<string, LucideIcon> = {
   log: ScrollText,
   holiday: Sparkles,
   system: Server,
+  rules: Workflow,
   roborock: Bot,
   scenes: Sparkles,
   photos: Image,
