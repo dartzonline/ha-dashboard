@@ -57,7 +57,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **`GET /api/statistics`** returns long-term statistics for pattern analysis.
 - **Fix:** `event_bridge` now allows 64 MiB websocket messages. Before this, the registry reply was over 1 MiB, which dropped live updates.
 
-## Done on `home-os` (2.0.0-alpha.1 to alpha.6, all pushed)
+## Done on `home-os` (2.0.0-alpha.1 to alpha.7, all pushed)
 
 | Alpha | What it added |
 | --- | --- |
@@ -65,35 +65,11 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 | 4 | **Inbox** (`inbox.py`, `Inbox.tsx`) and a **house log** that persists across restarts (`house_log.py`, `HouseLogView`). |
 | 5 | **PIN** for important controls and a child lock (`panel_lock.py`, `PinPad`, `PinGate`, Settings → Security), plus a complete **Guest mode** with `GuestWelcome`. |
 | 6 | • **Rules in plain words** (`rules.py`, `RulesView`, `RuleEditor`), starting from five templates.<br>• **Arrivals and departures** (`arrivals.py`).<br>• **Holiday lights** (`holiday_lights.py`, `HolidayLightsView`): schedules, season dates, skip tonight, and cost. The house watch leaves these lights alone.<br>• **System page** (`system_status.py`, `heartbeat.py`, `SystemView`). |
-
-## In progress: the 2.0 "Residence" UI (not committed)
-
-- **Where the work lives:** on branch `worktree-agent-a3af613698654c75f`, in the worktree `.claude/worktrees/agent-a3af613698654c75f`. That folder is listed in `.git/info/exclude`, so it exists only on this machine and is not pushed. The work sits on alpha.6.
-- **The look:** a style from an expert home designer.
-  - Day: warm stone `#ebe5dc`, linen panes `#fbf8f3`, ink text `#24201b`, brass accent `#8a5d33`.
-  - Evening: warm charcoal `#151311`, with brass `#d4ab72`.
-  - Headings are in a serif, the interface uses Manrope, and numbers use tabular figures.
-  - The look follows the sun by default. Settings → Theme → Light can fix it to day or evening.
-- **Layout:**
-  - A left rail with Home, Lights, Climate, Security, Hatch, Energy and Weather, plus More.
-  - A top status bar with a status tray holding the inbox bell and the PIN padlock.
-  - A new Home launcher (`HomeLauncher.tsx`) with a greeting and large clock, the mode, cards for weather, security, energy and who's home, the room cards, then the device tiles.
-- **Every existing page is kept and restyled:** Flights, Weather, World time, Insights, Climate, Volvo and the others. The older themes can still be chosen in Settings.
-- **Screenshots:** taken at 1440×900 in `/private/tmp/claude-501/s/938293807548/scratchpad/ui-mockups/`. That is a temporary folder and may be cleared.
-- **Polish fixes requested before approval:**
-  1. Make the top bar the same on every page; on Flights and Weather it floats as a separate card.
-  2. The Lights page header says "Devices"; it should say "Lights".
-  3. On long page titles the callsign in the flight banner is cut off.
-  4. The Weather "Today" tab is half empty, and Weather, Volvo, Network and Insights still use bordered sub-cells.
-  5. The Flights radar map tiles show "API KEY REQUIRED". Check whether that happens only in the preview.
-  6. Hide the mode chip on the Home page, where the launcher already shows the mode.
-  7. Fake the clock in the screenshot preview so the day shots say "Good afternoon".
-  8. Add fixtures for House log and System so their screenshots show data, and give the Rules fixtures a realistic last-ran state.
-  9. Take extra screenshots: PIN pad, guest welcome, inbox, rule editor, and a phone layout at 390×844.
-- **After the owner approves:** merge the worktree branch into `home-os` and push it as **2.0.0-alpha.7**.
-- **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.
+| 7 | • **Residence 2.0 UI** (`HomeLauncher.tsx`, `index.css`, `App.tsx`, restyled pages): warm stone/linen Day and warm charcoal/brass Evening, following the sun by default.<br>• **Full-width shell:** slide-over drawer from the top-left Menu button (plus 1-tap Home return), with optional persistent rail in Settings → Theme.<br>• **Year-round & cultural themes** (`seasons.ts`, `theme.ts`, `SeasonalEffects.tsx`): Winter, Spring, Summer, Fall, Ugadi, July 4th, India Independence, Halloween, Diwali, and Holidays, with per-season customization and high-contrast daytime tints.<br>• **Weather daylight sky & polish:** daylight sky treatments, Today 8-hour strip, portaled `RuleEditor`, and System/Flights/topbar fixes. |
 
 ## Still to do (known gaps and follow-ups)
+
+- **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.
 
 - The write endpoints for Rules and Holiday lights do not ask for the PIN yet.
 - Rule "wait" steps are lost when the add-on restarts.
