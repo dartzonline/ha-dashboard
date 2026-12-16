@@ -3,6 +3,23 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.1 - 2026-12-15: Home modes (preview)
+
+Preview builds install as a separate add-on, *Home Panel Preview*, on port 8001, so the regular panel
+keeps running while these are tested. They are released together as 2.0.0.
+
+**Home modes.** A mode button at the top left shows Home, Away, Night, Guest or Vacation, and opens a
+sheet to change it.
+- **Automatic:** Night between 10:30 pm and 6:30 am. Away once every chosen household phone has been
+  off the Wi-Fi for 15 minutes, then Home when one comes back. No phones chosen means no automatic
+  Away, because Home Assistant's own presence was found to be days out of date.
+- **By hand:** a picked Home, Away or Night holds until the automatic choice next changes. Guest and
+  Vacation hold until changed by hand.
+- **What each does,** each switched on or off in the sheet's settings: Away locks the doors and switches
+  lights off (never the Hatch, landscape or holiday lights). Night can run the Night routine. Guest
+  hides personal pages (car, flights, photos, network, health, maintenance, energy, scenes). Vacation
+  locks up, switches lights off, and switches chosen lights on and off in the evening until 11 pm.
+
 ## 1.32.0 - 2026-12-15: Asks before removing tiles for devices that are gone
 
 When a tile's device has disappeared from Home Assistant for a day, or been offline for a week, a

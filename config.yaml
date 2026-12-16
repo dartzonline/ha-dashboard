@@ -1,6 +1,6 @@
-name: Home Panel
-version: 1.32.0
-slug: home_command_center
+name: Home Panel Preview
+version: 2.0.0-alpha.1
+slug: home_command_center_preview
 description: Information-rich Home Assistant dashboard with secure ingress and guarded home controls
 arch:
   - aarch64
@@ -12,14 +12,14 @@ ingress: true
 ingress_port: 8000
 ingress_stream: true
 panel_icon: mdi:view-dashboard
-panel_title: Home Panel
+panel_title: Home Panel Preview
 panel_admin: true
 homeassistant_api: true
 watchdog: http://[HOST]:[PORT:8000]/api/health
 ports:
-  8000/tcp: 8000
+  8000/tcp: 8001
 ports_description:
-  8000/tcp: Direct web access on your LAN at http://<home-assistant-ip>:8000 (in addition to authenticated ingress)
+  8000/tcp: Direct web access on your LAN at http://<home-assistant-ip>:8001 (preview) (in addition to authenticated ingress)
 options:
   opensky_client_id: ""
   opensky_client_secret: ""

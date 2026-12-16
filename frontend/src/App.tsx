@@ -30,6 +30,9 @@ import { ShareSheet } from './ShareSheet'
 import { DiscoveryPrompt } from './DiscoveryPrompt'
 import { staleTiles, useDiscovery, withDiscovered } from './useDiscovery'
 import { StaleTilePrompt } from './StaleTilePrompt'
+import { ModeSheet } from './ModeSheet'
+import { MODE_INFO } from './modeInfo'
+import { GUEST_HIDDEN_SECTIONS, useHomeMode } from './useHomeMode'
 import type { ConfigTab } from './ConfigPanel'
 import { repaintTheme } from './theme'
 import { EventLog } from './EventLog'
@@ -892,7 +895,13 @@ function App() {
     reset: resetDashboardConfig,
   } = useDashboardConfig()
   const discovery = useDiscovery()
-  const dashboardSections = useMemo(() => withDiscovered(configSections, discovery.tiles, discovery.hidden), [configSections, discovery.tiles, discovery.hidden])
+  const homeMode = useHomeMode()
+  const [modeOpen, setModeOpen] = useState(false)
+  const guest = homeMode.state?.mode === 'guest'
+  const dashboardSections = useMemo(() => {
+    const merged = withDiscovered(configSections, discovery.tiles, discovery.hidden)
+    return guest ? merged.filter((item) => !GUEST_HIDDEN_SECTIONS.has(item.id)) : merged
+  }, [configSections, discovery.tiles, discovery.hidden, guest])
   const tiledIds = useMemo(() => new Set(dashboardSections.flatMap((item) => item.tiles.map((tile) => tile.entityId))), [dashboardSections])
   const pendingDevices = useMemo(() => discovery.pending.filter((item) => !tiledIds.has(item.entityId)), [discovery.pending, tiledIds])
   // An unknown id from an old URL falls back to the first section rather than a blank page.
@@ -1275,6 +1284,11 @@ function App() {
               {sidebarOpen ? <PanelLeftClose size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
             </button>
             <button type="button" className="nav-toggle share-toggle" onClick={() => { stopRotation(); setWifiOpen(true) }} title="Share Wi-Fi and links as QR codes" aria-label="Share Wi-Fi and links"><QrCode size={22} aria-hidden="true" /></button>
+            {homeMode.state && (
+              <button type="button" className="mode-chip" onClick={() => { stopRotation(); setModeOpen(true) }} aria-label={`Home mode: ${MODE_INFO[homeMode.state.mode].label}. Change mode`}>
+                {MODE_INFO[homeMode.state.mode].icon}<span>{MODE_INFO[homeMode.state.mode].label}</span>
+              </button>
+            )}
             <div><p className="shell-identity">Home / Control</p><h1>{section.label}</h1><p className="date">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}{christmasNote && <span className="holiday-countdown"><Gift size={12} aria-hidden="true" />{christmasNote}</span>}</p></div>
           </div>
           <TrackedAircraftBadge entities={entities} onOpenFlights={openFlightsSlide} />
@@ -1504,6 +1518,7 @@ function App() {
         />
       )}
       <DiscoveryPrompt pending={pendingDevices} sections={dashboardSections} onApprove={discovery.approve} onDismiss={discovery.dismiss} onUndo={discovery.removeTile} />
+      {modeOpen && homeMode.state && <ModeSheet state={homeMode.state} entities={entities} onSetMode={homeMode.setMode} onSave={homeMode.saveSettings} onClose={() => setModeOpen(false)} />}
       {eventLogOpen && <EventLog events={events} onClose={() => setEventLogOpen(false)} />}
       {wifiOpen && <ShareSheet onClose={() => setWifiOpen(false)} onOpenSettings={() => { setWifiOpen(false); setConfigTab('wifi'); setConfigOpen(true) }} />}
     </div>

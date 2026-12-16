@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import discovery as device_discovery
+from . import modes as home_modes
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from .storage import data_file
 from .config import load_settings
@@ -49,6 +50,8 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
         salt_log.record(salt.get("percent"), moment)
     overrides = load_overrides()
     await sunset_switches.tick(states, overrides)
+    zone_now = await local_time.home_zone(ha_client.config)
+    await mode_keeper.tick(states, datetime.fromtimestamp(moment, zone_now), moment, home_modes.settings_from_overrides(overrides))
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
     run_tracker.observe(states, moment, datetime.fromtimestamp(moment, zone), run_settings)
@@ -171,6 +174,9 @@ async def notify_new_device(title: str, message: str) -> None:
 device_finder = device_discovery.Discovery(
     data_file("discovery.json"), get_states=ha_client.states, get_registry=registry_snapshot.get, notify=notify_new_device,
 )
+
+
+mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client))
 
 
 hatch_keeper = hatch.HatchKeeper(
@@ -443,6 +449,7 @@ def config_response(overrides: dict[str, Any]) -> dict[str, Any]:
         "notifications": notifier.settings_as_dict(notifier.settings_from_overrides(overrides)),
         "morningRun": morning_run.settings_as_dict(morning_run.settings_from_overrides(overrides)),
         "sunsetSwitches": sun_switches.switches_from_overrides(overrides),
+        "homeModes": home_modes.settings_as_dict(home_modes.settings_from_overrides(overrides)),
         "hatchSchedule": hatch.settings_as_dict(hatch.settings_from_overrides(overrides)),
         # Never the password: this response is cached by browsers and read by every screen.
         "guestWifi": guest_wifi_summary(overrides.get("guestWifi")),
@@ -549,6 +556,27 @@ async def registry() -> dict[str, Any]:
         # ConnectionError is what the bridge raises when its socket drops mid-command; without it
         # here that surfaced as a 500 instead of the 502 every other upstream failure gets.
         raise HTTPException(502, f"Home Assistant registry request failed: {error}") from error
+
+
+class ModeRequest(BaseModel):
+    mode: str
+
+
+@app.get("/api/modes")
+async def home_mode() -> dict[str, Any]:
+    return {**mode_keeper.state(), "settings": home_modes.settings_as_dict(home_modes.settings_from_overrides(load_overrides()))}
+
+
+@app.post("/api/modes", dependencies=[Depends(require_configuration)])
+async def set_home_mode(request: ModeRequest) -> dict[str, Any]:
+    if request.mode not in home_modes.MODES:
+        raise HTTPException(422, f"Unknown mode: {request.mode}")
+    try:
+        states = await ha_client.states()
+    except httpx.HTTPError as error:
+        raise upstream_error(error) from error
+    await mode_keeper.set_mode(request.mode, states, home_modes.settings_from_overrides(load_overrides()), manual=True)
+    return await home_mode()
 
 
 class DiscoveryDecision(BaseModel):
@@ -788,7 +816,11 @@ async def night_mode(
 ) -> dict[str, Any]:
     if not request.confirm:
         raise HTTPException(400, "Night Mode requires explicit confirmation")
+    return await night_routine(client)
 
+
+async def night_routine(client: HomeAssistantClient) -> dict[str, Any]:
+    """Locks, the garage and indoor lights: shared by the Night Mode button and the Night home mode."""
     try:
         all_states = await client.states()
     except httpx.HTTPError as error:
