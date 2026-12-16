@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import discovery as device_discovery
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from .storage import data_file
 from .config import load_settings
@@ -161,6 +162,17 @@ phone_notifier = notifier.Notifier(notifier.Sources(
 ))
 
 
+async def notify_new_device(title: str, message: str) -> None:
+    settings_now = notifier.settings_from_overrides(load_overrides())
+    if settings_now.targets:
+        await phone_notifier.send(notifier.Message(key="discovery", title=title, message=message, tag="new-device"), settings_now.targets)
+
+
+device_finder = device_discovery.Discovery(
+    data_file("discovery.json"), get_states=ha_client.states, get_registry=registry_snapshot.get, notify=notify_new_device,
+)
+
+
 hatch_keeper = hatch.HatchKeeper(
     get_states=ha_client.states,
     call_service=ha_client.call_service,
@@ -177,12 +189,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     watchdog_task = asyncio.create_task(house_watcher.run()) if settings.configured else None
     notifier_task = asyncio.create_task(phone_notifier.run()) if settings.configured else None
     hatch_task = asyncio.create_task(hatch_keeper.run()) if settings.configured else None
+    discovery_task = asyncio.create_task(device_finder.run()) if settings.configured else None
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task, hatch_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task):
         if background is None:
             continue
         background.cancel()
@@ -536,6 +549,41 @@ async def registry() -> dict[str, Any]:
         # ConnectionError is what the bridge raises when its socket drops mid-command; without it
         # here that surfaced as a 500 instead of the 502 every other upstream failure gets.
         raise HTTPException(502, f"Home Assistant registry request failed: {error}") from error
+
+
+class DiscoveryDecision(BaseModel):
+    key: str
+    sectionId: str | None = None
+    label: str | None = None
+
+
+@app.get("/api/discovery")
+async def discovery_state() -> dict[str, Any]:
+    """Devices waiting for approval, and the tiles approved so far."""
+    return device_finder.snapshot()
+
+
+@app.post("/api/discovery/approve")
+async def discovery_approve(decision: DiscoveryDecision) -> dict[str, Any]:
+    try:
+        tile = await device_finder.approve(decision.key, decision.sectionId or "", decision.label)
+    except KeyError as error:
+        raise HTTPException(404, "That device is no longer waiting for approval") from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return {"tile": tile, **device_finder.snapshot()}
+
+
+@app.post("/api/discovery/dismiss")
+async def discovery_dismiss(decision: DiscoveryDecision) -> dict[str, Any]:
+    await device_finder.dismiss(decision.key)
+    return device_finder.snapshot()
+
+
+@app.delete("/api/discovery/tiles/{entity_id}")
+async def discovery_remove_tile(entity_id: str) -> dict[str, Any]:
+    await device_finder.remove_tile(entity_id)
+    return device_finder.snapshot()
 
 
 @app.get("/api/entity-picture/{entity_id}", dependencies=[Depends(require_configuration)])
