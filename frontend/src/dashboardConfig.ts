@@ -152,6 +152,11 @@ export const dashboardSections: DashboardSection[] = [
     ],
   },
   {
+    id: 'log',
+    label: 'House log',
+    tiles: [],
+  },
+  {
     id: 'roborock',
     label: 'Roborock',
     tiles: [],

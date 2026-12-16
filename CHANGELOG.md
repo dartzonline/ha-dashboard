@@ -3,6 +3,20 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.4 - 2026-12-15: Notifications inbox and house log (preview)
+
+**Inbox.** A bell in the top bar shows how many alerts are open. Tap it to see every alert in one
+place: house watch, bin night, new devices and everything sent to phones (including the dog alerts),
+most urgent first. Mark each done, or look back in the Done tab. Urgent alerts stay as a banner on the
+panel until someone taps "Got it".
+
+**House log.** A new page with a searchable record of doors, locks, lights, motion, people coming and
+going and more, kept for 90 days. It survives reloads and Home Assistant restarts, so "when did the
+patio door open yesterday?" has an answer. Pick a day, filter (doors, locks, lights, motion, people),
+or search; tap a row to see only that device.
+
+The mode button no longer breaks the page if the add-on answers without a mode.
+
 ## 2.0.0-alpha.3 - 2026-12-15: Phones by MAC or name; the dog is at the sitter's on Vacation (preview)
 
 **Phones by MAC address or name.** A household phone can be added by the MAC address or the name the
