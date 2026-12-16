@@ -1,0 +1,160 @@
+/* Home's lead. Two rows: the hero (greeting, time, mode) beside four glance cards, then the
+   house's spaces as room cards. Grid only (no multi-column layouts on the tablet). */
+.home-launcher {
+  display: grid;
+  grid-template-columns: minmax(18rem, .9fr) minmax(0, 2fr);
+  grid-template-areas: 'hero glances' 'spaces spaces';
+  gap: var(--gap);
+  margin-top: var(--space-2);
+}
+
+/* ---------- Hero ---------------------------------------------------------- */
+.home-hero {
+  grid-area: hero;
+  min-width: 0;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-radius: var(--r-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background:
+    radial-gradient(140% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    var(--glass-bg);
+  box-shadow: var(--glass-edge), var(--elev-1);
+}
+.home-greeting {
+  margin: var(--space-2) 0 0;
+  color: var(--text-strong);
+  font: 400 var(--text-2xl)/1.1 var(--display-font);
+  letter-spacing: -.01em;
+}
+.home-time {
+  min-height: 0;
+  margin: var(--space-1) 0 0 -2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-strong);
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4rem;
+}
+.home-time .reading { font-size: var(--text-display); font-weight: 300; line-height: 1; letter-spacing: -.035em; }
+.home-time small { color: var(--muted); font-size: var(--text-lg); font-weight: 600; letter-spacing: .04em; }
+.home-mode {
+  margin-top: auto;
+  min-height: 3.1rem;
+  padding: 0 var(--space-3) 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--text);
+  background: var(--surface-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+}
+.home-mode > span:nth-child(2) { display: grid; line-height: 1.2; }
+.home-mode strong { font-size: var(--text-sm); font-weight: 700; }
+.home-mode small { color: var(--muted); font-size: var(--text-xs); font-weight: 550; }
+.home-mode > svg { color: var(--muted); }
+.home-mode-icon { width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center; color: var(--accent-ink); background: var(--accent); }
+.home-mode-icon svg { width: 1.1rem; height: 1.1rem; }
+.home-hero .eyebrow { margin: 0; }
+
+/* ---------- Glances ------------------------------------------------------- */
+.home-glances { grid-area: glances; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.glance-card {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--r-lg);
+  color: var(--text);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-edge), var(--elev-1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  text-align: left;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+.glance-card:hover { transform: translateY(-1px); box-shadow: var(--glass-edge), var(--elev-2); }
+.glance-label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.glance-label svg { color: var(--accent); }
+.glance-value { display: flex; align-items: baseline; gap: .3rem; color: var(--text-strong); font-size: var(--text-3xl); font-weight: 400; line-height: 1.05; letter-spacing: -.03em; }
+.glance-value small { color: var(--muted); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; }
+.glance-word { font: 400 var(--text-xl)/1.2 var(--display-font); letter-spacing: -.01em; }
+.glance-detail { overflow: hidden; color: var(--muted); font-size: var(--text-xs); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.glance-card.is-alert { background: color-mix(in srgb, var(--danger) 10%, var(--glass-bg)); box-shadow: inset 3px 0 0 var(--danger), var(--elev-1); }
+.glance-card.is-alert .glance-label svg, .glance-card.is-alert .glance-word { color: var(--danger); }
+
+/* ---------- Spaces -------------------------------------------------------- */
+/* Each space is a room card with its own atmosphere: a soft wash of the room's colour from one
+   corner. A lit space warms. --space-tint is decorative; text always sits on the pane colour. */
+.home-spaces { grid-area: spaces; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--gap); }
+.space-card {
+  --space-tint: var(--accent);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 6.6rem;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  color: var(--text);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-edge), var(--elev-1);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: end;
+  text-align: left;
+}
+.space-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 110% at 100% 0%, color-mix(in srgb, var(--space-tint) 22%, transparent), transparent 65%);
+}
+/* The warm lamplight layer, faded in by opacity so the change is cheap to animate. */
+.space-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(110% 120% at 0% 100%, color-mix(in srgb, var(--glow-warm) 30%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-standard);
+}
+.space-card.is-lit::after { opacity: 1; }
+.space-card[data-space='lights'] { --space-tint: #d9a35b; }
+.space-card[data-space='climate'] { --space-tint: #c7795a; }
+.space-card[data-space='security'] { --space-tint: #6f8a78; }
+.space-card[data-space='hatch'] { --space-tint: #b07f86; }
+.space-card[data-space='appliances'] { --space-tint: #7f8ea0; }
+.space-card[data-space='scenes'] { --space-tint: #9a83a8; }
+.space-icon { align-self: start; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: color-mix(in srgb, var(--space-tint) 22%, var(--surface-raised)); }
+.space-card.is-lit .space-icon { color: #2a1c0c; background: var(--glow-warm); }
+.space-card.is-lit { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--space-tint) 65%, transparent), var(--glass-edge), var(--elev-1); }
+.space-card:hover { transform: translateY(-1px); box-shadow: var(--glass-edge), var(--elev-2); }
+.space-name { margin-top: var(--space-3); color: var(--text-strong); font: 400 var(--text-lg)/1.2 var(--display-font); }
+.space-summary { margin-top: 2px; overflow: hidden; color: var(--muted); font-size: var(--text-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .home-launcher { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'glances' 'spaces'; }
+  .home-time .reading { font-size: var(--text-3xl); }
+  .home-spaces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glance-card { padding: var(--space-3) var(--space-4); }
+  .glance-value { font-size: var(--text-2xl); }
+}
+
+@media (max-width: 480px) {
+  .home-hero { padding: 16px; }
+  .home-time .reading { font-size: 2.9rem; }
+  .glance-card { padding: 12px 14px; }
+  .glance-value { font-size: 1.85rem; }
+  .glance-word { font-size: 1.15rem; }
+}

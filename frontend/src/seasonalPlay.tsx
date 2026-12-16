@@ -78,8 +78,8 @@ export function BurstLayer({ bursts, kind }: { bursts: Burst[]; kind: BurstKind 
   })}</>
 }
 
-/** Where a visitor reappears next: somewhere near the middle, never hugging an edge. */
-const nextSpot = () => ({ left: `${34 + Math.random() * 32}%`, top: `${36 + Math.random() * 28}%` })
+/** Where a visitor reappears next: in the quiet lower-right band so it never covers the clock. */
+const nextSpot = () => ({ left: `${62 + Math.random() * 24}%`, top: `${72 + Math.random() * 13}%` })
 
 /**
  * A character that fades in at a changing spot, one kind per visit. Tapping it pops it in a burst;
@@ -92,7 +92,7 @@ export function RotatingVisitor<T extends string>({ kinds, className, motion, re
   render: (kind: T) => ReactNode
   onPop: (x: number, y: number) => void
 }) {
-  const [visit, setVisit] = useState({ left: '50%', top: '52%', index: 0, popped: false })
+  const [visit, setVisit] = useState({ left: '78%', top: '78%', index: 0, popped: false })
   const kind = kinds[visit.index]
   const advance = (event: AnimationEvent<HTMLDivElement>) => {
     // Twinkling ornaments inside the art fire their own iteration events; only the visit itself counts.

@@ -8,3 +8,8 @@
 /* A QR code needs its own white ground and quiet zone whatever the theme. */
 .guest-welcome-qr { flex: none; width: 9.5rem; aspect-ratio: 1; border-radius: 10px; background: #fff; }
 @media (max-width: 600px) { .guest-welcome { flex-direction: column; align-items: stretch; } .guest-welcome-qr { align-self: center; } }
+
+/* Residence: a welcome card like a note left on the hall table. */
+.guest-welcome { padding: 1.2rem 1.5rem; border: 0; border-radius: var(--r-lg); background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--glass-bg); box-shadow: var(--glass-edge), var(--elev-1); }
+.guest-welcome h2 { font: 400 var(--text-2xl)/1.15 var(--display-font); }
+.guest-welcome-qr { border-radius: var(--r-md); box-shadow: var(--elev-1); }

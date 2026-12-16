@@ -2,7 +2,14 @@
 .seasonal-layer { display: none; }
 :root[data-theme-palette='holidays']:not([data-theme-effects='off']) .seasonal-holidays,
 :root[data-theme-palette='fall']:not([data-theme-effects='off']) .seasonal-fall,
-:root[data-theme-palette='halloween']:not([data-theme-effects='off']) .seasonal-halloween { display: block; }
+:root[data-theme-palette='halloween']:not([data-theme-effects='off']) .seasonal-halloween,
+:root[data-theme-palette='winter']:not([data-theme-effects='off']) .seasonal-winter,
+:root[data-theme-palette='spring']:not([data-theme-effects='off']) .seasonal-spring,
+:root[data-theme-palette='summer']:not([data-theme-effects='off']) .seasonal-summer,
+:root[data-theme-palette='ugadi']:not([data-theme-effects='off']) .seasonal-ugadi,
+:root[data-theme-palette='july4']:not([data-theme-effects='off']) .seasonal-july4,
+:root[data-theme-palette='india-day']:not([data-theme-effects='off']) .seasonal-india-day,
+:root[data-theme-palette='diwali']:not([data-theme-effects='off']) .seasonal-diwali { display: block; }
 
 /* ---- Quieter while a dialog is open, thinner at night, frozen while the tab is hidden ---- */
 .seasonal-effects { transition: opacity .6s ease; }
@@ -192,6 +199,100 @@
   from { transform: translate3d(0, -40px, 0) rotate(-12deg); }
   to { transform: translate3d(var(--particle-sway), calc(100dvh + 80px), 0) rotate(24deg); }
 }
+
+/* ---- Year-round & cultural ambient layers ---- */
+.ambient-flurries {
+  position: absolute; top: -16px; left: var(--ambient-left);
+  width: var(--ambient-size); height: var(--ambient-size); border-radius: 50%;
+  background: rgba(210, 232, 250, .55);
+  animation: ambient-drift-down var(--ambient-duration) var(--ambient-delay) linear infinite;
+}
+:root[data-appearance='day'] .ambient-flurries { background: rgba(130, 165, 195, .36); }
+
+.ambient-petal {
+  position: absolute; top: -16px; left: var(--ambient-left);
+  width: calc(var(--ambient-size) * 1.2); height: calc(var(--ambient-size) * .8);
+  border-radius: 70% 10% 70% 10%;
+  background: rgba(236, 175, 185, .52);
+  animation: ambient-drift-down var(--ambient-duration) var(--ambient-delay) linear infinite;
+}
+.ambient-petal:nth-child(3n) { background: rgba(156, 216, 172, .45); }
+:root[data-appearance='day'] .ambient-petal { background: rgba(214, 134, 149, .38); }
+:root[data-appearance='day'] .ambient-petal:nth-child(3n) { background: rgba(94, 158, 118, .34); }
+
+.ambient-firefly {
+  position: absolute; top: var(--ambient-top); left: var(--ambient-left);
+  width: 5px; height: 5px; border-radius: 50%;
+  background: #ffd88a; box-shadow: 0 0 10px 2px rgba(255, 200, 100, .6);
+  animation: ambient-twinkle var(--ambient-duration) var(--ambient-delay) ease-in-out infinite;
+}
+:root[data-appearance='day'] .seasonal-summer {
+  background: radial-gradient(circle at 86% 6%, rgba(255, 206, 128, .18), transparent 42%);
+}
+:root[data-appearance='day'] .ambient-firefly { opacity: .28; box-shadow: none; background: #d68b38; }
+
+.ugadi-toran {
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: repeating-linear-gradient(90deg, #5d9c49 0 28px, #f0c059 28px 40px, #d97a2b 40px 52px);
+  opacity: .55;
+}
+.ambient-marigold {
+  position: absolute; top: -16px; left: var(--ambient-left);
+  width: var(--ambient-size); height: var(--ambient-size); border-radius: 50% 20% 50% 20%;
+  background: rgba(242, 184, 58, .55);
+  animation: ambient-drift-down var(--ambient-duration) var(--ambient-delay) linear infinite;
+}
+.ambient-marigold:nth-child(even) { background: rgba(226, 118, 42, .48); }
+
+.ambient-star {
+  position: absolute; top: calc(var(--ambient-top) * .45); left: var(--ambient-left);
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #f7d99c; box-shadow: 0 0 10px 2px rgba(232, 188, 107, .55);
+  animation: ambient-twinkle var(--ambient-duration) var(--ambient-delay) ease-in-out infinite;
+}
+.ambient-star:nth-child(3n) { background: #9bc0ff; box-shadow: 0 0 10px 2px rgba(130, 175, 255, .5); }
+.ambient-star:nth-child(3n + 1) { background: #ff9898; box-shadow: 0 0 10px 2px rgba(255, 130, 130, .48); }
+:root[data-appearance='day'] .ambient-star { opacity: .38; box-shadow: none; }
+
+.tricolor-ribbon {
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, #f08a24 0 33.3%, #f8f6f0 33.3% 66.6%, #1f7a4c 66.6% 100%);
+  opacity: .85;
+}
+.ambient-saffron {
+  position: absolute; top: -16px; left: var(--ambient-left);
+  width: var(--ambient-size); height: calc(var(--ambient-size) * .75); border-radius: 60% 10% 60% 10%;
+  background: rgba(245, 158, 76, .5);
+  animation: ambient-drift-down var(--ambient-duration) var(--ambient-delay) linear infinite;
+}
+.ambient-saffron:nth-child(3n) { background: rgba(45, 138, 92, .42); }
+
+.diwali-glow {
+  position: absolute; inset: auto 0 0; height: 22vh;
+  background: radial-gradient(ellipse at 50% 100%, rgba(246, 195, 88, .18), transparent 70%);
+}
+.ambient-diya {
+  position: absolute; bottom: -16px; left: var(--ambient-left);
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #ffd36b; box-shadow: 0 0 10px 2px rgba(246, 170, 58, .65);
+  animation: ambient-rise-up var(--ambient-duration) var(--ambient-delay) linear infinite;
+}
+
+@keyframes ambient-drift-down {
+  from { transform: translate3d(0, -24px, 0) rotate(-10deg); opacity: 0; }
+  12%, 86% { opacity: .85; }
+  to { transform: translate3d(var(--ambient-sway), calc(100dvh + 40px), 0) rotate(28deg); opacity: 0; }
+}
+@keyframes ambient-rise-up {
+  from { transform: translate3d(0, 16px, 0) scale(.8); opacity: 0; }
+  15%, 80% { opacity: .85; }
+  to { transform: translate3d(var(--ambient-sway), calc(-85dvh), 0) scale(1.1); opacity: 0; }
+}
+@keyframes ambient-twinkle {
+  0%, 100% { opacity: .15; transform: scale(.7); }
+  50% { opacity: .9; transform: scale(1.2); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seasonal-effects { display: none; }
   .seasonal-particle, .haunted-lantern, .season-visitor { animation: none; }

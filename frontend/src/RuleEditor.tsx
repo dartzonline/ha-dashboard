@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Minus, Plus, Trash2, X } from 'lucide-react'
 import { friendlyName } from './entityNames'
 import {
@@ -265,7 +266,7 @@ export function RuleEditor({ initial, isNew, entities, onSave, onDelete, onRunNo
     setDraft({ ...draft, actions: draft.actions.map((item, at) => at === index ? action : item) })
   }
 
-  return (
+  return createPortal(
     <div className="rule-editor-backdrop" role="dialog" aria-modal="true" aria-label={isNew ? 'New rule' : 'Edit rule'} data-swipe-ignore>
       <div className="rule-editor glass-strong">
         <header className="rule-editor-head">
@@ -333,6 +334,7 @@ export function RuleEditor({ initial, isNew, entities, onSave, onDelete, onRunNo
           <button type="button" className="rule-button is-primary" disabled={busy || draft.actions.length === 0} onClick={() => void save()}>{isNew ? 'Add rule' : 'Save'}</button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

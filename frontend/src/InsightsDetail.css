@@ -55,3 +55,9 @@
 
 /* No glass on glass: the close button is a raised chip on the sheet, not a second blur layer. */
 .insight-sheet .glass-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background-image: none; box-shadow: none; background-color: var(--surface-raised); }
+
+/* Residence: soft raised cells. */
+.insight-headline > div,
+.insight-explainer,
+.factor-grid > div { border: 0; background: var(--surface-raised); box-shadow: var(--elev-1); }
+.insight-chip-row span { border-color: var(--hairline); }

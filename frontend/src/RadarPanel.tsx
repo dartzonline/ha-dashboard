@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cachedJson, isAbortError, peekCached } from './cachedFetch'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import './RadarPanel.css'
+import { BASEMAP_TILES_ENABLED } from './basemap'
 
 interface RadarFrame {
   time: number
@@ -257,7 +258,7 @@ export function RadarPanel({ latitude, longitude, outlook }: RadarPanelProps) {
         {statusLabel && <span>{statusLabel}</span>}
       </header>
       <div className="weather-radar-scope" ref={scopeRef}>
-        {tiles.length > 0 && (
+        {BASEMAP_TILES_ENABLED && tiles.length > 0 && (
           <div className="radar-layer radar-basemap" aria-hidden="true">
             {tiles.map((tile) => (
               <img

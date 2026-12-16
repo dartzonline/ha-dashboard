@@ -13,6 +13,7 @@ import type { Aircraft, TrackEntry, TrackResponse } from './useFlightBoard'
 import { homeCoordinates } from './useServiceStatus'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import './FlightsView.css'
+import { BASEMAP_TILES_ENABLED } from './basemap'
 
 interface FlightsViewProps {
   entities: Map<string, HAEntity>
@@ -559,7 +560,7 @@ export function FlightsView({ entities, slide, onSelectSlide }: FlightsViewProps
           <section className="flights-panel radar-panel" aria-label="Nearby aircraft radar">
             <div className="radar-column">
               <div className="radar-scope">
-                {mapTiles.length > 0 && (
+                {BASEMAP_TILES_ENABLED && mapTiles.length > 0 && (
                   <div className="radar-map" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${MAP_GRID}, 1fr)`, gridTemplateRows: `repeat(${MAP_GRID}, 1fr)` }}>
                     {mapTiles.map((tile) => (
                       <img key={tile.key} src={`https://a.basemaps.cartocdn.com/dark_nolabels/${MAP_ZOOM}/${tile.x}/${tile.y}.png`} alt="" loading="eager" />

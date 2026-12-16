@@ -3,7 +3,7 @@ import { Cat, Flame, Ghost, Skull } from 'lucide-react'
 import { FallScene } from './FallScene'
 import { HolidayScene } from './HolidayScene'
 import { WeatherScene } from './WeatherScene'
-import { BurstLayer, useBursts, type Motion } from './seasonalPlay'
+import { BurstLayer, rand, useBursts, type Motion } from './seasonalPlay'
 import type { SeasonalWeather } from './seasons'
 import './SeasonalEffects.css'
 
@@ -36,6 +36,37 @@ function DrawnApparition({ kind }: { kind: typeof drawnApparitions[number] }) {
   return <Icon className="haunted-icon" strokeWidth={1.1} />
 }
 
+const AMBIENT_COUNT = 16
+const ambientDots = Array.from({ length: AMBIENT_COUNT }, (_, index) => ({
+  left: `${4 + rand(index, 1) * 92}%`,
+  top: `${8 + rand(index, 2) * 80}%`,
+  duration: `${10 + rand(index, 3) * 14}s`,
+  delay: `${-rand(index, 4) * 18}s`,
+  sway: `${(rand(index, 5) - 0.5) * 60}px`,
+  size: `${5 + rand(index, 6) * 7}px`,
+}))
+
+function AmbientLayer({ name, dotClass, count = AMBIENT_COUNT }: { name: string; dotClass: string; count?: number }) {
+  return (
+    <div className={`seasonal-layer seasonal-${name}`}>
+      {ambientDots.slice(0, count).map((dot, index) => (
+        <span
+          key={index}
+          className={`${dotClass}${index % 2 ? ' is-dense' : ''}`}
+          style={{
+            '--ambient-left': dot.left,
+            '--ambient-top': dot.top,
+            '--ambient-duration': dot.duration,
+            '--ambient-delay': dot.delay,
+            '--ambient-sway': dot.sway,
+            '--ambient-size': dot.size,
+          } as CSSProperties}
+        />
+      ))}
+    </div>
+  )
+}
+
 /**
  * `quiet` fades everything back while a dialog is open; `dimmed` thins it out at night; a hidden
  * tab pauses every animation so a sleeping tablet is not drawing snow nobody sees.
@@ -46,7 +77,7 @@ export function SeasonalEffects({ weather, quiet = false, dimmed = false }: { we
   const [ghosts, setGhosts] = useState(() => Array.from({ length: 12 }, () => ({
     offset: Math.random() * 16, duration: 22 + Math.random() * 18, delay: -Math.random() * 40,
   })))
-  const [visit, setVisit] = useState({ left: '50%', top: '52%', index: 0, lantern: true, popped: false })
+  const [visit, setVisit] = useState({ left: '78%', top: '78%', index: 0, lantern: true, popped: false })
   const apparition = apparitions[visit.index]
   const shown = visit.lantern ? 'jack-o-lantern' : apparition
   const effectsClass = ['seasonal-effects', quiet ? 'is-quiet' : '', dimmed ? 'is-dimmed' : '', hidden ? 'is-paused' : ''].filter(Boolean).join(' ')
@@ -54,6 +85,35 @@ export function SeasonalEffects({ weather, quiet = false, dimmed = false }: { we
     <div className="weather-layer"><WeatherScene weather={weather} /></div>
     <div className="seasonal-layer seasonal-holidays"><HolidayScene weather={weather} /></div>
     <div className="seasonal-layer seasonal-fall"><FallScene weather={weather} /></div>
+    <AmbientLayer name="winter" dotClass="ambient-flurries" count={14} />
+    <AmbientLayer name="spring" dotClass="ambient-petal" />
+    <AmbientLayer name="summer" dotClass="ambient-firefly" count={12} />
+    <div className="seasonal-layer seasonal-ugadi">
+      <div className="ugadi-toran" />
+      {ambientDots.map((dot, index) => (
+        <span key={index} className={`ambient-marigold${index % 2 ? ' is-dense' : ''}`} style={{
+          '--ambient-left': dot.left, '--ambient-duration': dot.duration, '--ambient-delay': dot.delay, '--ambient-sway': dot.sway, '--ambient-size': dot.size,
+        } as CSSProperties} />
+      ))}
+    </div>
+    <AmbientLayer name="july4" dotClass="ambient-star" count={14} />
+    <div className="seasonal-layer seasonal-india-day">
+      <div className="tricolor-ribbon" />
+      {ambientDots.slice(0, 12).map((dot, index) => (
+        <span key={index} className={`ambient-saffron${index % 2 ? ' is-dense' : ''}`} style={{
+          '--ambient-left': dot.left, '--ambient-duration': dot.duration, '--ambient-delay': dot.delay, '--ambient-sway': dot.sway, '--ambient-size': dot.size,
+        } as CSSProperties} />
+      ))}
+    </div>
+    <div className="seasonal-layer seasonal-diwali">
+      <div className="diwali-glow" />
+      {ambientDots.map((dot, index) => (
+        <span key={index} className={`ambient-diya${index % 2 ? ' is-dense' : ''}`} style={{
+          '--ambient-left': index % 2 ? `${2 + (index % 4) * 2}%` : `${92 + (index % 4) * 2}%`,
+          '--ambient-duration': dot.duration, '--ambient-delay': dot.delay, '--ambient-sway': dot.sway, '--ambient-size': dot.size,
+        } as CSSProperties} />
+      ))}
+    </div>
     <div className="seasonal-layer seasonal-halloween">
       <div className="haunted-lanterns">
         <span className="haunted-lantern"><Flame size={24} /></span>
@@ -68,7 +128,7 @@ export function SeasonalEffects({ weather, quiet = false, dimmed = false }: { we
         onAnimationIteration={(event) => {
           if (event.target !== event.currentTarget) return
           setVisit({
-            left: `${36 + Math.random() * 28}%`, top: `${36 + Math.random() * 28}%`,
+            left: `${62 + Math.random() * 24}%`, top: `${72 + Math.random() * 13}%`,
             index: visit.lantern ? visit.index : (visit.index + 1 + Math.floor(Math.random() * (apparitions.length - 1))) % apparitions.length,
             lantern: !visit.lantern,
             popped: false,

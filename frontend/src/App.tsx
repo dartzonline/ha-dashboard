@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, Battery, BellRing, Bot, QrCode, Trash2, ChartNoAxesCombined, ChevronDown, CloudSun, Gift,
-  History, Info, KeyRound, Lightbulb, Lock, LockOpen, Menu, MonitorSmartphone, Moon, PanelLeftClose, Pause, Play,
-  RotateCw, Send, Shield, SkipBack, SkipForward, Square, SunMedium, Thermometer, Volume2, Wifi, WifiOff, Wind,
+  AlertTriangle, ArrowDown, ArrowUp, Battery, BellRing, Bot, Ellipsis, Home, Menu, QrCode, Trash2, ChartNoAxesCombined, ChevronDown, CloudSun, Gift,
+  History, Info, KeyRound, Lightbulb, Lock, LockOpen, MonitorSmartphone, Moon, Pause, Play,
+  RotateCw, Send, Shield, SkipBack, SkipForward, Square, SunMedium, Volume2, Wifi, WifiOff, Wind,
   Search, Wrench, X,
 } from 'lucide-react'
 import './App.css'
@@ -19,7 +19,7 @@ import { useKeepAwake } from './useKeepAwake'
 import { flightsSlideCount } from './flightsSlides'
 import { ConfigPanel } from './ConfigPanel'
 import { SeasonalEffects } from './SeasonalEffects'
-import { christmasCountdown, seasonalWeather } from './seasons'
+import { occasionCountdown, seasonalWeather } from './seasons'
 import { MorningView, MORNING_SLIDES } from './MorningView'
 import { nextRotationSection } from './morningRotation'
 import { headsUp, preferredUnits, useMorningBrief, type Advice } from './useMorningBrief'
@@ -35,7 +35,8 @@ import { ModeSheet } from './ModeSheet'
 import { MODE_INFO } from './modeInfo'
 import { GUEST_HIDDEN_SECTIONS, useHomeMode } from './useHomeMode'
 import type { ConfigTab } from './ConfigPanel'
-import { repaintTheme } from './theme'
+import { effectivePalette, readTheme, repaintTheme, setSunUp, themePalettes } from './theme'
+import { HomeLauncher } from './HomeLauncher'
 import { EventLog } from './EventLog'
 import { PanelLockButton, PinGate } from './PinGate'
 import { GuestWelcome } from './GuestWelcome'
@@ -198,6 +199,9 @@ const WEATHER_SLIDE_COUNT = 4
  *  to rotate an unattended wall panel onto; displaying the pictures themselves is separate. */
 const ROTATION_EXCLUDED_SECTIONS = new Set(['scenes', 'photos', 'log', 'rules'])
 
+/** The destinations kept on the left rail (the first three on a phone's dock); the rest are under More. */
+const RAIL_SECTIONS = ['home', 'lights', 'climate', 'security', 'hatch', 'energy', 'weather']
+
 /** Anything with its own gesture: the page swipe must leave these alone. */
 const SWIPE_IGNORE = 'input, [role="slider"], .thermo-knob, [data-swipe-ignore]'
 
@@ -235,9 +239,11 @@ interface UtilityRailProps {
   onInspectSecurity: () => void
   now: Date
   lightAutoOff: LightAutoOffSettings
+  /** Cells another part of the page already shows (Home's launcher covers weather and security). */
+  omit?: string[]
 }
 
-function UtilityRail({ entities, activeSection, autoRotate, onSelect, onInspectSecurity, now, lightAutoOff }: UtilityRailProps) {
+function UtilityRail({ entities, activeSection, autoRotate, onSelect, onInspectSecurity, now, lightAutoOff, omit = [] }: UtilityRailProps) {
   const compact = useMediaQuery('(max-width: 760px)')
   const [newDeviceIndex, setNewDeviceIndex] = useState(0)
   const all = Array.from(entities.values())
@@ -347,7 +353,7 @@ function UtilityRail({ entities, activeSection, autoRotate, onSelect, onInspectS
       <details className="utility-disclosure" open={!compact}>
       <summary><Shield size={18} aria-hidden="true" /><strong>Home status</strong><ChevronDown size={18} aria-hidden="true" /></summary>
       <section className="utility-rail" aria-label="Home utility status">
-        {utilities.map(({ id, target, icon: Icon, title, detail, tone, inspect }) => (
+        {utilities.filter(({ id }) => !omit.includes(id)).map(({ id, target, icon: Icon, title, detail, tone, inspect }) => (
           // The tone colours the glyph; only a problem tints the whole pane. Three of six cells are
           // "accent" at any moment, and washing all of them made the rail read as a status board.
           <button
@@ -775,6 +781,14 @@ const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'roboro
 
 /** Pages split into tabs instead of scrolling: the rotation steps through each one's tabs in turn,
  *  the way it already does for Morning and Insights. */
+const HOME_LAUNCHER_TILES = new Set([
+  'sensor.open_weather_temperature',
+  'sensor.main_floor_temperature',
+  'sensor.doors_open_count',
+  'binary_sensor.cbr750_gateway_wan_status',
+  'sensor.dashboard_battery_level',
+])
+
 const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 2, roborock: 2 }
 
 /** Slide count per section that has slides, so a slide number read from the URL can be clamped. */
@@ -815,6 +829,12 @@ function App() {
   const [requestedSection, setActiveSection] = useState(() => startLocation.section ?? 'home')
   const photoIds = usePhotoLibrary()
   const [now, setNow] = useState(() => new Date())
+  const [themePref, setThemePref] = useState(() => readTheme())
+  useEffect(() => {
+    const syncTheme = () => setThemePref(readTheme())
+    window.addEventListener('hc:theme-change', syncTheme)
+    return () => window.removeEventListener('hc:theme-change', syncTheme)
+  }, [])
   const today = now.toDateString()
   // Crossing midnight into October, November or December switches the seasonal palette on its own.
   useEffect(() => { repaintTheme() }, [today])
@@ -865,6 +885,9 @@ function App() {
   }, [addEvent])
   const { entities, health, loading, error, callService, runNightMode, connection, lastMessageAt, authFailed } = useHomeAssistant(handleStateChange)
   const autoDimClass = useAutoDim(entities)
+  // Auto appearance follows the sun: linen by day, warm charcoal after sunset.
+  const sunState = entities.get('sun.sun')?.state
+  useEffect(() => { setSunUp(sunState === undefined ? null : sunState === 'above_horizon') }, [sunState])
   const weatherForEffects = useMemo(() => seasonalWeather(entities), [entities])
   const morning = useMorningBrief(preferredUnits(entities), health?.home_assistant.configured !== false)
   const forecastHeadsUp = headsUp(morning.brief)
@@ -904,6 +927,8 @@ function App() {
   const discovery = useDiscovery()
   const homeMode = useHomeMode()
   const [modeOpen, setModeOpen] = useState(false)
+  // Undefined until the add-on answers with a mode it knows (older add-ons have no modes at all).
+  const modeInfo = homeMode.state ? MODE_INFO[homeMode.state.mode] : undefined
   const guest = homeMode.state?.mode === 'guest'
   const dashboardSections = useMemo(() => {
     const merged = withDiscovered(configSections, discovery.tiles, discovery.hidden)
@@ -917,6 +942,7 @@ function App() {
   const searchQuery = deviceSearch.sectionId === activeSection ? deviceSearch.query : ''
   const visibleTiles = section.tiles
     .filter((tile) => !(activeSection === 'climate' && tile.entityId === 'climate.mainfoor_thermostat'))
+    .filter((tile) => !(activeSection === 'home' && !searchQuery.trim() && HOME_LAUNCHER_TILES.has(tile.entityId)))
     .filter((tile) => `${tile.label} ${tile.entityId}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
   const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || eventLogOpen || connectionOpen || wifiOpen
 
@@ -1212,7 +1238,10 @@ function App() {
   }
 
   const clockLabel = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  const christmasNote = christmasCountdown(now)
+  const showRail = phoneLayout || themePref.showRail === true
+  const christmasNote = occasionCountdown(now, themePref.occasions)
+  const activePaletteId = themePref.autoSeason === false ? null : effectivePalette(themePref, now)
+  const seasonLabel = activePaletteId && activePaletteId !== 'residence' ? themePalettes[activePaletteId].label : null
   const thermostat = entities.get('climate.mainfoor_thermostat')
   const minutesSinceData = lastMessageAt === null ? null : Math.max(0, Math.floor((now.getTime() - lastMessageAt) / 60_000))
   const showConfigHint = health !== null && health.home_assistant.configured === false
@@ -1259,13 +1288,16 @@ function App() {
           <Wrench size={20} aria-hidden="true" /><span>Settings</span>
         </button>}
       </NavigationPanel>}
-      <nav className="mobile-dock glass-strong" aria-label="Quick navigation" data-dialog-background>
-        {dashboardSections.filter((item) => ['home', 'climate', 'security'].includes(item.id)).map((item) => {
-          const NavIcon = sectionIcons[item.id] ?? Square
-          return <button type="button" key={item.id} aria-current={item.id === activeSection ? 'page' : undefined} onClick={() => selectSection(item.id)}><NavIcon size={21} aria-hidden="true" /><span>{item.label}</span></button>
-        })}
-        <button type="button" aria-label="All sections" aria-expanded={sidebarOpen} onClick={() => { stopRotation(); setSidebarOpen(true) }}><Menu size={21} aria-hidden="true" /><span>More</span></button>
-      </nav>
+      {showRail && (
+        <nav className="app-rail" aria-label="Quick navigation" data-dialog-background>
+          <span className="rail-mark" aria-hidden="true">H</span>
+          {RAIL_SECTIONS.slice(0, phoneLayout ? 3 : undefined).flatMap((id) => dashboardSections.filter((item) => item.id === id)).map((item) => {
+            const NavIcon = sectionIcons[item.id] ?? Square
+            return <button type="button" key={item.id} className="rail-item" aria-current={item.id === activeSection ? 'page' : undefined} onClick={() => selectSection(item.id)}><NavIcon size={22} aria-hidden="true" /><span>{item.label}</span></button>
+          })}
+          <button type="button" className={`rail-item rail-more${RAIL_SECTIONS.slice(0, phoneLayout ? 3 : undefined).includes(activeSection) ? '' : ' is-elsewhere'}`} aria-label="All sections" aria-expanded={sidebarOpen} onClick={() => { stopRotation(); setSidebarOpen(true) }}><Ellipsis size={22} aria-hidden="true" /><span>More</span></button>
+        </nav>
+      )}
 
       <main
         className={`${activeSection === 'weather' || activeSection === 'flights' ? 'is-fixed-view' : ''}${activeSection === 'insights' ? 'is-tall-view' : ''}`.trim() || undefined}
@@ -1280,26 +1312,34 @@ function App() {
         <PhotoBackdrop sectionId={activeSection} photoIds={photoIds} />
         <header className="topbar" ref={topbarRef}>
           <div className="page-title">
-            <button
-              type="button"
-              className="nav-toggle"
-              onClick={() => setSidebarOpen((open) => !open)}
-              aria-expanded={sidebarOpen}
-              aria-label={sidebarOpen ? 'Hide navigation' : 'Show navigation'}
-              title={sidebarOpen ? 'Hide navigation' : 'Show navigation'}
-            >
-              {sidebarOpen ? <PanelLeftClose size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-            </button>
-            <button type="button" className="nav-toggle share-toggle" onClick={() => { stopRotation(); setWifiOpen(true) }} title="Share Wi-Fi and links as QR codes" aria-label="Share Wi-Fi and links"><QrCode size={22} aria-hidden="true" /></button>
-            {homeMode.state && (
-              <button type="button" className="mode-chip" onClick={() => { stopRotation(); setModeOpen(true) }} aria-label={`Home mode: ${MODE_INFO[homeMode.state.mode].label}. Change mode`}>
-                {MODE_INFO[homeMode.state.mode].icon}<span>{MODE_INFO[homeMode.state.mode].label}</span>
+            {!showRail && (
+              <button type="button" className="topbar-chip nav-menu-button" aria-label="All sections" aria-expanded={sidebarOpen} title="All sections" onClick={() => { stopRotation(); setSidebarOpen(true) }}>
+                <Menu size={20} aria-hidden="true" />
               </button>
             )}
-            <div><p className="shell-identity">Home / Control</p><h1>{section.label}</h1><p className="date">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}{christmasNote && <span className="holiday-countdown"><Gift size={12} aria-hidden="true" />{christmasNote}</span>}</p></div>
+            {!showRail && activeSection !== 'home' && (
+              <button type="button" className="topbar-chip home-return" aria-label="Home" title="Back to Home" onClick={() => selectSection('home')}>
+                <Home size={19} aria-hidden="true" />
+              </button>
+            )}
+            <button type="button" className="topbar-chip share-toggle" onClick={() => { stopRotation(); setWifiOpen(true) }} title="Share Wi-Fi and links as QR codes" aria-label="Share Wi-Fi and links"><QrCode size={20} aria-hidden="true" /></button>
+            {/* Home's launcher has its own, larger mode pill. */}
+            {modeInfo && activeSection !== 'home' && (
+              <button type="button" className="mode-chip" onClick={() => { stopRotation(); setModeOpen(true) }} aria-label={`Home mode: ${modeInfo.label}. Change mode`}>
+                {modeInfo.icon}<span>{modeInfo.label}</span>
+              </button>
+            )}
+            <div><h1>{section.label}</h1><p className="date">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}{christmasNote && <span className="holiday-countdown"><Gift size={12} aria-hidden="true" />{christmasNote}</span>}</p></div>
           </div>
-          <TrackedAircraftBadge entities={entities} onOpenFlights={openFlightsSlide} />
+          {/* A size container, so the banner can drop its logo and route before the callsign is cut. */}
+          <div className="flight-slot"><TrackedAircraftBadge entities={entities} onOpenFlights={openFlightsSlide} /></div>
           <div className="clock-block">
+            {/* Status tray: shell-wide indicators (inbox bell, PIN lock). Add more as children;
+                any <button> inside gets the round icon-key look. */}
+            <div className="status-tray">
+              <InboxButton entities={entities} />
+              <PanelLockButton />
+            </div>
             {/* Mirrors the flight banner: a live value in the header that opens the page it
                 summarises. The clock is the local time; World time is every other one. */}
             <button
@@ -1312,7 +1352,6 @@ function App() {
               {clockLabel}
             </button>
             <div className="topbar-utilities">
-              <InboxButton entities={entities} />
               <ConnectionStatus
                 health={health}
                 entities={entities}
@@ -1320,7 +1359,6 @@ function App() {
                 open={connectionOpen}
                 onOpenChange={(open) => { if (open) stopRotation(); setConnectionOpen(open) }}
               />
-              <PanelLockButton />
               {!guest && <button type="button" className="topbar-chip" onClick={() => { stopRotation(); setEventLogOpen(true) }} title="View activity log" aria-label="View activity log"><History size={18} aria-hidden="true" /></button>}
               <button
                 type="button"
@@ -1386,12 +1424,26 @@ function App() {
         {activeSection === 'home' && (
           <>
             {guest && <GuestWelcome />}
+            <HomeLauncher
+              entities={entities}
+              sections={dashboardSections}
+              now={now}
+              mode={modeInfo}
+              onOpenMode={() => { stopRotation(); setModeOpen(true) }}
+              onSelect={selectSection}
+              onInspectSecurity={() => { stopRotation(); setSecurityOpen(true) }}
+              onOpenClock={() => selectSection('world')}
+              energyMeterId={energyMeterId}
+              energyRatePerKwh={energyRatePerKwh}
+              seasonLabel={seasonLabel}
+            />
             <MorningRunCard status={morningRun.status} onChanged={morningRun.reload} />
             {forecastHeadsUp.length > 0 && <div className="forecast-heads-up" role="status" aria-label="Forecast heads-up">
               {forecastHeadsUp.map((item) => <button type="button" key={item.id} className={`is-${item.severity}`} onClick={() => openMorningFor(item)}>
                 <AlertTriangle size={16} aria-hidden="true" />{item.title}
               </button>)}
             </div>}
+            <div className="home-actions">
             <section className="moments-strip" aria-label="Home moments">
               <button
                 type="button"
@@ -1412,20 +1464,9 @@ function App() {
                 </span>
                 <Lock size={17} aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                className="thermostat-quick glass"
-                onClick={() => selectSection('climate')}
-                aria-label="Open thermostat"
-              >
-                <span className="moment-icon thermo-accent"><Thermometer size={20} aria-hidden="true" /></span>
-                <span className="moment-copy">
-                  <strong>{thermostat ? `${Math.round(Number(thermostat.attributes.temperature ?? 70))}°` : '--°'}</strong>
-                  <small>{thermostat ? `Now ${Math.round(Number(thermostat.attributes.current_temperature ?? 0))}° · ${sentenceCase(String(thermostat.attributes.hvac_action ?? thermostat.state ?? 'idle'))}` : 'Thermostat'}</small>
-                </span>
-              </button>
             </section>
-            <UtilityRail entities={entities} activeSection={activeSection} autoRotate={autoRotate} onSelect={selectSection} onInspectSecurity={() => { stopRotation(); setSecurityOpen(true) }} now={now} lightAutoOff={lightAutoOff} />
+            <UtilityRail entities={entities} activeSection={activeSection} autoRotate={autoRotate} onSelect={selectSection} onInspectSecurity={() => { stopRotation(); setSecurityOpen(true) }} now={now} lightAutoOff={lightAutoOff} omit={['weather', 'security']} />
+            </div>
           </>
         )}
 
@@ -1467,7 +1508,8 @@ function App() {
         ) : (
           <PageFrame
             className={`overview has-pane${activeSection === 'climate' && thermostat ? ' has-climate' : ''}`}
-            title="Devices"
+            // Home's tiles are its devices; every other tile page is named for itself (Lights, Security…).
+            title={activeSection === 'home' ? 'Devices' : section.label}
             icon={<SectionIcon />}
             meta={loading ? 'Loading entities…' : `${section.tiles.filter((tile) => entities.has(tile.entityId)).length} available`}
             actions={activeSection === 'home' ? <PresenceRow entities={entities} /> : undefined}
