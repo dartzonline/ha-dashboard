@@ -131,6 +131,13 @@ class HatchSchedulePayload(BaseModel):
     blinkSeconds: int = Field(default=10, ge=1, le=50)
 
 
+class PetCarePayload(BaseModel):
+    enabled: bool = True
+    sensor: str = Field(default="sensor.office_temperature_temperature_2", pattern=r"^sensor\.[a-z0-9_]+$")
+    low: float = Field(default=62, ge=30, le=100, allow_inf_nan=False)
+    high: float = Field(default=80, ge=30, le=110, allow_inf_nan=False)
+
+
 class HomeModesPayload(BaseModel):
     auto: bool = True
     nightStart: str = Field(default="22:30", pattern=_HHMM)
@@ -139,6 +146,7 @@ class HomeModesPayload(BaseModel):
     awayAfterMinutes: int = Field(default=15, ge=1, le=240)
     actions: dict[Literal["home", "away", "night", "guest", "vacation"], dict[str, bool]] = Field(default_factory=dict)
     vacationLights: list[Annotated[str, Field(pattern=r"^light\.[a-z0-9_]+$")]] = Field(default_factory=list, max_length=30)
+    petCare: PetCarePayload = Field(default_factory=PetCarePayload)
 
 
 class DashboardConfigPayload(BaseModel):

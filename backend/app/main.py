@@ -176,7 +176,27 @@ device_finder = device_discovery.Discovery(
 )
 
 
-mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client))
+async def household_phones() -> tuple[str, ...]:
+    """The phones chosen for notifications, or every phone with the Home Assistant app when none are."""
+    chosen = notifier.settings_from_overrides(load_overrides()).targets
+    if chosen:
+        return chosen
+    services = await ha_client.services()
+    return tuple(
+        f"notify.{name}"
+        for domain in services if isinstance(domain, dict) and domain.get("domain") == "notify"
+        for name in (domain.get("services") or {})
+        if name.startswith("mobile_app_") and "dashboard" not in name
+    )
+
+
+async def notify_household(title: str, message: str) -> None:
+    targets = await household_phones()
+    if targets:
+        await phone_notifier.send(notifier.Message(key="pet", title=title, message=message, tag="pet-care", critical=True), targets)
+
+
+mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client), notify=notify_household)
 
 
 hatch_keeper = hatch.HatchKeeper(

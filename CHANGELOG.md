@@ -3,6 +3,17 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.2 - 2026-12-15: Household phones and the dog (preview)
+
+**Who counts as home.** Anil's iPhone (through the Home Assistant app) and the router's entry for the
+iPhone believed to be Swetcha's are the household phones from the start. Away also waits for 15
+minutes with no motion indoors, so one phone dropping off the Wi-Fi never locks up with someone home.
+
+**The dog.** While Away or on Vacation the den's temperature (the office sensor) is watched. If it
+stays below 62°F or above 80°F for 10 minutes, or the sensor stops reporting, the household's phones
+are told (again every 2 hours while it lasts). The mode sheet shows the den's temperature, and the
+range and sensor can be changed there. Modes never change the thermostat.
+
 ## 2.0.0-alpha.1 - 2026-12-15: Home modes (preview)
 
 Preview builds install as a separate add-on, *Home Panel Preview*, on port 8001, so the regular panel

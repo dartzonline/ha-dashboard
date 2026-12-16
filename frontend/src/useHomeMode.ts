@@ -11,12 +11,22 @@ export interface HomeModeSettings {
   awayAfterMinutes: number
   actions: Record<HomeModeId, Record<string, boolean>>
   vacationLights: string[]
+  petCare: { enabled: boolean; sensor: string; low: number; high: number }
+}
+
+export interface PetStatus {
+  enabled: boolean
+  watching: boolean
+  temperature: number | null
+  unit: string
+  status: 'ok' | 'cold' | 'hot' | 'unknown'
 }
 
 export interface HomeModeState {
   mode: HomeModeId
   since: number
   manual: boolean
+  pet: PetStatus | null
   settings: HomeModeSettings
 }
 
