@@ -89,3 +89,29 @@ def test_suggestions():
     assert discovery.suggest(entity("switch.dryer_power", "Dryer power"))["sectionId"] == "appliances"
     assert discovery.suggest(entity("binary_sensor.hall_motion", "Hall", device_class="motion"))["icon"] == "scan"
     assert discovery.suggest(entity("sensor.ssid", "SSID")) is None
+
+
+def test_offline_time_survives_and_clears(tmp_path):
+    house = House(tmp_path)
+    house.check()  # baseline at t=1, lamp seen
+    house.states = [RSSI]
+    asyncio.run(house.discovery.check_once(now=100.0))
+    assert house.discovery.snapshot()["offline"] == {"light.office_lamp": 100.0}
+    asyncio.run(house.discovery.check_once(now=200.0))
+    assert house.discovery.snapshot()["offline"]["light.office_lamp"] == 100.0
+    house.states = [{**LAMP, "state": "unavailable"}, RSSI]
+    asyncio.run(house.discovery.check_once(now=300.0))
+    assert house.discovery.snapshot()["offline"]["light.office_lamp"] == 100.0
+    house.states = [LAMP, RSSI]
+    asyncio.run(house.discovery.check_once(now=400.0))
+    assert house.discovery.snapshot()["offline"] == {}
+
+
+def test_hide_keep_and_undo(tmp_path):
+    house = House(tmp_path)
+    asyncio.run(house.discovery.hide("light.old"))
+    asyncio.run(house.discovery.keep("light.other", days=1, now=0))
+    snap = house.discovery.snapshot()
+    assert snap["hidden"] == ["light.old"] and snap["keep"] == {"light.other": 86400}
+    asyncio.run(house.discovery.hide("light.old", hidden=False))
+    assert house.discovery.snapshot()["hidden"] == []

@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import discovery as device_discovery
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
@@ -577,6 +577,23 @@ async def discovery_approve(decision: DiscoveryDecision) -> dict[str, Any]:
 @app.post("/api/discovery/dismiss")
 async def discovery_dismiss(decision: DiscoveryDecision) -> dict[str, Any]:
     await device_finder.dismiss(decision.key)
+    return device_finder.snapshot()
+
+
+class TileDecision(BaseModel):
+    entityId: str = Field(pattern=r"^[a-z0-9_]+\.[a-z0-9_]+$")
+    hidden: bool = True
+
+
+@app.post("/api/discovery/hide")
+async def discovery_hide(decision: TileDecision) -> dict[str, Any]:
+    await device_finder.hide(decision.entityId, decision.hidden)
+    return device_finder.snapshot()
+
+
+@app.post("/api/discovery/keep")
+async def discovery_keep(decision: TileDecision) -> dict[str, Any]:
+    await device_finder.keep(decision.entityId)
     return device_finder.snapshot()
 
 

@@ -28,7 +28,8 @@ import { MorningRunCard, useMorningRun } from './MorningRunCard'
 import { DepartureCard } from './DepartureCard'
 import { ShareSheet } from './ShareSheet'
 import { DiscoveryPrompt } from './DiscoveryPrompt'
-import { useDiscovery, withDiscovered } from './useDiscovery'
+import { staleTiles, useDiscovery, withDiscovered } from './useDiscovery'
+import { StaleTilePrompt } from './StaleTilePrompt'
 import type { ConfigTab } from './ConfigPanel'
 import { repaintTheme } from './theme'
 import { EventLog } from './EventLog'
@@ -891,7 +892,7 @@ function App() {
     reset: resetDashboardConfig,
   } = useDashboardConfig()
   const discovery = useDiscovery()
-  const dashboardSections = useMemo(() => withDiscovered(configSections, discovery.tiles), [configSections, discovery.tiles])
+  const dashboardSections = useMemo(() => withDiscovered(configSections, discovery.tiles, discovery.hidden), [configSections, discovery.tiles, discovery.hidden])
   const tiledIds = useMemo(() => new Set(dashboardSections.flatMap((item) => item.tiles.map((tile) => tile.entityId))), [dashboardSections])
   const pendingDevices = useMemo(() => discovery.pending.filter((item) => !tiledIds.has(item.entityId)), [discovery.pending, tiledIds])
   // An unknown id from an old URL falls back to the first section rather than a blank page.
@@ -1491,6 +1492,15 @@ function App() {
           initialTab={configTab}
           ready={configReady}
           loadError={configError}
+        />
+      )}
+      {!pendingDevices.length && !loading && entities.size > 50 && (
+        <StaleTilePrompt
+          stale={staleTiles(dashboardSections, entities, discovery, Math.floor(now.getTime() / 1000))}
+          sections={dashboardSections}
+          onRemove={(entityId) => discovery.hide(entityId)}
+          onUndo={(entityId) => discovery.hide(entityId, false)}
+          onKeep={discovery.keepTile}
         />
       )}
       <DiscoveryPrompt pending={pendingDevices} sections={dashboardSections} onApprove={discovery.approve} onDismiss={discovery.dismiss} onUndo={discovery.removeTile} />
