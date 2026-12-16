@@ -124,6 +124,7 @@ export const dashboardSections: DashboardSection[] = [
       { entityId: 'light.master_bedroom_hatch_8dd788_night_light', label: 'Hatch light', kind: 'toggle', icon: 'moon' },
       { entityId: 'light.master_bedroom_hatch_8dd788_clock_display', label: 'Hatch clock', kind: 'toggle', icon: 'moon' },
       { entityId: 'light.zooz_double_switch_relay', label: 'Porch light 1', kind: 'toggle', icon: 'lightbulb' },
+      { entityId: 'switch.living_room_livingroom_christmas_tree', label: 'Christmas tree', kind: 'toggle', icon: 'sparkles' },
       { entityId: 'switch.smart_outdoor_plug_switch_1', label: 'Xmas lawn 1', kind: 'toggle', icon: 'sparkles' },
       { entityId: 'switch.smart_outdoor_plug_switch_2', label: 'Xmas lawn 2', kind: 'toggle', icon: 'sparkles' },
       { entityId: 'switch.outdoor_outlet_porch', label: 'Landscape lights', kind: 'toggle', icon: 'sparkles' },
