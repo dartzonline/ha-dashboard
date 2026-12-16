@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
+from . import house_log, inbox
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -52,6 +53,7 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     zone = await local_time.home_zone(ha_client.config)
     run_tracker.observe(states, moment, datetime.fromtimestamp(moment, zone), run_settings)
     await run_tracker.maybe_vacuum(states, moment, run_settings, ha_client.call_service)
+    await inbox.tick(house_watcher, lambda: local_time.home_zone(ha_client.config), overrides)
 
 
 house_watcher = house_watch.HouseWatch(
@@ -159,6 +161,7 @@ phone_notifier = notifier.Notifier(notifier.Sources(
     get_salt_forecast=lambda: salt_log.forecast(),
     get_routines=lambda: routine_report_now(),
 ))
+phone_notifier.send = inbox.mirror_sends(phone_notifier.send)  # type: ignore[method-assign]
 
 
 hatch_keeper = hatch.HatchKeeper(
@@ -177,12 +180,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     watchdog_task = asyncio.create_task(house_watcher.run()) if settings.configured else None
     notifier_task = asyncio.create_task(phone_notifier.run()) if settings.configured else None
     hatch_task = asyncio.create_task(hatch_keeper.run()) if settings.configured else None
+    log_task = asyncio.create_task(house_log.start(bridge, lambda: local_time.home_zone(ha_client.config))) if settings.configured else None
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task, hatch_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task, log_task):
         if background is None:
             continue
         background.cancel()
@@ -203,6 +207,8 @@ app.add_middleware(
 )
 app.include_router(flights_router)
 app.include_router(photos_router)
+app.include_router(inbox.router)
+app.include_router(house_log.router)
 
 
 def _json_safe(value: Any) -> Any:

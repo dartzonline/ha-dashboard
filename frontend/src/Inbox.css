@@ -1,0 +1,58 @@
+/* The inbox bell, its sheet and the critical banner. The sheet frame (glass, handle, header) is
+   App.css's shared .detail-sheet; this file is only what is particular to the inbox. */
+
+.topbar-utilities .topbar-chip.inbox-button,
+.inbox-button { position: relative; width: 2.75rem; min-width: 2.75rem; height: 2.75rem; }
+.inbox-button.is-critical { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--glass-border)); }
+.inbox-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px; display: grid; place-items: center;
+  color: var(--accent-ink); background: var(--accent);
+  font-size: .68rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.inbox-button.is-critical .inbox-badge { color: var(--danger-ink); background: var(--danger); }
+
+.detail-sheet.inbox-sheet { width: min(640px, 100%); }
+
+.inbox-tabs { margin: 14px 0 6px; padding: 4px; border-radius: var(--r-pill); display: flex; gap: 4px; background: var(--surface); }
+.inbox-tabs button {
+  flex: 1; min-height: 2.75rem; padding: 0 16px; border: 1px solid transparent; border-radius: var(--r-pill);
+  color: var(--muted); background: transparent; font-weight: 700;
+}
+.inbox-tabs button.active { color: var(--text); border-color: var(--glass-border); background: var(--surface-raised); box-shadow: var(--glass-edge); }
+
+.inbox-group { margin-top: 12px; }
+.inbox-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.inbox-item {
+  display: flex; align-items: stretch; gap: 8px; padding: 4px;
+  border: 1px solid var(--glass-border); border-left-width: 4px; border-radius: var(--r-md); background: var(--surface-raised);
+}
+.inbox-item.severity-critical { border-left-color: var(--danger); }
+.inbox-item.severity-warning { border-left-color: var(--warn); }
+.inbox-item.severity-info { border-left-color: var(--accent); }
+.inbox-item-body {
+  flex: 1; min-width: 0; min-height: 2.75rem; padding: 8px 10px; border: 0; border-radius: var(--r-sm);
+  display: flex; align-items: flex-start; gap: 12px; color: var(--text); background: transparent; text-align: left;
+}
+.inbox-item-icon { flex: none; padding-top: 1px; color: var(--accent); }
+.severity-critical .inbox-item-icon { color: var(--danger); }
+.severity-warning .inbox-item-icon { color: var(--warn); }
+.inbox-item-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.inbox-item-text strong { font-size: .95rem; font-weight: 750; overflow-wrap: anywhere; }
+.inbox-item-text span { color: var(--text); font-size: .84rem; line-height: 1.35; overflow-wrap: anywhere; }
+.inbox-item-text small { color: var(--muted); font-size: .74rem; }
+.inbox-item-text .inbox-item-entity { color: var(--text); font-weight: 650; }
+.inbox-done {
+  flex: none; min-width: 5.5rem; min-height: 2.75rem; padding: 0 14px; align-self: center;
+  border: 1px solid var(--glass-border); border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--text); background: var(--surface); font-weight: 700;
+}
+.inbox-done:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border)); }
+.inbox-empty { margin: 0; padding: 32px 0 16px; color: var(--muted); font-size: .9rem; text-align: center; }
+.inbox-footer { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.inbox-footer .detail-action { min-height: 2.75rem; }
+
+.inbox-banner > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.inbox-banner small { color: var(--text); font-weight: 600; }
+.inbox-banner .detail-action { min-height: 2.75rem; padding: 0 18px; white-space: nowrap; }
