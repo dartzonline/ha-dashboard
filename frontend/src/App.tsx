@@ -37,6 +37,8 @@ import { GUEST_HIDDEN_SECTIONS, useHomeMode } from './useHomeMode'
 import type { ConfigTab } from './ConfigPanel'
 import { repaintTheme } from './theme'
 import { EventLog } from './EventLog'
+import { PanelLockButton, PinGate } from './PinGate'
+import { GuestWelcome } from './GuestWelcome'
 import { useEventLog } from './useEventLog'
 import { PhotoBackdrop } from './PhotoBackdrop'
 import { usePhotoLibrary } from './photoLibrary'
@@ -1245,14 +1247,14 @@ function App() {
             )
           })}
         </nav>
-        <button
+        {!guest && <button
           type="button"
           className="settings-button"
           onClick={() => { stopRotation(); setSidebarOpen(false); setConfigTab(undefined); setConfigOpen(true) }}
           title="Theme, dashboard tiles, and Night Mode lights"
         >
           <Wrench size={20} aria-hidden="true" /><span>Settings</span>
-        </button>
+        </button>}
       </NavigationPanel>}
       <nav className="mobile-dock glass-strong" aria-label="Quick navigation" data-dialog-background>
         {dashboardSections.filter((item) => ['home', 'climate', 'security'].includes(item.id)).map((item) => {
@@ -1315,7 +1317,8 @@ function App() {
                 open={connectionOpen}
                 onOpenChange={(open) => { if (open) stopRotation(); setConnectionOpen(open) }}
               />
-              <button type="button" className="topbar-chip" onClick={() => { stopRotation(); setEventLogOpen(true) }} title="View activity log" aria-label="View activity log"><History size={18} aria-hidden="true" /></button>
+              <PanelLockButton />
+              {!guest && <button type="button" className="topbar-chip" onClick={() => { stopRotation(); setEventLogOpen(true) }} title="View activity log" aria-label="View activity log"><History size={18} aria-hidden="true" /></button>}
               <button
                 type="button"
                 className={`topbar-chip rotation-status ${autoRotate ? 'is-running' : 'is-paused'}`}
@@ -1379,6 +1382,7 @@ function App() {
 
         {activeSection === 'home' && (
           <>
+            {guest && <GuestWelcome />}
             <MorningRunCard status={morningRun.status} onChanged={morningRun.reload} />
             {forecastHeadsUp.length > 0 && <div className="forecast-heads-up" role="status" aria-label="Forecast heads-up">
               {forecastHeadsUp.map((item) => <button type="button" key={item.id} className={`is-${item.severity}`} onClick={() => openMorningFor(item)}>
@@ -1526,6 +1530,7 @@ function App() {
       <DiscoveryPrompt pending={pendingDevices} sections={dashboardSections} onApprove={discovery.approve} onDismiss={discovery.dismiss} onUndo={discovery.removeTile} />
       {modeOpen && homeMode.state && <ModeSheet state={homeMode.state} entities={entities} onSetMode={homeMode.setMode} onSave={homeMode.saveSettings} onClose={() => setModeOpen(false)} />}
       {eventLogOpen && <EventLog events={events} onClose={() => setEventLogOpen(false)} />}
+      <PinGate />
       {wifiOpen && <ShareSheet onClose={() => setWifiOpen(false)} onOpenSettings={() => { setWifiOpen(false); setConfigTab('wifi'); setConfigOpen(true) }} />}
     </div>
   )

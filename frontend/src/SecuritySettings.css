@@ -1,0 +1,12 @@
+.security-settings fieldset { margin: 0 0 20px; padding: 0; min-width: 0; border: 0; }
+.security-settings legend { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: .85rem; font-weight: 700; color: var(--text); }
+.security-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.security-actions .detail-action { min-height: 2.75rem; padding: 0 18px; }
+.security-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 12px; }
+.security-check { min-height: 2.75rem; align-items: center; }
+.security-check input { width: 1.4rem; height: 1.4rem; flex: none; }
+.security-check span { display: flex; flex-direction: column; gap: 2px; color: var(--text); }
+.security-check small { color: var(--muted); font-size: .74rem; }
+/* A disabled fieldset is said in words ("Set a PIN first"), never faded. */
+.security-settings fieldset:disabled .security-check { cursor: default; }
+.security-guest { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r-sm, .6rem); background: var(--surface-raised); color: var(--text); font-size: .85rem; }

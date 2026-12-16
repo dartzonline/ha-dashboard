@@ -3,6 +3,18 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.5 - 2026-12-15: PIN and Guest mode (preview)
+
+**PIN.** Set a PIN (4 to 8 digits) in Settings, Security. Once set, the panel asks for it before
+unlocking a door, opening the garage, sounding a siren or changing settings, and optionally before
+routines and Night Mode. Locking doors and closing the garage never ask. The add-on itself checks
+it, not just the tablet. After the PIN, controls stay open for 5 minutes; tap the open padlock at the
+top to lock sooner. Five wrong tries pause the pad for a minute, longer after that. **Child lock**
+makes every control ask for the PIN.
+
+**Guest mode.** A welcome card with the guest Wi-Fi QR code on the Home page; Settings and the
+activity log are hidden; every protected control asks for the PIN; leaving Guest mode needs the PIN.
+
 ## 2.0.0-alpha.4 - 2026-12-15: Notifications inbox and house log (preview)
 
 **Inbox.** A bell in the top bar shows how many alerts are open. Tap it to see every alert in one
