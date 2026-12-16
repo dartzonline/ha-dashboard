@@ -3,6 +3,28 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.6 - 2026-12-15: Rules, arrivals, Holiday lights and System (preview)
+
+**Rules.** A new Rules page for house rules that read like sentences: "When Pantry door is closed for
+2 minutes, turn off Pantry light." A rule starts from a device changing, a time, sunset or sunrise, the
+home mode, or the first person home / everyone leaving. It can switch things on or off, lock doors,
+close the garage, wait, change the home mode, send a phone alert or show a message on the panel.
+Rules can never unlock a door or open the garage. Five ready-made rules add with one tap (switched off
+until you turn them on).
+
+**Arrivals and departures.** The Rules page shows who came and went and when. When everyone leaves,
+one phone alert lists anything still unlocked, open or on.
+
+**Holiday lights.** The lawn lights' schedule is now a Holiday lights page for every festive light (the
+tree, landscape and backyard string lights too). Each runs sunset to sunrise, sunset to a time, between
+two times, or always on, optionally within a season (say Nov 20 – Jan 6). One tap skips tonight or
+switches everything on or off. Each light shows tonight's times, hours lit and cost. House watch no
+longer switches off a light the Holiday lights group is keeping on.
+
+**System.** A new page with versions and waiting updates, offline devices, low batteries, the Home
+Assistant connection, how many days of history are kept, the new-device check, disk use, and when each
+background job last ran. Its headline says "All systems normal" or how many things need attention.
+
 ## 2.0.0-alpha.5 - 2026-12-15: PIN and Guest mode (preview)
 
 **PIN.** Set a PIN (4 to 8 digits) in Settings, Security. Once set, the panel asks for it before
