@@ -3,6 +3,10 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 1.30.2 - 2026-12-15: Living room Christmas tree
+
+The living room Christmas tree's plug has a tile on the Lights page.
+
 ## 1.30.1 - 2026-12-13: Hatch clock stays off outside its schedule
 
 The Hatch clock is now off outside the night and day windows. It was left on. Switching the schedule
