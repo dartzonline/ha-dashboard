@@ -344,3 +344,64 @@
   }
 }
 
+
+/* Residence: inner cells are soft cards, raised by shadow, not outlined. */
+.today-metric-card,
+.hourly-card,
+.forecast-card,
+.now-detail-strip span {
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  box-shadow: var(--elev-1);
+}
+
+.today-metric-card strong,
+.hourly-card > strong,
+.forecast-temp-row strong {
+  font-family: var(--display-font);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.today-metric-card strong { font-size: 1.45rem; letter-spacing: -.01em; }
+.now-detail-strip span { color: var(--muted); box-shadow: none; background: transparent; border: 1px solid var(--hairline); }
+.hourly-card.is-tomorrow { background: transparent; box-shadow: none; border: 1px dashed var(--hairline); }
+
+.today-panel { grid-template-rows: auto auto auto minmax(0, 1fr); height: 100%; }
+
+/* The next eight hours fill the rest of Today; tapping opens the full hourly tab. */
+.today-hours {
+  min-height: 0;
+  margin: 0;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  box-shadow: var(--elev-1);
+  color: var(--text);
+  font: inherit;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: center;
+  cursor: pointer;
+}
+
+.today-hour {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-left: 1px solid var(--hairline);
+}
+
+.today-hour:first-child { border-left: 0; }
+.today-hour small { color: var(--muted); font-size: var(--text-xs, .72rem); font-variant-numeric: tabular-nums; }
+.today-hour svg { color: var(--muted); }
+.today-hour strong { font-family: var(--display-font); font-weight: 400; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 680px) {
+  .today-hours { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; }
+  .today-hour:nth-child(n + 5) { display: none; }
+}

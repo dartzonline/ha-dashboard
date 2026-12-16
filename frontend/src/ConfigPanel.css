@@ -107,7 +107,7 @@
 .config-theme { min-width: 0; }
 .config-theme fieldset { margin: 0 0 22px; padding: 0; min-width: 0; border: 0; }
 .config-theme legend { margin-bottom: 10px; font-size: .85rem; font-weight: 700; }
-.theme-style-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--canvas); }
+.theme-style-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--canvas); }
 .theme-style-option { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 94px; padding: 10px 4px; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--muted); font-size: .75rem; font-weight: 700; text-align: center; cursor: pointer; }
 .theme-style-option:has(input:checked) { color: var(--accent-strong); border-color: var(--accent); background: var(--accent-soft); }
 .theme-palette-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -129,6 +129,22 @@
 .theme-intensity-option:has(input:checked) { color: var(--accent-strong); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .theme-intensity-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .theme-credits { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--accent-strong); font-size: .72rem; }
+.theme-season-grid { display: grid; gap: 8px; }
+.theme-season-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--border);
+  border-radius: var(--r-sm); background: var(--surface-raised);
+}
+.theme-season-row > span { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.theme-season-row strong { font-size: .8rem; font-weight: 700; color: var(--text); }
+.theme-season-row small { font-size: .7rem; color: var(--muted); }
+.theme-season-row select { min-height: 38px; max-width: 58%; font-size: .76rem; }
+.theme-occasion-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.theme-occasion-check { padding: 8px 12px; min-height: 52px; }
+.theme-occasion-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.theme-occasion-copy { display: grid; gap: 1px; min-width: 0; }
+.theme-occasion-copy strong { font-size: .78rem; font-weight: 650; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme-occasion-copy small { font-size: .68rem; color: var(--muted); }
 
 @media (max-width: 760px) {
   .detail-sheet.config-sheet { width: 100%; }
@@ -136,6 +152,9 @@
   .config-tabs button { padding: 4px 6px; font-size: .72rem; }
   .theme-palette-option { padding: 10px; gap: 8px; }
   .theme-swatches { flex-basis: 100%; }
+  .theme-occasion-grid { grid-template-columns: 1fr; }
+  .theme-season-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .theme-season-row select { max-width: none; }
   .config-tile-row { grid-template-columns: auto auto 1fr auto; }
   .config-tile-row .config-entity-id, .config-tile-row .config-label-input, .config-tile-row select { grid-column: 1 / -1; }
   .config-add-row, .config-add-light { grid-template-columns: 1fr; }

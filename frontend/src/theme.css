@@ -1,9 +1,25 @@
+/* Style overrides. Residence (the 2.0 default) is the :root set in index.css; the older styles
+   only restate what differs: faces, heading case and corner radii. */
+
 :root[data-theme-style='modern'] {
   --display-font: var(--sans);
   --label-font: var(--sans);
   --heading-case: none;
   --clock-color: var(--text-strong);
   --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+}
+
+/* Retro and Retro / Modern: Space Mono readings and labels, uppercase headings, the phosphor clock. */
+:root[data-theme-style='retro'], :root[data-theme-style='hybrid'] {
+  --mono: 'Space Mono', 'SF Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --display-font: var(--mono);
+  --label-font: var(--mono);
+  --heading-case: uppercase;
+  --clock-color: var(--accent);
+  --r-sm: 8px;
   --r-md: 16px;
   --r-lg: 22px;
   --r-xl: 28px;
@@ -17,5 +33,3 @@
   --r-pill: 4px;
   --glass-shadow: 0 3px 0 rgba(0, 0, 0, .5);
 }
-
-:root[data-theme-style='modern'] .topbar { border-bottom-width: 1px; border-bottom-color: var(--border); }

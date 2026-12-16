@@ -3,9 +3,11 @@
 
 /* ---- Snow: three depths, pushed sideways by the real wind (--wind-x) ---- */
 .snowflake { position: absolute; top: -20px; left: var(--flake-left); width: var(--flake-size); height: var(--flake-size); border-radius: 50%; background: #fff; opacity: var(--flake-opacity); box-shadow: 0 0 6px rgba(255, 255, 255, .6); animation: holiday-snow var(--flake-duration) var(--flake-delay) linear infinite; }
+:root[data-appearance='day'] .snowflake { background: #b8cadb; box-shadow: 0 0 4px rgba(120, 148, 175, .35); }
 .flake-far { filter: blur(1px); }
 .flake-near { filter: blur(.5px); box-shadow: 0 0 10px rgba(255, 255, 255, .7); }
 .snowflake-big { position: absolute; top: -50px; left: var(--flake-left); color: #dff1ff; opacity: .5; animation: holiday-snow-big var(--flake-duration) var(--flake-delay) linear infinite; }
+:root[data-appearance='day'] .snowflake-big { color: #7e9ab5; opacity: .35; }
 @keyframes holiday-snow {
   0% { transform: translate3d(0, -20px, 0); }
   25% { transform: translate3d(calc(var(--flake-sway) * .5 + var(--wind-x, 0px) * .25), 25dvh, 0); }
@@ -57,7 +59,7 @@
 @keyframes bulb-twinkle { from { opacity: .35; } to { opacity: 1; } }
 
 /* ---- Santa's sleigh, the gifts it drops, and the ones a tap shakes loose ---- */
-.holiday-sleigh { position: absolute; top: 16%; left: 0; width: min(340px, 44vw); opacity: 0; visibility: hidden; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); animation: sleigh-fly 80s 6s linear infinite; }
+.holiday-sleigh { position: absolute; top: 2.5%; left: 0; width: min(230px, 30vw); opacity: 0; visibility: hidden; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); animation: sleigh-fly 80s 6s linear infinite; }
 .holiday-sleigh::after { content: ''; position: absolute; right: 96%; top: 56%; width: 160px; height: 3px; background: linear-gradient(90deg, transparent, rgba(255, 224, 150, .8)); filter: blur(1px); }
 .holiday-sleigh-art { display: block; width: 100%; }
 .rudolph-nose { filter: drop-shadow(0 0 5px #ff3b3b); animation: bulb-twinkle 1s ease-in-out infinite alternate; }

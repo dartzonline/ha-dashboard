@@ -1,12 +1,26 @@
-import { seasonForDate } from './seasons'
+import {
+  OCCASION_IDS, occasionForDate, SEASON_SLOTS, seasonSlotForDate,
+  type OccasionId, type SeasonSlot,
+} from './seasons'
 
-export const THEME_STORAGE_KEY = 'home-panel.theme.v1'
-export const themeStyles = ['modern', 'retro', 'hybrid'] as const
+/** v2 since 2.0: everyone lands on the new Residence look once, keeping their other choices. */
+export const THEME_STORAGE_KEY = 'home-panel.theme.v2'
+const LEGACY_THEME_STORAGE_KEY = 'home-panel.theme.v1'
+export const themeStyles = ['residence', 'modern', 'retro', 'hybrid'] as const
 export type ThemeStyle = typeof themeStyles[number]
 
 export const themePalettes = {
+  /* Residence: the 2.0 default. These are its evening (night) values; by day it uses DAY_TOKENS. */
+  residence: { label: 'Residence', canvas: '#151311', canvas2: '#1c1916', panel: '#211e1a', raised: '#2b2722', strong: '#1a1815', text: '#f2ece3', muted: '#c9bfb1', muted2: '#b3a898', border: '#3b362f', edge: '#6e6458', accent: '#d4ab72', highlight: '#e8cb9e', ink: '#2a1c0c' },
+  winter: { label: 'Winter', canvas: '#11161c', canvas2: '#1a222b', panel: '#1e2731', raised: '#283340', strong: '#151c23', text: '#eef4f8', muted: '#bfccd8', muted2: '#a6b7c7', border: '#3e4d5e', edge: '#6f849c', accent: '#9bc7e8', highlight: '#c6e0f4', ink: '#10202e' },
+  spring: { label: 'Spring', canvas: '#121814', canvas2: '#1a241d', panel: '#1f2a22', raised: '#2a382e', strong: '#161e18', text: '#eff5f0', muted: '#c2d3c6', muted2: '#a8bead', border: '#415646', edge: '#75917c', accent: '#9cd8ac', highlight: '#c5ebd0', ink: '#122618' },
+  ugadi: { label: 'Ugadi', canvas: '#131912', canvas2: '#1d261a', panel: '#222d1f', raised: '#2d3b29', strong: '#171f15', text: '#f6f2e6', muted: '#d2ccb8', muted2: '#b9b49e', border: '#4a5a42', edge: '#819474', accent: '#f0c059', highlight: '#fae09a', ink: '#291d06' },
+  summer: { label: 'Summer', canvas: '#181412', canvas2: '#241e1a', panel: '#2a221d', raised: '#382d26', strong: '#1e1916', text: '#f8f1e8', muted: '#d9c7b6', muted2: '#c2ad9a', border: '#5c493d', edge: '#967c6b', accent: '#f2b168', highlight: '#fad4a2', ink: '#2c1706' },
+  july4: { label: 'July 4th', canvas: '#101522', canvas2: '#182034', panel: '#1d273d', raised: '#27334e', strong: '#141b2c', text: '#f2f4f8', muted: '#c2cbe0', muted2: '#a7b4cf', border: '#435275', edge: '#7689b3', accent: '#e8bc6b', highlight: '#f7d99c', ink: '#261a06' },
+  'india-day': { label: 'India Independence', canvas: '#111621', canvas2: '#1a2232', panel: '#1f283b', raised: '#2a354d', strong: '#151b29', text: '#f5f4f0', muted: '#c6cde0', muted2: '#aab5cf', border: '#455475', edge: '#7a8db5', accent: '#f59e4c', highlight: '#ffc68a', ink: '#2b1504' },
   halloween: { label: 'Halloween', canvas: '#17121b', canvas2: '#241b2b', panel: '#291f30', raised: '#382b3f', strong: '#1e1624', text: '#f5ecdf', muted: '#d3c0d5', muted2: '#bca6c4', border: '#665070', edge: '#a38baa', accent: '#ffb36b', highlight: '#ffd4a3', ink: '#301c0d' },
   fall: { label: 'Fall', canvas: '#120e0b', canvas2: '#1c1611', panel: '#211913', raised: '#2e231b', strong: '#18120e', text: '#fbf3e8', muted: '#e6d3bf', muted2: '#d0b79e', border: '#55402f', edge: '#a9886b', accent: '#f58a2e', highlight: '#ffc792', ink: '#2a1204' },
+  diwali: { label: 'Diwali', canvas: '#1a1117', canvas2: '#271922', panel: '#2d1d27', raised: '#3b2733', strong: '#20151c', text: '#f8f0e8', muted: '#dcc5d0', muted2: '#c6abb8', border: '#614252', edge: '#997084', accent: '#f6c358', highlight: '#fce09b', ink: '#2b1c05' },
   holidays: { label: 'Holidays', canvas: '#101b18', canvas2: '#182b24', panel: '#1e3028', raised: '#2a3c32', strong: '#14251e', text: '#f4f1e7', muted: '#c6d3c9', muted2: '#a8beb0', border: '#4f6858', edge: '#8cab95', accent: '#f1b5b9', highlight: '#ffdadc', ink: '#30171c' },
   phosphor: { label: 'Phosphor', canvas: '#101413', canvas2: '#19201d', panel: '#1d2521', raised: '#2d3831', strong: '#151c18', text: '#edf2df', muted: '#b8c5b8', muted2: '#98aa9b', border: '#46554a', edge: '#81927f', accent: '#d0e779', highlight: '#e2efac', ink: '#17200d' },
   arctic: { label: 'Arctic', canvas: '#111719', canvas2: '#1a2327', panel: '#202b30', raised: '#303c42', strong: '#172024', text: '#e9f3f5', muted: '#bccdd1', muted2: '#a4b8bd', border: '#4a5e65', edge: '#829ca4', accent: '#7bd9e5', highlight: '#b5eef4', ink: '#102529' },
@@ -15,22 +29,183 @@ export const themePalettes = {
 } as const
 
 export type ThemePalette = keyof typeof themePalettes
+export const EVERYDAY_PALETTES: readonly ThemePalette[] = ['residence', 'phosphor', 'arctic', 'ember', 'lavender']
+export const SEASONAL_PALETTES: readonly ThemePalette[] = ['winter', 'spring', 'summer', 'fall', 'ugadi', 'july4', 'india-day', 'halloween', 'diwali', 'holidays']
+
 export const effectIntensities = ['light', 'medium', 'blizzard'] as const
 export type EffectIntensity = typeof effectIntensities[number]
+/** Dark, the linen Day look, or Auto: Day while `sun.sun` is above the horizon. */
+export const appearances = ['auto', 'day', 'night'] as const
+export type Appearance = typeof appearances[number]
+
+/**
+ * The Day surfaces: linen panes on warm stone, ink text and a deep brass accent. Seasonal and
+ * occasion palettes layer subtle, high-contrast tints over these surfaces via DAY_PALETTES.
+ */
+export const DAY_TOKENS = {
+  canvas: '#ebe5dc', 'canvas-2': '#f3eee7',
+  surface: '#fbf8f3', 'surface-solid': '#fbf8f3', 'surface-raised': '#f1ebe2',
+  'glass-bg': '#fbf8f3', 'glass-bg-strong': '#fffdf9', 'glass-border': '#e3dacd',
+  text: '#24201b', 'text-strong': '#15120f', muted: '#5b5349', 'muted-2': '#675e53',
+  border: '#e3dacd', 'border-strong': '#c9bba8',
+  accent: '#8a5d33', 'accent-strong': '#6c4622', 'accent-ink': '#fffaf3',
+  'accent-soft': 'color-mix(in srgb, #8a5d33 11%, transparent)',
+  good: '#2e6a4c', 'good-ink': '#fffaf3', 'good-soft': 'color-mix(in srgb, #2e6a4c 12%, transparent)',
+  warn: '#8b5714', 'warn-ink': '#fffaf3', 'warn-soft': 'color-mix(in srgb, #8b5714 12%, transparent)',
+  danger: '#a43a30', 'danger-ink': '#fffaf3', 'danger-soft': 'color-mix(in srgb, #a43a30 11%, transparent)',
+  'chart-grid': 'color-mix(in srgb, #5b5349 14%, transparent)',
+  'chart-axis': 'color-mix(in srgb, #5b5349 30%, transparent)',
+  'shadow-rgb': '74 52 28',
+} as const
+
+export const DAY_PALETTES: Partial<Record<ThemePalette, Partial<Record<keyof typeof DAY_TOKENS, string>>>> = {
+  holidays: {
+    canvas: '#e7ece8', 'canvas-2': '#eff4f0',
+    surface: '#f9fbf9', 'surface-solid': '#f9fbf9', 'surface-raised': '#ebf1ec',
+    'glass-bg': '#f9fbf9', 'glass-bg-strong': '#fcfdfc', 'glass-border': '#d6e0d8',
+    border: '#d6e0d8', 'border-strong': '#b4c5b8',
+    accent: '#245c43', 'accent-strong': '#194230',
+    'accent-soft': 'color-mix(in srgb, #245c43 11%, transparent)',
+  },
+  fall: {
+    canvas: '#ede4d8', 'canvas-2': '#f5ede2',
+    surface: '#fcf8f2', 'surface-solid': '#fcf8f2', 'surface-raised': '#f2e8da',
+    'glass-bg': '#fcf8f2', 'glass-bg-strong': '#fffcf8', 'glass-border': '#e3d5c3',
+    border: '#e3d5c3', 'border-strong': '#c8b49b',
+    accent: '#9b461a', 'accent-strong': '#783410',
+    'accent-soft': 'color-mix(in srgb, #9b461a 11%, transparent)',
+  },
+  halloween: {
+    canvas: '#eae5ec', 'canvas-2': '#f2edf4',
+    surface: '#faf8fb', 'surface-solid': '#faf8fb', 'surface-raised': '#efeaf2',
+    'glass-bg': '#faf8fb', 'glass-bg-strong': '#fdfcfe', 'glass-border': '#ddd4e2',
+    border: '#ddd4e2', 'border-strong': '#c0b2c8',
+    accent: '#6b3278', 'accent-strong': '#4f2259',
+    'accent-soft': 'color-mix(in srgb, #6b3278 11%, transparent)',
+  },
+  winter: {
+    canvas: '#e7ecf1', 'canvas-2': '#eff3f7',
+    surface: '#f8fafc', 'surface-solid': '#f8fafc', 'surface-raised': '#ebf0f5',
+    'glass-bg': '#f8fafc', 'glass-bg-strong': '#fcfdff', 'glass-border': '#d5dfe8',
+    border: '#d5dfe8', 'border-strong': '#b3c3d1',
+    accent: '#2c587c', 'accent-strong': '#1e3f5b',
+    'accent-soft': 'color-mix(in srgb, #2c587c 11%, transparent)',
+  },
+  spring: {
+    canvas: '#e8eee7', 'canvas-2': '#f1f5f0',
+    surface: '#fafcf9', 'surface-solid': '#fafcf9', 'surface-raised': '#edf3ec',
+    'glass-bg': '#fafcf9', 'glass-bg-strong': '#fdfefd', 'glass-border': '#d7e2d5',
+    border: '#d7e2d5', 'border-strong': '#b5c7b2',
+    accent: '#2d6a4c', 'accent-strong': '#1f4e37',
+    'accent-soft': 'color-mix(in srgb, #2d6a4c 11%, transparent)',
+  },
+  ugadi: {
+    canvas: '#efe7d8', 'canvas-2': '#f6f0e4',
+    surface: '#fdfaf3', 'surface-solid': '#fdfaf3', 'surface-raised': '#f3ead9',
+    'glass-bg': '#fdfaf3', 'glass-bg-strong': '#fffdf8', 'glass-border': '#e5d8be',
+    border: '#e5d8be', 'border-strong': '#c9b793',
+    accent: '#8c5a0e', 'accent-strong': '#6b4308',
+    'accent-soft': 'color-mix(in srgb, #8c5a0e 12%, transparent)',
+  },
+  summer: {
+    canvas: '#efe8dd', 'canvas-2': '#f7f1e7',
+    surface: '#fdfaf5', 'surface-solid': '#fdfaf5', 'surface-raised': '#f3eae0',
+    'glass-bg': '#fdfaf5', 'glass-bg-strong': '#fffdf9', 'glass-border': '#e5d8c8',
+    border: '#e5d8c8', 'border-strong': '#cbb8a1',
+    accent: '#9d4a28', 'accent-strong': '#7a371c',
+    'accent-soft': 'color-mix(in srgb, #9d4a28 11%, transparent)',
+  },
+  july4: {
+    canvas: '#e8ebf2', 'canvas-2': '#f0f3f8',
+    surface: '#f9fafd', 'surface-solid': '#f9fafd', 'surface-raised': '#ebeff6',
+    'glass-bg': '#f9fafd', 'glass-bg-strong': '#fcfdff', 'glass-border': '#d5dce9',
+    border: '#d5dce9', 'border-strong': '#b2bfd6',
+    accent: '#224178', 'accent-strong': '#172e58',
+    'accent-soft': 'color-mix(in srgb, #224178 11%, transparent)',
+  },
+  'india-day': {
+    canvas: '#efe9df', 'canvas-2': '#f6f1e8',
+    surface: '#fcfaf6', 'surface-solid': '#fcfaf6', 'surface-raised': '#f2ebe0',
+    'glass-bg': '#fcfaf6', 'glass-bg-strong': '#fffdf9', 'glass-border': '#e4d9c9',
+    border: '#e4d9c9', 'border-strong': '#c8b8a0',
+    accent: '#a44713', 'accent-strong': '#7f350c',
+    'accent-soft': 'color-mix(in srgb, #a44713 11%, transparent)',
+  },
+  diwali: {
+    canvas: '#f0e6dc', 'canvas-2': '#f7efe6',
+    surface: '#fdf9f4', 'surface-solid': '#fdf9f4', 'surface-raised': '#f3e7dc',
+    'glass-bg': '#fdf9f4', 'glass-bg-strong': '#fffcf9', 'glass-border': '#e6d4c4',
+    border: '#e6d4c4', 'border-strong': '#cab19b',
+    accent: '#9a3e23', 'accent-strong': '#762d17',
+    'accent-soft': 'color-mix(in srgb, #9a3e23 11%, transparent)',
+  },
+}
+
+/** The night status colours: the CSS defaults in index.css, restated so Day can be undone. */
+const NIGHT_STATUS = {
+  good: '#7fd1a8', 'good-ink': '#0f2a1d', 'good-soft': 'rgba(127, 209, 168, .16)',
+  warn: '#e6b47a', 'warn-ink': '#2a2010', 'warn-soft': 'rgba(230, 180, 122, .16)',
+  danger: '#f09090', 'danger-ink': '#2a1315', 'danger-soft': 'rgba(240, 144, 144, .16)',
+  'shadow-rgb': '0 0 0',
+} as const
 /**
  * `autoSeason`, `effects` and `keepAwake` default to on when absent, so older saved preferences pick them up.
- * With `autoSeason` on, `palette` is the one shown outside the seasons.
+ * With `autoSeason` on, `palette` is the regular palette used outside occasions/seasons (or when a season picks `'regular'`).
  */
-export interface ThemePreference { style: ThemeStyle; palette: ThemePalette; effects?: boolean; autoSeason?: boolean; weatherEffects?: boolean; intensity?: EffectIntensity; keepAwake?: boolean }
-export const defaultTheme: ThemePreference = { style: 'hybrid', palette: 'phosphor' }
+export interface ThemePreference {
+  style: ThemeStyle
+  palette: ThemePalette
+  effects?: boolean
+  autoSeason?: boolean
+  weatherEffects?: boolean
+  intensity?: EffectIntensity
+  keepAwake?: boolean
+  showRail?: boolean
+  appearance?: Appearance
+  seasonChoices?: Partial<Record<SeasonSlot, ThemePalette | 'regular'>>
+  occasions?: Partial<Record<OccasionId, boolean>>
+}
+export const defaultTheme: ThemePreference = { style: 'residence', palette: 'residence' }
+let sunUp: boolean | null = null
 let sessionTheme = { ...defaultTheme }
 let storageWriteFailed = false
+
+function parseSeasonChoices(raw: unknown): Partial<Record<SeasonSlot, ThemePalette | 'regular'>> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const out: Partial<Record<SeasonSlot, ThemePalette | 'regular'>> = {}
+  for (const slot of SEASON_SLOTS) {
+    if (!Object.hasOwn(raw, slot)) continue
+    const val = (raw as Record<string, unknown>)[slot]
+    if (val === 'regular' || (typeof val === 'string' && Object.hasOwn(themePalettes, val))) {
+      out[slot] = val as ThemePalette | 'regular'
+    }
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function parseOccasions(raw: unknown): Partial<Record<OccasionId, boolean>> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const out: Partial<Record<OccasionId, boolean>> = {}
+  for (const id of OCCASION_IDS) {
+    if (!Object.hasOwn(raw, id)) continue
+    const val = (raw as Record<string, unknown>)[id]
+    if (typeof val === 'boolean') out[id] = val
+  }
+  return Object.keys(out).length ? out : undefined
+}
 
 export function readTheme(): ThemePreference {
   if (storageWriteFailed) return { ...sessionTheme }
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? 'null')
+    let value: unknown = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? 'null')
+    if (value === null) {
+      // Coming from 1.x: keep effects, seasons and keep-awake, but start on the 2.0 look.
+      const legacy: unknown = JSON.parse(localStorage.getItem(LEGACY_THEME_STORAGE_KEY) ?? 'null')
+      if (legacy && typeof legacy === 'object') value = { ...legacy, style: defaultTheme.style, palette: defaultTheme.palette }
+    }
     if (value && typeof value === 'object' && 'style' in value && 'palette' in value) {
+      const seasonChoices = 'seasonChoices' in value ? parseSeasonChoices(value.seasonChoices) : undefined
+      const occasions = 'occasions' in value ? parseOccasions(value.occasions) : undefined
       return {
         style: themeStyles.includes(value.style as ThemeStyle) ? value.style as ThemeStyle : defaultTheme.style,
         palette: typeof value.palette === 'string' && Object.hasOwn(themePalettes, value.palette) ? value.palette as ThemePalette : defaultTheme.palette,
@@ -39,21 +214,52 @@ export function readTheme(): ThemePreference {
         ...('weatherEffects' in value && typeof value.weatherEffects === 'boolean' ? { weatherEffects: value.weatherEffects } : {}),
         ...('intensity' in value && effectIntensities.includes(value.intensity as EffectIntensity) ? { intensity: value.intensity as EffectIntensity } : {}),
         ...('keepAwake' in value && typeof value.keepAwake === 'boolean' ? { keepAwake: value.keepAwake } : {}),
+        ...('showRail' in value && typeof value.showRail === 'boolean' ? { showRail: value.showRail } : {}),
+        ...('appearance' in value && appearances.includes(value.appearance as Appearance) ? { appearance: value.appearance as Appearance } : {}),
+        ...(seasonChoices ? { seasonChoices } : {}),
+        ...(occasions ? { occasions } : {}),
       }
     }
   } catch { return { ...sessionTheme } }
   return { ...defaultTheme }
 }
 
-/** The palette on screen: the season's, when the theme follows the seasons and one is running. */
+/** The palette on screen: active occasion, else the season's chosen palette, else the regular palette. */
 export function effectivePalette(theme: ThemePreference, now: Date = new Date()): ThemePalette {
-  return (theme.autoSeason !== false && seasonForDate(now)) || theme.palette
+  if (theme.autoSeason === false) return theme.palette
+  const occasion = occasionForDate(now, theme.occasions)
+  if (occasion) return occasion
+  const slot = seasonSlotForDate(now)
+  const choice = theme.seasonChoices?.[slot]
+  if (choice === 'regular') return theme.palette
+  if (choice && Object.hasOwn(themePalettes, choice)) return choice
+  return slot
+}
+
+/**
+ * Whether the Day surfaces are showing. Auto (the default) follows `sun.sun`; until Home Assistant
+ * has reported it, a 7:00-19:00 local clock stands in.
+ */
+export function isDayAppearance(theme: ThemePreference, now: Date = new Date()): boolean {
+  const appearance = theme.appearance ?? 'auto'
+  if (appearance !== 'auto') return appearance === 'day'
+  if (sunUp !== null) return sunUp
+  const hour = now.getHours()
+  return hour >= 7 && hour < 19
+}
+
+/** Called by the shell whenever `sun.sun` crosses the horizon; repaints only on a change. */
+export function setSunUp(up: boolean | null) {
+  if (up === sunUp) return
+  sunUp = up
+  paint(sessionTheme)
 }
 
 export function applyTheme(theme: ThemePreference) {
   storageWriteFailed = false
   sessionTheme = { ...theme }
   paint(theme)
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('hc:theme-change'))
 }
 
 /** Re-applies the current theme, so a wall tablet left running crosses into a new season on its own. */
@@ -71,7 +277,12 @@ function paint(theme: ThemePreference) {
   root.dataset.themeIntensity = theme.intensity ?? 'medium'
   root.dataset.themeWeather = theme.weatherEffects === false ? 'off' : 'on'
   root.dataset.themeKeepAwake = theme.keepAwake === false ? 'off' : 'on'
-  const tokens = {
+  root.dataset.navRail = theme.showRail === true ? 'on' : 'off'
+  const day = isDayAppearance(theme)
+  root.dataset.appearance = day ? 'day' : 'night'
+  root.style.colorScheme = day ? 'light' : 'dark'
+  const tokens: Record<string, string> = day ? { ...DAY_TOKENS, ...(DAY_PALETTES[paletteId] ?? {}) } : {
+    ...NIGHT_STATUS,
     canvas: palette.canvas, 'canvas-2': palette.canvas2,
     surface: palette.panel, 'surface-solid': palette.panel, 'surface-raised': palette.raised,
     'glass-bg': palette.panel, 'glass-bg-strong': palette.strong, 'glass-border': palette.border,

@@ -111,3 +111,12 @@
   .system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+
+/* Residence: readings, rooms and systems are soft raised cards rather than outlined boxes. */
+.utility-reading,
+.room-card,
+.system-card,
+.plant-readings > button { border: 0; background: var(--surface-raised); box-shadow: var(--elev-1); }
+.utility-reading:hover, .room-card:hover, .system-card:hover, .plant-readings > button:hover { box-shadow: var(--elev-2); }
+.utility-reading.danger,
+.system-card.danger { background: color-mix(in srgb, var(--surface-raised) 78%, var(--danger-soft)); box-shadow: var(--elev-1), inset 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent); }

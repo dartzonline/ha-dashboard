@@ -217,3 +217,12 @@
   .volvo-view { overflow-y: auto; }
   .volvo-view > .volvo-chart-row { flex: 0 0 auto; min-height: 150px; }
 }
+
+/* Residence: inner cells are soft raised cards; alerts keep their tinted fill, not an outline. */
+.volvo-cell,
+.volvo-tyre,
+.volvo-metric-card { border: 0; background: var(--surface-raised); box-shadow: var(--elev-1); }
+.volvo-cell.is-open { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent); }
+.volvo-tyre.is-problem { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent); }
+.volvo-metric-card:hover { box-shadow: var(--elev-2); }
+.volvo-stat { border-bottom-color: var(--hairline); }

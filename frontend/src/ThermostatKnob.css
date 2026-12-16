@@ -10,14 +10,14 @@
 .thermo-knob svg:active { cursor: grabbing; }
 .thermo-knob svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
 
-.thermo-face { fill: rgba(255, 255, 255, .045); stroke: rgba(255, 255, 255, .10); stroke-width: .6; }
-.thermo-track { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 8; stroke-linecap: round; }
+.thermo-face { fill: var(--surface-raised); stroke: var(--hairline); stroke-width: .6; }
+.thermo-track { fill: none; stroke: color-mix(in srgb, var(--text) 10%, transparent); stroke-width: 8; stroke-linecap: round; }
 .thermo-progress { fill: none; stroke: var(--thermo-tone); stroke-width: 8; stroke-linecap: round; transition: stroke .3s ease; }
-.thermo-handle { fill: var(--text-strong); stroke: rgba(8, 8, 10, .7); stroke-width: 1.4; }
+.thermo-handle { fill: var(--glass-bg-strong); stroke: var(--thermo-tone); stroke-width: 2; filter: drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / .3)); }
 
 .thermo-readout { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 2px; pointer-events: none; text-align: center; }
 .thermo-mode { display: inline-flex; align-items: center; gap: 4px; color: var(--thermo-tone); font-size: .66rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
-.thermo-readout strong { font-size: 1.9rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.04em; }
+.thermo-readout strong { font-size: 1.9rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.04em; }
 .thermo-readout strong i { font-size: .55em; font-style: normal; vertical-align: top; }
 .thermo-readout small { color: var(--muted); font-size: .62rem; white-space: nowrap; }
 
@@ -26,8 +26,8 @@
 .thermo-steppers { display: flex; justify-content: center; gap: 10px; margin-top: -14px; }
 .thermo-step {
   width: var(--tap); height: var(--tap); padding: 0;
-  border: 1px solid var(--glass-border); border-radius: 50%;
-  color: var(--text); background: var(--surface-raised); box-shadow: var(--glass-edge);
+  border: 0; border-radius: 50%;
+  color: var(--text); background: var(--surface-raised); box-shadow: var(--elev-1);
   display: grid; place-items: center;
 }
 .thermo-step:not(:disabled):hover { border-color: color-mix(in srgb, var(--thermo-tone) 45%, var(--glass-border)); }
