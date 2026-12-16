@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from . import discovery as device_discovery
 from . import modes as home_modes
 from . import panel_lock
+from . import heartbeat, holiday_lights, system_status
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from . import house_log, inbox
 from .storage import data_file
@@ -42,7 +43,7 @@ registry_snapshot = RegistrySnapshot(bridge)
 salt_log = salt_watch.SaltWatch(data_file("salt-log.json"))
 hvac_log = hvac_runtime.HvacLog(data_file("hvac-log.json"))
 run_tracker = morning_run.MorningRun()
-sunset_switches = sun_switches.SunSwitches(ha_client.call_service)
+holiday_keeper = holiday_lights.HolidayLights(data_file("holiday-lights.json"), ha_client.call_service, load_overrides)
 
 
 async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
@@ -51,9 +52,10 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     if salt is not None and not salt.get("sensorFault"):
         salt_log.record(salt.get("percent"), moment)
     overrides = load_overrides()
-    await sunset_switches.tick(states, overrides)
     zone_now = await local_time.home_zone(ha_client.config)
+    await holiday_keeper.tick(states, datetime.fromtimestamp(moment, zone_now))
     await mode_keeper.tick(states, datetime.fromtimestamp(moment, zone_now), moment, home_modes.settings_from_overrides(overrides))
+    heartbeat.beat("modes")
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
     run_tracker.observe(states, moment, datetime.fromtimestamp(moment, zone), run_settings)
@@ -253,6 +255,11 @@ app.include_router(inbox.router)
 app.include_router(house_log.router)
 app.include_router(panel_lock.router)
 app.add_exception_handler(panel_lock.PinRequired, panel_lock.pin_required_handler)
+app.include_router(holiday_lights.build_router(holiday_keeper, ha_client.states, lambda: holiday_lights.home_now(ha_client.config), lambda: config_response(load_overrides())["energyRatePerKwh"]))
+app.include_router(system_status.build_router(system_status.Sources(
+    get_states=ha_client.states, get_registry=registry_snapshot.get, get_about=lambda: about.about(addon_version(), Path(__file__).resolve().parents[2] / "CHANGELOG.md"), get_health=lambda: health(ha_client),
+    get_ha_config=ha_client.config, get_discovery=device_finder.snapshot, get_overrides=load_overrides, raw_get=ha_client.raw_get, data_dir=data_file("x").parent,
+)))
 
 
 def _json_safe(value: Any) -> Any:
@@ -479,7 +486,6 @@ def config_response(overrides: dict[str, Any]) -> dict[str, Any]:
         "binSchedule": bins.schedule_as_dict(bins.schedule_from_overrides(overrides)),
         "notifications": notifier.settings_as_dict(notifier.settings_from_overrides(overrides)),
         "morningRun": morning_run.settings_as_dict(morning_run.settings_from_overrides(overrides)),
-        "sunsetSwitches": sun_switches.switches_from_overrides(overrides),
         "homeModes": home_modes.settings_as_dict(home_modes.settings_from_overrides(overrides)),
         "hatchSchedule": hatch.settings_as_dict(hatch.settings_from_overrides(overrides)),
         # Never the password: this response is cached by browsers and read by every screen.

@@ -1,0 +1,49 @@
+/* Holiday lights: festive (a string of bulbs, a warm glow on lit cards) but every word stays full strength. */
+.holiday-view { --holiday-glow: #ffbf5a; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; flex: 1 1 auto; width: 100%; }
+
+.holiday-garland { display: flex; justify-content: space-between; gap: 4px; height: 14px; padding: 0 12px; border-top: 2px solid var(--border); margin-top: 4px; }
+.holiday-garland span { width: 10px; height: 14px; margin-top: -1px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; box-shadow: 0 0 8px currentColor; animation: holiday-twinkle 3s ease-in-out infinite; }
+@keyframes holiday-twinkle { 50% { filter: brightness(.55); } }
+@media (prefers-reduced-motion: reduce) { .holiday-garland span { animation: none; } }
+
+.holiday-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; min-width: 2.75rem; padding: .4rem .9rem; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
+.holiday-button svg { width: 1.1rem; height: 1.1rem; }
+.holiday-button[aria-pressed='true'] { border-color: var(--warn); background: var(--warn-soft); }
+.holiday-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.holiday-button.is-icon { padding: 0; }
+.holiday-button:disabled { cursor: default; color: var(--muted); }
+
+.holiday-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--gap); align-content: start; overflow-y: auto; min-height: 0; }
+.holiday-card { display: flex; flex-direction: column; gap: .45rem; padding: 1rem 1.1rem; border-radius: var(--r-md); }
+.holiday-card.is-on { border-color: var(--holiday-glow); box-shadow: 0 0 0 1px var(--holiday-glow), 0 0 1.6rem rgba(255, 191, 90, .28); }
+.holiday-card.is-missing { border-style: dashed; }
+.holiday-card-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.holiday-card h3 { margin: 0; font-size: 1.1rem; color: var(--text-strong, var(--text)); }
+.holiday-card p { margin: 0; }
+.holiday-schedule { font-weight: 700; color: var(--text); }
+.holiday-tonight, .holiday-watts { color: var(--muted); }
+.holiday-figures { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .2rem 0 0; }
+.holiday-figures div { background: var(--surface-raised); border-radius: var(--r-sm); padding: .45rem .6rem; }
+.holiday-figures dt { font-size: .75rem; color: var(--muted); }
+.holiday-figures dd { margin: 0; font-weight: 700; color: var(--text); }
+
+.holiday-toggle { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; min-width: 5.5rem; padding: 0 .9rem; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.holiday-toggle svg { width: 1.1rem; height: 1.1rem; }
+.holiday-toggle[aria-pressed='true'] { background: var(--holiday-glow); border-color: var(--holiday-glow); color: #2a1a04; }
+.holiday-toggle:disabled { cursor: default; }
+
+.holiday-editor { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; overflow-y: auto; }
+.holiday-editor-group, .holiday-editor-add { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem 1rem; border-radius: var(--r-md); }
+.holiday-editor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.holiday-editor-list li { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; padding: .6rem 1rem; border-radius: var(--r-md); }
+.holiday-editor-note { color: var(--muted); }
+.holiday-editor-actions { display: flex; justify-content: flex-end; gap: .6rem; }
+.holiday-check { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--text); }
+.holiday-check input { width: 1.4rem; height: 1.4rem; accent-color: var(--accent); }
+.holiday-field { display: flex; flex-direction: column; gap: .2rem; color: var(--muted); font-size: .8rem; }
+.holiday-field input, .holiday-field select, .holiday-day select { min-height: 2.75rem; padding: 0 .6rem; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 1rem; }
+.holiday-field.is-name input { width: 14rem; }
+.holiday-field.is-watts input { width: 6rem; }
+.holiday-field.is-id input { width: 16rem; }
+.holiday-day { display: inline-flex; align-items: center; gap: .4rem; border: 0; padding: 0; margin: 0; }
+.holiday-day legend { float: left; margin-right: .4rem; color: var(--muted); }

@@ -24,6 +24,7 @@ from datetime import datetime, time as clock_time, tzinfo
 from typing import Any, Awaitable, Callable
 
 from . import bins, house_watch, weather_advice, weekly
+from . import heartbeat
 
 logger = logging.getLogger(__name__)
 
@@ -258,6 +259,7 @@ class Notifier:
         while True:
             try:
                 await self.check_once()
+                heartbeat.beat("notifier")
             except asyncio.CancelledError:
                 raise
             except Exception as error:  # noqa: BLE001 - Home Assistant down; try next tick

@@ -76,6 +76,8 @@ const MaintenanceView = lazy(() => import('./MaintenanceView').then((module) => 
 const PhotosView = lazy(() => import('./PhotosView').then((module) => ({ default: module.PhotosView })))
 const HatchView = lazy(() => import('./HatchView').then((module) => ({ default: module.HatchView })))
 const HouseLogView = lazy(() => import('./HouseLogView').then((module) => ({ default: module.HouseLogView })))
+const HolidayLightsView = lazy(() => import('./HolidayLightsView').then((module) => ({ default: module.HolidayLightsView })))
+const SystemView = lazy(() => import('./SystemView').then((module) => ({ default: module.SystemView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
 
 /** The WAN sensor is a plain on/off, so its detail sheet gets the router's throughput story instead. */
@@ -1449,6 +1451,10 @@ function App() {
           lazyView('Preparing Hatch', <HatchView entities={entities} onService={callService} />)
         ) : activeSection === 'log' ? (
           lazyView('Opening the house log', <HouseLogView />)
+        ) : activeSection === 'holiday' ? (
+          lazyView('Preparing holiday lights', <HolidayLightsView onService={callService} />)
+        ) : activeSection === 'system' ? (
+          lazyView('Checking the system', <SystemView />)
         ) : activeSection === 'roborock' ? (
           lazyView('Preparing Roborock', <RoborockView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.roborock ?? 0} onSelectSlide={(index) => selectTabSlide('roborock', index)} />)
         ) : activeSection === 'energy' ? (

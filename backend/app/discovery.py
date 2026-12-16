@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from .atomic import write_text_atomic
+from . import heartbeat
 
 logger = logging.getLogger(__name__)
 
@@ -220,6 +221,7 @@ class Discovery:
             try:
                 await self.check_once()
                 self.last_error = None
+                heartbeat.beat("discovery")
             except asyncio.CancelledError:
                 raise
             except Exception as error:

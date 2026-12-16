@@ -98,6 +98,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterable
 
 from . import hatch
+from . import heartbeat
 
 logger = logging.getLogger(__name__)
 
@@ -1181,6 +1182,7 @@ class HouseWatch:
         while True:
             try:
                 await self.check_once()
+                heartbeat.beat("house_watch")
             except asyncio.CancelledError:
                 raise
             except Exception as error:  # noqa: BLE001 - Home Assistant down; try next tick
