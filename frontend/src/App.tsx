@@ -28,6 +28,7 @@ import { MorningRunCard, useMorningRun } from './MorningRunCard'
 import { DepartureCard } from './DepartureCard'
 import { ShareSheet } from './ShareSheet'
 import { DiscoveryPrompt } from './DiscoveryPrompt'
+import { InboxBanner, InboxButton } from './Inbox'
 import { staleTiles, useDiscovery, withDiscovered } from './useDiscovery'
 import { StaleTilePrompt } from './StaleTilePrompt'
 import { ModeSheet } from './ModeSheet'
@@ -72,6 +73,7 @@ const HealthView = lazy(() => import('./HealthView').then((module) => ({ default
 const MaintenanceView = lazy(() => import('./MaintenanceView').then((module) => ({ default: module.MaintenanceView })))
 const PhotosView = lazy(() => import('./PhotosView').then((module) => ({ default: module.PhotosView })))
 const HatchView = lazy(() => import('./HatchView').then((module) => ({ default: module.HatchView })))
+const HouseLogView = lazy(() => import('./HouseLogView').then((module) => ({ default: module.HouseLogView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
 
 /** The WAN sensor is a plain on/off, so its detail sheet gets the router's throughput story instead. */
@@ -189,7 +191,7 @@ const WEATHER_SLIDE_COUNT = 4
 /** Sections the unattended rotation passes over. They stay reachable from the sidebar and by swipe.
  *  `photos` is the photo *library manager* -- upload buttons and delete controls are not something
  *  to rotate an unattended wall panel onto; displaying the pictures themselves is separate. */
-const ROTATION_EXCLUDED_SECTIONS = new Set(['scenes', 'photos'])
+const ROTATION_EXCLUDED_SECTIONS = new Set(['scenes', 'photos', 'log'])
 
 /** Anything with its own gesture: the page swipe must leave these alone. */
 const SWIPE_IGNORE = 'input, [role="slider"], .thermo-knob, [data-swipe-ignore]'
@@ -1305,6 +1307,7 @@ function App() {
               {clockLabel}
             </button>
             <div className="topbar-utilities">
+              <InboxButton entities={entities} />
               <ConnectionStatus
                 health={health}
                 entities={entities}
@@ -1335,6 +1338,7 @@ function App() {
           </div>
         </header>
 
+        <InboxBanner />
         {(authFailed || connection === 'stale' || connection === 'reconnecting' || showConfigHint || showError || binReminder) && (
           <div className="shell-banners">
             {binReminder && (
@@ -1439,6 +1443,8 @@ function App() {
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
         ) : activeSection === 'hatch' ? (
           lazyView('Preparing Hatch', <HatchView entities={entities} onService={callService} />)
+        ) : activeSection === 'log' ? (
+          lazyView('Opening the house log', <HouseLogView />)
         ) : activeSection === 'roborock' ? (
           lazyView('Preparing Roborock', <RoborockView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.roborock ?? 0} onSelectSlide={(index) => selectTabSlide('roborock', index)} />)
         ) : activeSection === 'energy' ? (
