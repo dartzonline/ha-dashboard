@@ -54,6 +54,7 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     overrides = load_overrides()
     zone_now = await local_time.home_zone(ha_client.config)
     await holiday_keeper.tick(states, datetime.fromtimestamp(moment, zone_now))
+    house_watch.set_scheduled_ids(member["entityId"] for member in holiday_keeper.group().get("members") or [])
     await mode_keeper.tick(states, datetime.fromtimestamp(moment, zone_now), moment, home_modes.settings_from_overrides(overrides))
     heartbeat.beat("modes")
     run_settings = morning_run.settings_from_overrides(overrides)

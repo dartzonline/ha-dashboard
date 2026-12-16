@@ -275,9 +275,19 @@ def _mentions(entity: dict[str, Any], terms: Iterable[str]) -> bool:
     return any(term in searchable for term in terms)
 
 
+# Lights another schedule keeps on (the Holiday lights group), set each minute by that schedule.
+_scheduled_ids: frozenset[str] = frozenset()
+
+
+def set_scheduled_ids(entity_ids: Iterable[str]) -> None:
+    global _scheduled_ids
+    _scheduled_ids = frozenset(entity_ids)
+
+
 def is_exempt_light(entity: dict[str, Any]) -> bool:
-    """True for lights meant to stay on, such as landscape lighting."""
-    return _mentions(entity, EXEMPT_LIGHT_TERMS) or hatch.is_hatch_light(str(entity.get("entity_id", "")))
+    """True for lights meant to stay on: landscape and holiday lighting, the Hatch, scheduled lights."""
+    entity_id = str(entity.get("entity_id", ""))
+    return _mentions(entity, EXEMPT_LIGHT_TERMS) or hatch.is_hatch_light(entity_id) or entity_id in _scheduled_ids
 
 
 def is_group(entity: dict[str, Any]) -> bool:

@@ -565,3 +565,14 @@ class TestPantryLight:
         light = row("light.smart_wi_fi_switch_2", "on", changed_ago=30 * MINUTE, name="pantry light")
         door = row("binary_sensor.kitchen_pantry_door_door", "off", changed_ago=29 * MINUTE, device_class="door", name="pantry door Door")
         assert all(item.rule != "door_lit_room" for item in house_watch.findings([light, door], BASE))
+
+
+
+def test_lights_on_a_holiday_schedule_are_never_switched_off():
+    states = [row("light.string_lights_backyard", "on", changed_ago=10 * HOUR)]
+    house_watch.set_scheduled_ids(["light.string_lights_backyard"])
+    try:
+        assert house_watch.due_actions(states, BASE) == []
+    finally:
+        house_watch.set_scheduled_ids([])
+    assert house_watch.due_actions(states, BASE) == [("light", "turn_off", "light.string_lights_backyard")]
