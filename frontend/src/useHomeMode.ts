@@ -34,6 +34,13 @@ export interface HomeModeState {
 export const GUEST_HIDDEN_SECTIONS = new Set(['volvo', 'flights', 'photos', 'network', 'health', 'maintenance', 'energy', 'scenes'])
 
 const POLL_MS = 30_000
+const MODE_IDS = new Set(['home', 'away', 'night', 'guest', 'vacation'])
+
+/** An older add-on, or anything else answering, must not crash the top bar. */
+function isModeState(value: unknown): value is HomeModeState {
+  const data = value as Partial<HomeModeState> | null
+  return Boolean(data && typeof data === 'object' && MODE_IDS.has(String(data.mode)) && data.settings && typeof data.settings === 'object')
+}
 
 /** The add-on's current home mode, shared by every tablet, polled twice a minute. */
 export function useHomeMode() {
@@ -42,7 +49,9 @@ export function useHomeMode() {
   const load = useCallback(async () => {
     try {
       const response = await fetch(apiUrl('modes'), { signal: timeoutSignal(15_000) })
-      if (response.ok) setState(await response.json())
+      if (!response.ok) return
+      const data = await response.json()
+      if (isModeState(data)) setState(data)
     } catch {
       // Kept as it was; the next poll tries again.
     }
@@ -57,7 +66,8 @@ export function useHomeMode() {
   async function setMode(mode: HomeModeId) {
     const response = await fetch(apiUrl('modes'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) })
     if (!response.ok) throw await responseError(response, 'Could not change the mode')
-    setState(await response.json())
+    const data = await response.json()
+    if (isModeState(data)) setState(data)
   }
 
   async function saveSettings(settings: HomeModeSettings) {
