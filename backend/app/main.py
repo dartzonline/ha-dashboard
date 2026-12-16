@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from . import discovery as device_discovery
 from . import modes as home_modes
+from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from . import house_log, inbox
 from .storage import data_file
@@ -53,6 +54,7 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     await sunset_switches.tick(states, overrides)
     zone_now = await local_time.home_zone(ha_client.config)
     await mode_keeper.tick(states, datetime.fromtimestamp(moment, zone_now), moment, home_modes.settings_from_overrides(overrides))
+    await rule_engine.tick(states, datetime.fromtimestamp(moment, zone_now), moment)
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
     run_tracker.observe(states, moment, datetime.fromtimestamp(moment, zone), run_settings)
@@ -201,6 +203,12 @@ async def notify_household(title: str, message: str) -> None:
 
 
 mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client), notify=notify_household)
+rule_engine = house_rules.RuleEngine(
+    data_file("rules.json"), ha_client.call_service, house_rules.household_sender(household_phones, phone_notifier),
+    set_mode=lambda mode, states: mode_keeper.set_mode(mode, states, home_modes.settings_from_overrides(load_overrides()), manual=True),
+    get_mode=lambda: mode_keeper.state()["mode"], get_phones=lambda: home_modes.settings_from_overrides(load_overrides()).phones,
+    get_states=ha_client.states, presence_path=data_file("presence.json"),
+)
 
 
 hatch_keeper = hatch.HatchKeeper(
@@ -249,6 +257,7 @@ app.include_router(flights_router)
 app.include_router(photos_router)
 app.include_router(inbox.router)
 app.include_router(house_log.router)
+app.include_router(house_rules.build_router(rule_engine))
 
 
 def _json_safe(value: Any) -> Any:
