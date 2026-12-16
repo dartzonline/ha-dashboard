@@ -3,6 +3,30 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.7 - 2026-12-15: Residence 2.0 UI and year-round themes (preview)
+
+**Residence 2.0 look.** Warm stone and linen panes by day, warm charcoal and brass by evening, serif
+headings over Manrope, and tabular numerals across every reading. Follows the sun by default; Settings
+can fix the panel to Day or Evening, or switch back to the 1.x styles.
+
+**Full-width layout and drawer.** Replaced the permanent side rail on tablets and desktops with a
+top-left Menu button and slide-over drawer, plus a one-tap Home button on every other page. The
+persistent side rail can still be turned on in Settings → Theme, and phones keep the bottom dock.
+
+**Home launcher & Weather.** A redesigned Home page (`HomeLauncher`) with a greeting, large clock, mode
+pill, glance cards (Outside, Security, Energy, Who's home), room cards, and deduplicated device tiles.
+The Weather page adds a daylight sky treatment by day and an 8-hour strip on the Today tab.
+
+**Year-round seasons and cultural themes.** Automatic palettes and subtle ambient effects for **Winter**,
+**Spring**, **Summer**, and **Fall**, plus toggleable occasion themes for **Ugadi** (lunar),
+**July 4th**, **India Independence** (Aug 15), **Halloween**, **Diwali** (lunar), and **Holidays**.
+Settings → Theme lets you pick a theme per season (or stay on your regular palette) and gives every
+seasonal palette a high-contrast daytime linen tint.
+
+**Fixes.** Unified the top bar on Flights and Weather, prevented long page titles from clipping the
+flight callsign, disabled broken keyless basemap tiles, portaled the Rule editor above the shell, and
+stopped System row labels from wrapping mid-word.
+
 ## 2.0.0-alpha.6 - 2026-12-15: Rules, arrivals, Holiday lights and System (preview)
 
 **Rules.** A new Rules page for house rules that read like sentences: "When Pantry door is closed for
