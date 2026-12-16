@@ -131,6 +131,16 @@ class HatchSchedulePayload(BaseModel):
     blinkSeconds: int = Field(default=10, ge=1, le=50)
 
 
+class HomeModesPayload(BaseModel):
+    auto: bool = True
+    nightStart: str = Field(default="22:30", pattern=_HHMM)
+    nightEnd: str = Field(default="06:30", pattern=_HHMM)
+    phones: list[Annotated[str, Field(pattern=r"^device_tracker\.[a-z0-9_]+$")]] = Field(default_factory=list, max_length=20)
+    awayAfterMinutes: int = Field(default=15, ge=1, le=240)
+    actions: dict[Literal["home", "away", "night", "guest", "vacation"], dict[str, bool]] = Field(default_factory=dict)
+    vacationLights: list[Annotated[str, Field(pattern=r"^light\.[a-z0-9_]+$")]] = Field(default_factory=list, max_length=30)
+
+
 class DashboardConfigPayload(BaseModel):
     sections: list[DashboardSection] | None = None
     # Night Mode only ever calls `light.turn_off` on these, so anything that is not a `light.`
@@ -153,6 +163,7 @@ class DashboardConfigPayload(BaseModel):
     binSchedule: BinSchedulePayload | None = None
     morningRun: MorningRunPayload | None = None
     hatchSchedule: HatchSchedulePayload | None = None
+    homeModes: HomeModesPayload | None = None
     # Switches that run from sunset to sunrise. [] runs none.
     sunsetSwitches: list[Annotated[str, Field(pattern=r"^switch\.[a-z0-9_]+$")]] | None = None
     guestWifi: GuestWifiPayload | None = None
