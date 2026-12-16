@@ -3,6 +3,19 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 1.31.0 - 2026-12-15: New devices ask to join the dashboard
+
+**New device found.** The add-on now checks Home Assistant every five minutes for devices that were
+not there before. Each one gets a card on the panel with its name, where it is, and a suggested page:
+change either, then **Add to dashboard** or **Not now**. Nothing is added without that tap, and
+**Undo** stays offered for a few seconds after adding. One card per device, for its main control (a
+light, switch, lock and so on), never its diagnostic sensors. If phone notifications are set up, a
+phone hears about it too. Devices that were already in Home Assistant before this release are not
+proposed; the Configure panel's *New devices* tab still lists them.
+
+**Live updates no longer drop.** Asking Home Assistant for its device list returned more than the
+connection accepted, which closed it: the request failed and every tablet briefly lost live updates.
+
 ## 1.30.2 - 2026-12-15: Living room Christmas tree
 
 The living room Christmas tree's plug has a tile on the Lights page.

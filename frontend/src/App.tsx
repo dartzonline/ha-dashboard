@@ -27,6 +27,8 @@ import { useReminders } from './useReminders'
 import { MorningRunCard, useMorningRun } from './MorningRunCard'
 import { DepartureCard } from './DepartureCard'
 import { ShareSheet } from './ShareSheet'
+import { DiscoveryPrompt } from './DiscoveryPrompt'
+import { useDiscovery, withDiscovered } from './useDiscovery'
 import type { ConfigTab } from './ConfigPanel'
 import { repaintTheme } from './theme'
 import { EventLog } from './EventLog'
@@ -873,7 +875,7 @@ function App() {
   }, [binSlotKey])
 
   const {
-    sections: dashboardSections,
+    sections: configSections,
     nightModeIndoorLights,
     energyRatePerKwh,
     energyFixedMonthly,
@@ -888,6 +890,10 @@ function App() {
     saveLightAutoOff,
     reset: resetDashboardConfig,
   } = useDashboardConfig()
+  const discovery = useDiscovery()
+  const dashboardSections = useMemo(() => withDiscovered(configSections, discovery.tiles), [configSections, discovery.tiles])
+  const tiledIds = useMemo(() => new Set(dashboardSections.flatMap((item) => item.tiles.map((tile) => tile.entityId))), [dashboardSections])
+  const pendingDevices = useMemo(() => discovery.pending.filter((item) => !tiledIds.has(item.entityId)), [discovery.pending, tiledIds])
   // An unknown id from an old URL falls back to the first section rather than a blank page.
   const section = dashboardSections.find((item) => item.id === requestedSection) ?? dashboardSections[0]
   const activeSection = section.id
@@ -1475,7 +1481,7 @@ function App() {
       {configOpen && (
         <ConfigPanel
           entities={entities}
-          sections={dashboardSections}
+          sections={configSections}
           nightModeIndoorLights={nightModeIndoorLights}
           lightAutoOff={lightAutoOff}
           onSaveLightAutoOff={saveLightAutoOff}
@@ -1487,6 +1493,7 @@ function App() {
           loadError={configError}
         />
       )}
+      <DiscoveryPrompt pending={pendingDevices} sections={dashboardSections} onApprove={discovery.approve} onDismiss={discovery.dismiss} onUndo={discovery.removeTile} />
       {eventLogOpen && <EventLog events={events} onClose={() => setEventLogOpen(false)} />}
       {wifiOpen && <ShareSheet onClose={() => setWifiOpen(false)} onOpenSettings={() => { setWifiOpen(false); setConfigTab('wifi'); setConfigOpen(true) }} />}
     </div>

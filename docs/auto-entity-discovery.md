@@ -1,5 +1,11 @@
 # Plan: automatic entity discovery
 
+**Update (1.31.0):** the registry request works (the WebSocket's message limit was raised), and a
+backend service (`backend/app/discovery.py`) now proposes newly added devices on the panel for
+approval. Approved tiles are stored in `discovery.json`, apart from the saved layout, and merged
+over it in the browser (`useDiscovery.ts`). Still open: area-to-page mapping, festive schedule
+offers, and stale-tile cleanup.
+
 **Status:** Phase 0 (registry plumbing) done — `EventBridge.send_command`, `entity_registry.py`,
 and `GET /api/registry` exist and return joined entity/device/area metadata. Not yet validated
 against a real multi-hundred-entity household (do that before trusting the disabled/hidden/

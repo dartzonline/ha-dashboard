@@ -17,6 +17,7 @@ AUTH_RETRY_DELAY_S = 300.0
 RECONNECT_MAX_DELAY_S = 30.0
 # How long a command waits for the socket to come (back) up before giving up.
 COMMAND_CONNECT_TIMEOUT_S = 5.0
+MAX_MESSAGE_BYTES = 64 * 1024 * 1024
 
 
 class HomeAssistantAuthError(RuntimeError):
@@ -37,13 +38,16 @@ class EventBridge:
       it to try again. Handling it is idempotent (a refetch), so the extra one is harmless.
     """
 
-    def __init__(self, settings: Settings, connect: Callable[[str], Any] = websockets.connect) -> None:
+    def __init__(self, settings: Settings, connect: Callable[[str], Any] | None = None) -> None:
         self.settings = settings
         self.subscribers: set[asyncio.Queue[dict[str, Any]]] = set()
         # Surfaced in /api/health so a wrong token reads as "rejected" rather than as a generic
         # "disconnected" that looks like a network problem.
         self.auth_failed = False
-        self._connect = connect
+        # Home Assistant's registry listings run to several MB in a house of a thousand entities, past
+        # the websockets library's 1 MiB default: a reply that size closed the socket, which failed
+        # the request and cut every tablet's live updates until it reconnected.
+        self._connect = connect or (lambda url: websockets.connect(url, max_size=MAX_MESSAGE_BYTES))
         self._stop = asyncio.Event()
         self._connected = asyncio.Event()
         self._socket: Any = None
