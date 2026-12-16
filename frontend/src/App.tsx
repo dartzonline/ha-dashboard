@@ -78,6 +78,7 @@ const HatchView = lazy(() => import('./HatchView').then((module) => ({ default: 
 const HouseLogView = lazy(() => import('./HouseLogView').then((module) => ({ default: module.HouseLogView })))
 const HolidayLightsView = lazy(() => import('./HolidayLightsView').then((module) => ({ default: module.HolidayLightsView })))
 const SystemView = lazy(() => import('./SystemView').then((module) => ({ default: module.SystemView })))
+const RulesView = lazy(() => import('./RulesView').then((module) => ({ default: module.RulesView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
 
 /** The WAN sensor is a plain on/off, so its detail sheet gets the router's throughput story instead. */
@@ -195,7 +196,7 @@ const WEATHER_SLIDE_COUNT = 4
 /** Sections the unattended rotation passes over. They stay reachable from the sidebar and by swipe.
  *  `photos` is the photo *library manager* -- upload buttons and delete controls are not something
  *  to rotate an unattended wall panel onto; displaying the pictures themselves is separate. */
-const ROTATION_EXCLUDED_SECTIONS = new Set(['scenes', 'photos', 'log'])
+const ROTATION_EXCLUDED_SECTIONS = new Set(['scenes', 'photos', 'log', 'rules'])
 
 /** Anything with its own gesture: the page swipe must leave these alone. */
 const SWIPE_IGNORE = 'input, [role="slider"], .thermo-knob, [data-swipe-ignore]'
@@ -1455,6 +1456,8 @@ function App() {
           lazyView('Preparing holiday lights', <HolidayLightsView onService={callService} />)
         ) : activeSection === 'system' ? (
           lazyView('Checking the system', <SystemView />)
+        ) : activeSection === 'rules' ? (
+          lazyView('Loading rules', <RulesView entities={entities} onService={callService} />)
         ) : activeSection === 'roborock' ? (
           lazyView('Preparing Roborock', <RoborockView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.roborock ?? 0} onSelectSlide={(index) => selectTabSlide('roborock', index)} />)
         ) : activeSection === 'energy' ? (
