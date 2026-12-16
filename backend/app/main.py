@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from . import discovery as device_discovery
 from . import modes as home_modes
+from . import panel_lock
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
 from . import house_log, inbox
 from .storage import data_file
@@ -201,6 +202,7 @@ async def notify_household(title: str, message: str) -> None:
 
 
 mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client), notify=notify_household)
+panel_lock.configure(mode=lambda: mode_keeper.state()["mode"], state=ha_client.state)
 
 
 hatch_keeper = hatch.HatchKeeper(
@@ -249,6 +251,8 @@ app.include_router(flights_router)
 app.include_router(photos_router)
 app.include_router(inbox.router)
 app.include_router(house_log.router)
+app.include_router(panel_lock.router)
+app.add_exception_handler(panel_lock.PinRequired, panel_lock.pin_required_handler)
 
 
 def _json_safe(value: Any) -> Any:
@@ -500,7 +504,7 @@ async def get_dashboard_config() -> dict[str, Any]:
     return config_response(load_overrides())
 
 
-@app.put("/api/config")
+@app.put("/api/config", dependencies=[Depends(panel_lock.require_unlock("settings"))])
 async def put_dashboard_config(payload: DashboardConfigPayload) -> dict[str, Any]:
     if payload.guestWifi is not None:
         wifi = payload.guestWifi
@@ -547,7 +551,7 @@ async def quick_links() -> JSONResponse:
     return JSONResponse({"links": links}, headers={"Cache-Control": "no-store"})
 
 
-@app.delete("/api/config")
+@app.delete("/api/config", dependencies=[Depends(panel_lock.require_unlock("settings"))])
 async def delete_dashboard_config() -> dict[str, Any]:
     clear_overrides()
     house_watch.apply_settings(house_watch.settings_from_overrides({}))
@@ -594,7 +598,7 @@ async def home_mode() -> dict[str, Any]:
     return {**mode_keeper.state(), "settings": home_modes.settings_as_dict(home_modes.settings_from_overrides(load_overrides()))}
 
 
-@app.post("/api/modes", dependencies=[Depends(require_configuration)])
+@app.post("/api/modes", dependencies=[Depends(require_configuration), Depends(panel_lock.guard_mode_change)])
 async def set_home_mode(request: ModeRequest) -> dict[str, Any]:
     if request.mode not in home_modes.MODES:
         raise HTTPException(422, f"Unknown mode: {request.mode}")
@@ -817,7 +821,7 @@ async def external_weather(latitude: float, longitude: float, units: str = "impe
     }
 
 
-@app.post("/api/services/{domain}/{service}", dependencies=[Depends(require_configuration)])
+@app.post("/api/services/{domain}/{service}", dependencies=[Depends(require_configuration), Depends(panel_lock.guard_service)])
 async def call_service(
     domain: str,
     service: str,
@@ -836,7 +840,7 @@ async def call_service(
         raise upstream_error(error) from error
 
 
-@app.post("/api/actions/night-mode", dependencies=[Depends(require_configuration)])
+@app.post("/api/actions/night-mode", dependencies=[Depends(require_configuration), Depends(panel_lock.require_unlock("routines"))])
 async def night_mode(
     request: NightModeRequest,
     client: HomeAssistantClient = Depends(get_client),
@@ -1310,7 +1314,7 @@ class SecureHouseRequest(BaseModel):
     confirm: bool = False
 
 
-@app.post("/api/actions/secure-house", dependencies=[Depends(require_configuration)])
+@app.post("/api/actions/secure-house", dependencies=[Depends(require_configuration), Depends(panel_lock.require_unlock("routines"))])
 async def secure_house(request: SecureHouseRequest, client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
     """Locks the house doors and switches off lights and media that were left on. Worked out again
     here from live state, so a stale screen can only ever secure what is still left."""
