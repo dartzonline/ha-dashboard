@@ -3,6 +3,15 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.3 - 2026-12-15: Phones by MAC or name; the dog is at the sitter's on Vacation (preview)
+
+**Phones by MAC address or name.** A household phone can be added by the MAC address or the name the
+Orbi shows for it, not only by one Home Assistant tracker. It keeps counting when Home Assistant
+makes a new tracker for the same phone. For an iPhone that needs its Private Wi-Fi Address set to Off
+or Fixed (for the MAC), or the phone renamed from "iPhone" in Settings, General, About (for the name).
+
+**Vacation.** The den is no longer watched on Vacation, when the dog is at the sitter's; only Away.
+
 ## 2.0.0-alpha.2 - 2026-12-15: Household phones and the dog (preview)
 
 **Who counts as home.** Anil's iPhone (through the Home Assistant app) and the router's entry for the

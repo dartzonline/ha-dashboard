@@ -15,7 +15,12 @@ Away also needs a quiet house: no indoor motion for `QUIET_FOR_S`, so one phone 
 Wi-Fi never locks up with someone inside. Modes never touch the thermostat: the dog stays in the den
 while everyone is out, so the house is never set back.
 
-Pet care: while Away or on Vacation the den's temperature is watched, and the household's phones
+A household phone is a tracker id, `mac:<address>` or `name:<text>`. A MAC or name matches whichever
+router tracker shows it now (the Orbi's `mac`, `host_name` or friendly name), so a phone keeps
+counting after Home Assistant makes a new tracker entity for it. An iPhone shows a stable MAC only
+with its Private Wi-Fi Address set to Off or Fixed, and its own name only once renamed from "iPhone".
+
+Pet care: while Away (not Vacation, when the dog is at the sitter's) the den's temperature is watched, and the household's phones
 hear about it if it stays outside `petLow`..`petHigh` for `PET_OUT_FOR_S`, or if the sensor stops
 reporting.
 
@@ -107,7 +112,7 @@ def settings_from_overrides(overrides: dict[str, Any]) -> ModeSettings:
         auto=raw.get("auto") if isinstance(raw.get("auto"), bool) else default.auto,
         night_start=_clock(raw.get("nightStart"), default.night_start),
         night_end=_clock(raw.get("nightEnd"), default.night_end),
-        phones=tuple(item for item in phones if isinstance(item, str) and item.startswith("device_tracker.")) if isinstance(phones, list) else default.phones,
+        phones=tuple(dict.fromkeys(entry for entry in (normalise_phone(item) for item in phones if isinstance(item, str)) if entry)) if isinstance(phones, list) else default.phones,
         away_after_s=float(minutes) * 60 if type(minutes) is int and 1 <= minutes <= 240 else default.away_after_s,
         actions=actions,
         vacation_lights=tuple(item for item in raw.get("vacationLights") or [] if isinstance(item, str) and item.startswith("light.")),
@@ -129,6 +134,38 @@ def settings_as_dict(settings: ModeSettings) -> dict[str, Any]:
         "vacationLights": list(settings.vacation_lights),
         "petCare": {"enabled": settings.pet_enabled, "sensor": settings.pet_sensor, "low": settings.pet_low, "high": settings.pet_high},
     }
+
+
+_MAC = re.compile(r"^mac:([0-9a-f]{2}(?::[0-9a-f]{2}){5})$")
+_PHONE = re.compile(r"^(device_tracker\.[a-z0-9_]+|mac:[0-9a-f]{2}(?::[0-9a-f]{2}){5}|name:.{2,40})$")
+
+
+def normalise_phone(entry: str) -> str | None:
+    entry = entry.strip()
+    lowered = entry.lower()
+    if lowered.startswith(("mac:", "device_tracker.")):
+        entry = lowered.replace("-", ":")
+    elif lowered.startswith("name:"):
+        entry = "name:" + entry[5:].strip()
+    return entry if _PHONE.match(entry) else None
+
+
+def phone_is_home(entry: str, states: list[dict[str, Any]]) -> bool:
+    """Whether the phone this entry names is on the Wi-Fi (or, for a GPS tracker, at home)."""
+    mac = _MAC.match(entry)
+    wanted = entry[5:].strip().lower() if entry.startswith("name:") else None
+    for entity in states:
+        entity_id = str(entity.get("entity_id", ""))
+        if not entity_id.startswith("device_tracker.") or entity.get("state") != "home":
+            continue
+        attributes = entity.get("attributes") or {}
+        if entity_id == entry:
+            return True
+        if mac and str(attributes.get("mac") or "").lower().replace("-", ":") == mac.group(1):
+            return True
+        if wanted and any(wanted in str(attributes.get(key) or "").lower() for key in ("host_name", "friendly_name")):
+            return True
+    return False
 
 
 def _number(value: Any) -> float | None:
@@ -202,8 +239,7 @@ class ModeKeeper:
         if any(self._motion_now(entity, moment) for entity in states) or self._last_motion is None:
             self._last_motion = moment
         if settings.phones:
-            present = {str(entity.get("entity_id")): entity.get("state") for entity in states}
-            if any(present.get(phone) == "home" for phone in settings.phones) or self._last_phone_home is None:
+            if any(phone_is_home(phone, states) for phone in settings.phones) or self._last_phone_home is None:
                 self._last_phone_home = moment
             quiet = moment - self._last_motion >= QUIET_FOR_S
             if moment - self._last_phone_home >= settings.away_after_s and quiet:
@@ -249,7 +285,8 @@ class ModeKeeper:
         mode_now = self.state()["mode"]
         if mode_now == "vacation" and settings.actions["vacation"].get("simulateLights"):
             await self._vacation_evening(states, local, settings)
-        await self._pet_watch(states, moment, settings, mode_now in ("away", "vacation"))
+        # Away only: on Vacation the dog is at the sitter's.
+        await self._pet_watch(states, moment, settings, mode_now == "away")
 
     async def _pet_watch(self, states: list[dict[str, Any]], moment: float, settings: ModeSettings, out: bool) -> None:
         sensor = next((entity for entity in states if entity.get("entity_id") == settings.pet_sensor), None)

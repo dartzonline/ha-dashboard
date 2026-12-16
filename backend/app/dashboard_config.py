@@ -142,7 +142,8 @@ class HomeModesPayload(BaseModel):
     auto: bool = True
     nightStart: str = Field(default="22:30", pattern=_HHMM)
     nightEnd: str = Field(default="06:30", pattern=_HHMM)
-    phones: list[Annotated[str, Field(pattern=r"^device_tracker\.[a-z0-9_]+$")]] = Field(default_factory=list, max_length=20)
+    # A tracker id, "mac:<address>" or "name:<text>" (see modes.py).
+    phones: list[Annotated[str, Field(max_length=60)]] = Field(default_factory=list, max_length=20)
     awayAfterMinutes: int = Field(default=15, ge=1, le=240)
     actions: dict[Literal["home", "away", "night", "guest", "vacation"], dict[str, bool]] = Field(default_factory=dict)
     vacationLights: list[Annotated[str, Field(pattern=r"^light\.[a-z0-9_]+$")]] = Field(default_factory=list, max_length=30)

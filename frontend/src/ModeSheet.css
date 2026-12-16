@@ -13,6 +13,9 @@
 .mode-pet { margin: 0; padding: .5rem .7rem; border-radius: .6rem; background: var(--surface-raised); }
 .mode-pet.is-cold, .mode-pet.is-hot, .mode-pet.is-unknown { border: 1px solid var(--warn, #e6b47a); }
 .mode-times select { min-height: 2.75rem; padding: 0 .5rem; font: inherit; color: var(--text); background: var(--surface-raised); border: 1px solid transparent; border-radius: .6rem; }
+.mode-add { display: flex; gap: .5rem; }
+.mode-add input { flex: 1; min-height: 2.75rem; padding: 0 .6rem; font: inherit; color: var(--text); background: var(--surface-raised); border: 1px solid transparent; border-radius: .6rem; }
+.mode-add button { min-height: 2.75rem; padding: 0 1rem; font: inherit; color: inherit; background: var(--surface-raised); border: 1px solid currentColor; border-radius: .6rem; cursor: pointer; }
 .mode-error { margin: 0; color: var(--danger, #ff6b6b); }
 .mode-link, .mode-save { align-self: flex-start; min-height: 2.75rem; padding: 0 1rem; border: 1px solid currentColor; border-radius: .6rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .mode-settings { display: flex; flex-direction: column; gap: .5rem; }

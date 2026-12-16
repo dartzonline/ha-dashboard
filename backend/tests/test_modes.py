@@ -125,6 +125,28 @@ def test_dog_alert_when_the_den_gets_cold_while_away(tmp_path):
     assert house.keeper.state()["pet"]["status"] == "ok"
 
 
+def test_phones_by_mac_or_name_follow_whichever_tracker_shows_them():
+    states = [
+        {"entity_id": "device_tracker.iphone_27", "state": "home", "attributes": {"mac": "FE:D5:FF:94:A3:81", "host_name": "Swetchas-iPhone"}},
+        {"entity_id": "device_tracker.iphone_3", "state": "not_home", "attributes": {"mac": "aa:bb:cc:dd:ee:ff"}},
+    ]
+    assert modes.phone_is_home("mac:fe:d5:ff:94:a3:81", states)
+    assert modes.phone_is_home("name:swetcha", states)
+    assert not modes.phone_is_home("mac:aa:bb:cc:dd:ee:ff", states)
+    assert not modes.phone_is_home("name:anil", states)
+    settings = modes.settings_from_overrides({"homeModes": {"phones": ["MAC:FE-D5-FF-94-A3-81", "name: Swetcha ", "mac:nope", "light.x"]}})
+    assert settings.phones == ("mac:fe:d5:ff:94:a3:81", "name:Swetcha")
+
+
+def test_the_dog_is_not_watched_on_vacation(tmp_path):
+    house = House(tmp_path)
+    house.states.append(row("sensor.office_temperature_temperature_2", "50", unit_of_measurement="°F"))
+    house.tick(12, moment=0)
+    asyncio.run(house.keeper.set_mode("vacation", house.states, house.settings, manual=True))
+    house.tick(12, 1, moment=60)
+    assert house.keeper.state()["pet"]["watching"] is False
+
+
 def test_default_phones_are_the_households():
     assert modes.settings_from_overrides({}).phones == modes.DEFAULT_PHONES
 

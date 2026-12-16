@@ -36,6 +36,7 @@ export function ModeSheet({ state, entities, onSetMode, onSave, onClose }: ModeS
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [phoneEntry, setPhoneEntry] = useState('')
 
   const all = Array.from(entities.values())
   const phones = all.filter((entity) => entity.entity_id.startsWith('device_tracker.') && (PHONE_HINT.test(entity.entity_id) || PHONE_HINT.test(friendlyName(entity)) || draft.phones.includes(entity.entity_id)))
@@ -93,10 +94,24 @@ export function ModeSheet({ state, entities, onSetMode, onSave, onClose }: ModeS
               <label>Away after (min)<input type="number" min={1} max={240} value={draft.awayAfterMinutes} onChange={(event) => setDraft({ ...draft, awayAfterMinutes: Math.min(240, Math.max(1, Number(event.target.value) || 15)) })} /></label>
             </div>
             <h3>Household phones</h3>
-            <p className="mode-hint">Away starts when every phone ticked here has been off the Wi-Fi for the minutes above. With none ticked, Away is only set by hand.</p>
+            <p className="mode-hint">Away starts when every phone here has been off the Wi-Fi for the minutes above and nothing has moved indoors for 15 minutes. With none, Away is only set by hand. A phone can also be followed by its MAC address or its name as the Orbi shows it, which keeps working when Home Assistant makes a new tracker for it.</p>
+            {draft.phones.filter((entry) => !entry.startsWith('device_tracker.')).map((entry) => (
+              <label key={entry} className="mode-check"><input type="checkbox" checked onChange={() => setDraft({ ...draft, phones: draft.phones.filter((item) => item !== entry) })} /> {entry.startsWith('mac:') ? `MAC ${entry.slice(4)}` : `Named “${entry.slice(5)}”`}</label>
+            ))}
+            <form className="mode-add" onSubmit={(event) => {
+              event.preventDefault()
+              const value = phoneEntry.trim()
+              if (!value) return
+              const entry = /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(value) ? `mac:${value.toLowerCase().replaceAll('-', ':')}` : `name:${value}`
+              if (!draft.phones.includes(entry)) setDraft({ ...draft, phones: [...draft.phones, entry] })
+              setPhoneEntry('')
+            }}>
+              <input value={phoneEntry} maxLength={40} placeholder="MAC address or phone name, e.g. Swetcha" onChange={(event) => setPhoneEntry(event.target.value)} />
+              <button type="submit">Add phone</button>
+            </form>
             <div className="mode-list">
               {phones.map((entity) => (
-                <label key={entity.entity_id} className="mode-check"><input type="checkbox" checked={draft.phones.includes(entity.entity_id)} onChange={() => setDraft({ ...draft, phones: toggleIn(draft.phones, entity.entity_id) })} /> {friendlyName(entity)} <small>{entity.state === 'home' ? 'on Wi-Fi' : 'away'}</small></label>
+                <label key={entity.entity_id} className="mode-check"><input type="checkbox" checked={draft.phones.includes(entity.entity_id)} onChange={() => setDraft({ ...draft, phones: toggleIn(draft.phones, entity.entity_id) })} /> {friendlyName(entity)} <small>{entity.state === 'home' ? 'home' : 'away'}{typeof entity.attributes.mac === 'string' ? ` · ${entity.attributes.mac}` : ''}{typeof entity.attributes.ip === 'string' ? ` · ${entity.attributes.ip}` : ''}</small></label>
               ))}
             </div>
             <h3>What each mode does</h3>
@@ -109,7 +124,7 @@ export function ModeSheet({ state, entities, onSetMode, onSave, onClose }: ModeS
               </div>
             ))}
             <h3>Dog in the den</h3>
-            <p className="mode-hint">While Away or on Vacation, phones are told if the den stays outside this range for 10 minutes, or if its sensor stops reporting. Modes never change the thermostat.</p>
+            <p className="mode-hint">While Away (not on Vacation, when the dog is at the sitter's), phones are told if the den stays outside this range for 10 minutes, or if its sensor stops reporting. Modes never change the thermostat.</p>
             <label className="mode-check"><input type="checkbox" checked={draft.petCare.enabled} onChange={(event) => setDraft({ ...draft, petCare: { ...draft.petCare, enabled: event.target.checked } })} /> Watch the den's temperature</label>
             <div className="mode-times">
               <label>Sensor<select value={draft.petCare.sensor} onChange={(event) => setDraft({ ...draft, petCare: { ...draft.petCare, sensor: event.target.value } })}>
