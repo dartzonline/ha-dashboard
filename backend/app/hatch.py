@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from datetime import datetime, time as clock_time, tzinfo
 from typing import Any, Awaitable, Callable
 
+from . import heartbeat
+
 logger = logging.getLogger(__name__)
 
 _NIGHT_LIGHT = re.compile(r"^light\.(\w*hatch\w*)_night_light$")
@@ -168,6 +170,7 @@ class HatchKeeper:
                 await asyncio.sleep(60 - time.time() % 60)
                 minute = math.floor(time.time() / 60 + 0.5) * 60
                 await self.start_of_minute(datetime.fromtimestamp(minute, await self._get_zone()))
+                heartbeat.beat("hatch")
                 if self._blinking:
                     seconds = settings_from_overrides(self._get_overrides()).blink_seconds
                     await asyncio.sleep(max(0.0, minute + seconds - time.time()))

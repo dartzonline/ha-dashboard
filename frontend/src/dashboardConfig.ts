@@ -135,6 +135,7 @@ export const dashboardSections: DashboardSection[] = [
     label: 'Hatch',
     tiles: [],
   },
+  { id: 'holiday', label: 'Holiday lights', tiles: [] },
   {
     id: 'appliances',
     label: 'Appliances',
@@ -173,4 +174,5 @@ export const dashboardSections: DashboardSection[] = [
       { entityId: 'script.kiosk_prev_slide', label: 'Previous dashboard', kind: 'sensor', icon: 'rotate-cw' },
     ],
   },
+  { id: 'system', label: 'System', tiles: [] },
 ]
