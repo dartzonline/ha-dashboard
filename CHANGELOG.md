@@ -3,6 +3,14 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 1.32.0 - 2026-12-15: Asks before removing tiles for devices that are gone
+
+When a tile's device has disappeared from Home Assistant for a day, or been offline for a week, a
+card asks whether to remove the tile: **Remove tile** (with Undo) or **Keep** (asks again in 30 days).
+Tiles whose device was already gone before this release (such as the old Hatch "My Rest" entities)
+are asked about straight away. The add-on keeps its own record of how long each device has been gone,
+because Home Assistant resets that on every restart.
+
 ## 1.31.0 - 2026-12-15: New devices ask to join the dashboard
 
 **New device found.** The add-on now checks Home Assistant every five minutes for devices that were

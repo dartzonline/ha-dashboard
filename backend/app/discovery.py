@@ -7,6 +7,10 @@ not seen before becomes a *pending* proposal with a suggested page. Nothing reac
 until someone approves it on the panel. Approved tiles are kept here, apart from the saved layout,
 and laid over it by the browser.
 
+It also keeps its own record of when each entity went offline or disappeared, since Home Assistant
+resets `last_changed` on every restart. The panel uses it to ask whether a tile for a device that has
+been gone a while should be removed.
+
 On the very first run every device already in Home Assistant is recorded as known, so only
 devices added from then on are proposed (the Configure panel's "New devices" tab still lists
 older ones that were never placed).
@@ -144,6 +148,10 @@ class Discovery:
         data.setdefault("known", [])
         data.setdefault("pending", [])
         data.setdefault("tiles", [])
+        data.setdefault("offline", {})  # entity id -> when it went unavailable or disappeared
+        data.setdefault("seen", [])
+        data.setdefault("hidden", [])  # tiles removed from the dashboard as gone
+        data.setdefault("keep", {})  # entity id -> do not ask about it again before this time
         return data
 
     def _save(self, data: dict[str, Any]) -> None:
@@ -151,7 +159,24 @@ class Discovery:
 
     def snapshot(self) -> dict[str, Any]:
         data = self._load()
-        return {"pending": data["pending"], "tiles": data["tiles"], "lastError": self.last_error}
+        return {
+            "pending": data["pending"], "tiles": data["tiles"], "offline": data["offline"],
+            "hidden": data["hidden"], "keep": data["keep"], "lastError": self.last_error,
+        }
+
+    @staticmethod
+    def _track_offline(data: dict[str, Any], states: list[dict[str, Any]], moment: float) -> None:
+        present = {str(entity.get("entity_id")): entity.get("state") for entity in states}
+        offline = {key: value for key, value in data["offline"].items() if present.get(key, "missing") in ("unavailable", "missing")}
+        for entity_id, state in present.items():
+            if state == "unavailable":
+                offline.setdefault(entity_id, moment)
+        for entity_id in data["seen"]:
+            if entity_id not in present:
+                offline.setdefault(entity_id, moment)
+        data["offline"] = offline
+        # Remembered while gone, so a deleted entity keeps its "gone since" until someone decides.
+        data["seen"] = sorted(set(present) | set(offline))
 
     # --- the check ------------------------------------------------------------------
 
@@ -159,8 +184,11 @@ class Discovery:
         """Records unseen devices as pending; returns the ones new this time."""
         states, registry = await asyncio.gather(self._get_states(), self._get_registry())
         found = devices(states, registry)
+        moment = now if now is not None else time.time()
         async with self._lock:
             data = self._load()
+            if states:  # an empty read is Home Assistant starting, not every device vanishing
+                self._track_offline(data, states, moment)
             known = set(data["known"])
             if not data["baselined"]:
                 data["known"] = sorted(found)
@@ -173,6 +201,7 @@ class Discovery:
                 if key not in known
             ]
             if not fresh:
+                self._save(data)
                 return []
             data["known"] = sorted(known | {item["key"] for item in fresh})
             data["pending"] = data["pending"] + fresh
@@ -224,4 +253,18 @@ class Discovery:
         async with self._lock:
             data = self._load()
             data["tiles"] = [entry for entry in data["tiles"] if entry.get("entityId") != entity_id]
+            self._save(data)
+
+    async def hide(self, entity_id: str, hidden: bool = True) -> None:
+        """Takes a gone device's tile off the dashboard (or puts it back, for Undo)."""
+        async with self._lock:
+            data = self._load()
+            rest = [item for item in data["hidden"] if item != entity_id]
+            data["hidden"] = rest + [entity_id] if hidden else rest
+            self._save(data)
+
+    async def keep(self, entity_id: str, days: float = 30, now: float | None = None) -> None:
+        async with self._lock:
+            data = self._load()
+            data["keep"][entity_id] = (now if now is not None else time.time()) + days * 86400
             self._save(data)
