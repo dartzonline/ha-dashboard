@@ -4,6 +4,7 @@ import { buildFlightLine, project, unwrap } from './routeGeometry'
 import type { Point } from './routeGeometry'
 import { EmptyState } from './ui/StateMessages'
 import './RouteMap.css'
+import { BASEMAP_TILES_ENABLED } from './basemap'
 
 export interface RoutePoint {
   code: string | null
@@ -171,7 +172,7 @@ export function RouteMap({ from, to, position, flownPath, progress = 0, callsign
   return (
     // A map is its own gesture surface: a drag across it must never also turn the page.
     <div className="route-map" ref={ref} data-swipe-ignore>
-      {geometry && (
+      {BASEMAP_TILES_ENABLED && geometry && (
         <div className="route-map-tiles" aria-hidden="true">
           {geometry.tiles.map((tile) => (
             <img key={tile.key} src={tile.url} alt="" loading="eager" style={{ left: tile.left, top: tile.top }} />

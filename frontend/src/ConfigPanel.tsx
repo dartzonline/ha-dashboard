@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, BellRing, Blend, Check, KeyRound, Lightbulb, ListPlus, Monitor, Moon, PackagePlus, Palette, Pencil, Plus, Radio, RotateCcw, Square, Trash2, Wifi, Wrench, X } from 'lucide-react'
+import { Armchair, ArrowDown, ArrowUp, BellRing, Blend, Check, KeyRound, Lightbulb, ListPlus, Monitor, Moon, PackagePlus, Palette, Pencil, Plus, Radio, RotateCcw, Square, Sun, SunMoon, Trash2, Wifi, Wrench, X } from 'lucide-react'
 import type { DashboardSection, HAEntity, LightAutoOffSettings, TileConfig, TileKind } from './types'
 import type { TileProposal } from './entityClassifier'
 import { friendlyName } from './entityNames'
@@ -14,8 +14,11 @@ import { editableSectionIds } from './useDashboardConfig'
 import { useEntityDiscovery } from './useEntityDiscovery'
 import { useDialog } from './ui/useDialog'
 import { useTwoTapConfirm } from './ui/useTwoTapConfirm'
-import { defaultTheme, effectIntensities, effectivePalette, readTheme, saveTheme, themePalettes, type ThemePalette, type ThemePreference } from './theme'
-import { seasonForDate } from './seasons'
+import {
+  defaultTheme, effectIntensities, effectivePalette, EVERYDAY_PALETTES, readTheme, saveTheme,
+  SEASONAL_PALETTES, themePalettes, type ThemePalette, type ThemePreference,
+} from './theme'
+import { OCCASION_IDS, OCCASION_META, SEASON_META, SEASON_SLOTS } from './seasons'
 import './ConfigPanel.css'
 
 const tileKinds: TileKind[] = ['sensor', 'toggle', 'lock', 'thermostat', 'vacuum']
@@ -30,9 +33,16 @@ const selfSavingTabs: readonly ConfigTab[] = ['theme', 'reminders', 'wifi', 'sec
 const AUTO_OFF_MIN_MINUTES = 1
 const AUTO_OFF_MAX_MINUTES = 24 * 60
 const styleOptions = [
+  { id: 'residence', label: 'Residence', Icon: Armchair },
   { id: 'modern', label: 'Modern', Icon: Monitor },
   { id: 'retro', label: 'Retro', Icon: Radio },
   { id: 'hybrid', label: 'Retro / Modern', Icon: Blend },
+] as const
+
+const appearanceOptions = [
+  { id: 'auto', label: 'Follow the sun', Icon: SunMoon },
+  { id: 'day', label: 'Always day', Icon: Sun },
+  { id: 'night', label: 'Always evening', Icon: Moon },
 ] as const
 
 /** Editing the layout is slow, deliberate work; the default two-minute sheet timeout would throw
@@ -106,8 +116,9 @@ export function ConfigPanel({ entities, sections, nightModeIndoorLights, lightAu
     && parsedMinutes >= AUTO_OFF_MIN_MINUTES && parsedMinutes <= AUTO_OFF_MAX_MINUTES
   const excludableLights = lightEntities.filter((entity) => !draftExcluded.includes(entity.entity_id))
 
-  const activeSeason = theme.autoSeason === false ? null : seasonForDate(new Date())
-  const seasonalShown = ['halloween', 'fall', 'holidays'].includes(effectivePalette(theme)) || ['halloween', 'fall', 'holidays'].includes(theme.palette)
+  const activePalette = effectivePalette(theme)
+  const activeSeason = theme.autoSeason === false ? null : activePalette
+  const seasonalShown = SEASONAL_PALETTES.includes(activePalette) || SEASONAL_PALETTES.includes(theme.palette)
   function updateTheme(next: ThemePreference) {
     setTheme(next)
     setThemeMessage(saveTheme(next) ? 'Saved on this device.' : 'Applied for this session. Browser storage is unavailable.')
@@ -347,21 +358,114 @@ export function ConfigPanel({ entities, sections, nightModeIndoorLights, lightAu
                 ))}
               </div>
             </fieldset>
+            <fieldset>
+              <legend>Light</legend>
+              <div className="theme-style-options theme-appearance-options">
+                {appearanceOptions.map(({ id, label, Icon }) => (
+                  <label className="theme-style-option" key={id}>
+                    <input className="sr-only" type="radio" name="theme-appearance" value={id} checked={(theme.appearance ?? 'auto') === id} onChange={() => updateTheme({ ...theme, appearance: id })} />
+                    <Icon size={22} aria-hidden="true" />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <p className="theme-season-note">By day the panel uses light linen surfaces; in the evening the palette below. Follow the sun switches with sunrise and sunset in Home Assistant.</p>
             <label className="config-light-check theme-effects-toggle">
               <input type="checkbox" checked={theme.autoSeason !== false} onChange={(event) => updateTheme({ ...theme, autoSeason: event.target.checked })} />
               <span>Change with the seasons</span>
             </label>
             <p className="theme-season-note">
               {theme.autoSeason === false
-                ? 'Off: the palette below shows all year.'
+                ? 'Off: your everyday palette shows all year.'
                 : activeSeason
-                  ? `Showing ${themePalettes[activeSeason].label} for now. Halloween in October, Fall in November, Holidays Dec 1 – Jan 6.`
-                  : 'Halloween in October, Fall in November, Holidays Dec 1 – Jan 6; the palette below the rest of the year.'}
+                  ? `Showing ${themePalettes[activeSeason].label} for now. Pick a theme per season or use your regular palette any time of year.`
+                  : 'Seasons and holidays change automatically through the year.'}
             </p>
+            {theme.autoSeason !== false && (
+              <>
+                <fieldset>
+                  <legend>Theme per season</legend>
+                  <div className="theme-season-grid">
+                    {SEASON_SLOTS.map((slot) => {
+                      const meta = SEASON_META[slot]
+                      const selected = theme.seasonChoices?.[slot] ?? slot
+                      return (
+                        <label className="theme-season-row" key={slot}>
+                          <span>
+                            <strong>{meta.label}</strong>
+                            <small>{meta.window}</small>
+                          </span>
+                          <select
+                            aria-label={`${meta.label} theme`}
+                            value={selected}
+                            onChange={(event) => {
+                              const value = event.target.value as ThemePalette | 'regular'
+                              updateTheme({ ...theme, seasonChoices: { ...theme.seasonChoices, [slot]: value } })
+                            }}
+                          >
+                            <option value={slot}>{themePalettes[slot].label} (default)</option>
+                            <option value="regular">Regular palette ({themePalettes[theme.palette].label})</option>
+                            {(Object.keys(themePalettes) as ThemePalette[])
+                              .filter((id) => id !== slot)
+                              .map((id) => <option key={id} value={id}>{themePalettes[id].label}</option>)}
+                          </select>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Holidays &amp; festivals</legend>
+                  <div className="theme-occasion-grid">
+                    {OCCASION_IDS.map((id) => {
+                      const meta = OCCASION_META[id]
+                      const palette = themePalettes[id]
+                      const enabled = theme.occasions?.[id] !== false
+                      return (
+                        <label className="config-light-check theme-occasion-check" key={id}>
+                          <input
+                            type="checkbox"
+                            checked={enabled}
+                            onChange={(event) => updateTheme({
+                              ...theme,
+                              occasions: { ...theme.occasions, [id]: event.target.checked },
+                            })}
+                          />
+                          <span className="theme-occasion-dot" style={{ backgroundColor: palette.accent }} aria-hidden="true" />
+                          <span className="theme-occasion-copy">
+                            <strong>{meta.label}</strong>
+                            <small>{meta.window}</small>
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+              </>
+            )}
             <fieldset>
-              <legend>{theme.autoSeason === false ? 'Color palette' : 'Color palette outside the seasons'}</legend>
+              <legend>{theme.autoSeason === false ? 'Everyday palettes' : 'Regular palette (used outside seasons)'}</legend>
               <div className="theme-palette-options">
-                {(Object.keys(themePalettes) as ThemePalette[]).map((id) => {
+                {EVERYDAY_PALETTES.map((id) => {
+                  const palette = themePalettes[id]
+                  return (
+                    <label className="theme-palette-option" key={id}>
+                      <input className="sr-only" type="radio" name="theme-palette" value={id} checked={theme.palette === id} onChange={() => updateTheme({ ...theme, palette: id })} />
+                      <span className="theme-swatches" aria-hidden="true">
+                        {[palette.canvas, palette.raised, palette.accent, palette.text].map((color) => <span key={color} style={{ backgroundColor: color }} />)}
+                      </span>
+                      <span>{palette.label}</span>
+                      <Check className="theme-selected" size={18} aria-hidden="true" />
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Seasons &amp; holidays</legend>
+              <div className="theme-palette-options">
+                {SEASONAL_PALETTES.map((id) => {
                   const palette = themePalettes[id]
                   return (
                     <label className="theme-palette-option" key={id}>
@@ -390,6 +494,11 @@ export function ConfigPanel({ entities, sections, nightModeIndoorLights, lightAu
               <span>Keep the screen on</span>
             </label>
             <p className="theme-season-note">Stops this tablet's screen from sleeping while the dashboard is open. If it still turns off, also set Keep Screen On in the kiosk browser or the tablet's own settings.</p>
+            <label className="config-light-check theme-effects-toggle">
+              <input type="checkbox" checked={theme.showRail === true} onChange={(event) => updateTheme({ ...theme, showRail: event.target.checked })} />
+              <span>Always show side navigation rail</span>
+            </label>
+            <p className="theme-season-note">Off by default so every page uses the full width. Open navigation anytime from the top-left menu button.</p>
             {((seasonalShown && theme.effects !== false) || theme.weatherEffects !== false) && <fieldset>
               <legend>Effect intensity</legend>
               <div className="theme-intensity-options">

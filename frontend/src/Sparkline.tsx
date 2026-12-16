@@ -64,9 +64,9 @@ export function Sparkline({ points, height: fallbackHeight = 34 }: SparklineProp
     <div ref={containerRef} className="tile-spark" aria-hidden="true">
       {drawable && (
         <svg width={width} height={height}>
-          <path d={areaPath} fill="var(--chart-1)" fillOpacity=".12" />
-          <path d={linePath} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx={endX} cy={endY} r="4" fill="var(--chart-1)" stroke="var(--surface-solid)" strokeWidth="2" />
+          <path d={areaPath} fill="var(--spark, var(--chart-1))" fillOpacity=".12" />
+          <path d={linePath} fill="none" stroke="var(--spark, var(--chart-1))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx={endX} cy={endY} r="4" fill="var(--spark, var(--chart-1))" stroke="var(--surface-solid)" strokeWidth="2" />
         </svg>
       )}
     </div>

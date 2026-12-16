@@ -19,3 +19,8 @@
   .car-week-sessions li { grid-template-columns: minmax(0, 1fr) auto; }
   .car-week-sessions li span:nth-child(3) { display: none; }
 }
+
+/* Residence: soft raised cells, no outline. */
+.car-week-stats > div { border: 0; background: var(--surface-raised); box-shadow: var(--elev-1); }
+.car-week-stats b { font-family: var(--display-font); font-weight: 400; font-variant-numeric: tabular-nums; }
+.car-week-sessions li + li { border-top-color: var(--hairline); }

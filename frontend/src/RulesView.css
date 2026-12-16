@@ -103,3 +103,22 @@
   .rules-layout, .rule-editor-columns { grid-template-columns: 1fr; }
   .rule-editor { height: 100%; overflow-y: auto; }
 }
+
+/* Residence: rules read as sentences, so the sentence is set in the serif; panes are soft cards. */
+.rules-list, .rules-side { padding: .75rem; border: 0; border-radius: var(--r-lg); box-shadow: var(--glass-edge), var(--elev-1); }
+.rules-row-sentence { font: 400 1.08rem/1.35 var(--display-font); color: var(--text-strong); }
+.rules-row-name { font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.rule-button, .rule-choice button, .rule-add button { border-radius: var(--r-pill); }
+.rule-stepper button, .rule-icon-button { border-radius: 50%; }
+.rules-switch span { border: 0; background: color-mix(in srgb, var(--text) 14%, var(--surface-raised)); }
+.rules-switch span::after { top: 3px; left: 3px; background: var(--glass-bg-strong); box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / .3); }
+.rules-switch[aria-checked='true'] span::after { background: var(--accent-ink); }
+.rule-editor-backdrop { background: rgb(var(--shadow-rgb) / .42); }
+:root[data-appearance='night'] .rule-editor-backdrop { background: rgb(0 0 0 / .6); }
+.rule-editor { padding: 1.2rem 1.4rem; border: 0; border-radius: var(--r-xl); box-shadow: var(--glass-edge), var(--elev-3); }
+.rule-sentence-preview { padding: .8rem 1rem; border-radius: var(--r-md); font: 400 var(--text-lg)/1.4 var(--display-font); }
+.rule-step { padding: .8rem; border: 0; border-radius: var(--r-lg); background: var(--surface-raised); }
+.rule-step h3 { font: 400 var(--text-lg)/1.2 var(--display-font); }
+.rule-step h3 span { font-family: var(--sans); font-weight: 700; }
+.rule-item { background: var(--glass-bg); box-shadow: var(--elev-1); }
+.rules-tabs button { min-width: 0; padding-inline: .7rem; font-size: var(--text-sm); line-height: 1.2; white-space: nowrap; }
