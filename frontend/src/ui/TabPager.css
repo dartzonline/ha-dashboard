@@ -1,7 +1,9 @@
-.tab-pager { flex: 0 0 auto; display: flex; justify-content: center; gap: 8px; }
-.tab-pager button { display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 96px; padding: 0 18px; color: var(--muted); font-size: .78rem; font-weight: 650; }
-.tab-pager button.is-active { color: var(--accent-ink); border-color: var(--accent); background-color: var(--accent); background-image: none; }
+/* The tab bar at the foot of a split page: one recessed pill track, the selected tab raised on it. */
+.tab-pager { flex: 0 0 auto; align-self: center; display: flex; justify-content: center; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--canvas) 60%, var(--surface-raised)); box-shadow: inset 0 1px 2px rgb(var(--shadow-rgb) / .10); }
+.tab-pager button.glass-pill { display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 96px; padding: 0 20px; border: 0; color: var(--muted); background: transparent; box-shadow: none; font-size: var(--text-sm); font-weight: 650; }
+.tab-pager button.glass-pill:hover { color: var(--text); }
+.tab-pager button.glass-pill.is-active { color: var(--text-strong); background-color: var(--glass-bg-strong); background-image: none; box-shadow: var(--elev-1); }
+.tab-pager button.is-active svg { color: var(--accent); }
 .tab-pager-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-grid; place-items: center; font-size: .68rem; font-weight: 800; color: var(--warn-ink, #1b1204); background: var(--warn); }
 .tab-pager-badge.is-danger { color: var(--danger-ink, #fff); background: var(--danger); }
-/* On the selected (accent) tab the badge keeps its own colour so it still reads as an alert. */
-@media (max-width: 680px) { .tab-pager button { min-width: 0; padding: 0 12px; } }
+@media (max-width: 680px) { .tab-pager button.glass-pill { min-width: 0; padding: 0 12px; } }

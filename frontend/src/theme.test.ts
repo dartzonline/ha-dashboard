@@ -1,35 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyTheme, defaultTheme, effectivePalette, readTheme, repaintTheme, saveTheme, THEME_STORAGE_KEY, themePalettes, themeStyles } from './theme'
+import {
+  applyTheme, DAY_PALETTES, DAY_TOKENS, defaultTheme, effectivePalette, isDayAppearance,
+  readTheme, repaintTheme, saveTheme, setSunUp, THEME_STORAGE_KEY, themePalettes, themeStyles,
+} from './theme'
 
 afterEach(() => { vi.useRealTimers() })
 
 beforeEach(() => {
   vi.restoreAllMocks()
-  // Mid-June, outside every season, so palettes apply as chosen.
+  // Mid-June, outside every occasion, during Summer.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 5, 15, 12))
   localStorage.clear()
+  setSunUp(null)
   applyTheme(defaultTheme)
 })
 
+function luminance(hex: string) {
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+  })
+  return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722
+}
+
+function contrastRatio(a: string, b: string) {
+  const la = luminance(a)
+  const lb = luminance(b)
+  return (Math.max(la, lb) + .05) / (Math.min(la, lb) + .05)
+}
+
 describe('theme preferences', () => {
-  it('keeps text and semantic status colors readable on raised panels', () => {
-    function luminance(hex: string) {
-      const channels = [1, 3, 5].map((offset) => {
-        const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255
-        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
-      })
-      return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722
-    }
+  it('keeps text and semantic status colors readable on raised panels by night and day', () => {
     for (const palette of Object.values(themePalettes)) {
       for (const color of [palette.text, palette.muted, palette.muted2, palette.accent, '#7fd1a8', '#e6b47a', '#f09090']) {
-        expect((luminance(color) + .05) / (luminance(palette.raised) + .05), `${palette.label}: ${color}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(color, palette.raised), `${palette.label} night: ${color}`).toBeGreaterThanOrEqual(4.5)
       }
-      expect((luminance(palette.accent) + .05) / (luminance(palette.ink) + .05)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(palette.accent, palette.ink), `${palette.label} ink`).toBeGreaterThanOrEqual(4.5)
+    }
+
+    for (const [id, dayOverride] of Object.entries(DAY_PALETTES)) {
+      const merged = { ...DAY_TOKENS, ...dayOverride }
+      for (const color of [merged.text, merged['text-strong'], merged.muted, merged['muted-2'], merged.accent, merged.good, merged.warn, merged.danger]) {
+        expect(contrastRatio(color, merged['surface-raised']), `${id} day: ${color}`).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(contrastRatio(merged.accent, merged['accent-ink']), `${id} day ink`).toBeGreaterThanOrEqual(4.5)
     }
   })
 
-  it('defaults to the current retro-modern phosphor theme', () => {
+  it('defaults to the 2.0 Residence theme', () => {
     expect(readTheme()).toEqual(defaultTheme)
   })
 
@@ -53,7 +72,7 @@ describe('theme preferences', () => {
   it('persists and applies every style and palette combination', () => {
     for (const style of themeStyles) {
       for (const palette of Object.keys(themePalettes) as Array<keyof typeof themePalettes>) {
-        const theme = { style, palette }
+        const theme = { style, palette, appearance: 'night' as const, autoSeason: false }
         expect(saveTheme(theme)).toBe(true)
         expect(readTheme()).toEqual(theme)
         expect(document.documentElement.dataset.themeStyle).toBe(style)
@@ -73,19 +92,30 @@ describe('theme preferences', () => {
   it('keeps the theme usable when storage is blocked', () => {
     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(defaultTheme))
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
-    expect(saveTheme({ style: 'modern', palette: 'arctic' })).toBe(false)
-    expect(readTheme()).toEqual({ style: 'modern', palette: 'arctic' })
+    expect(saveTheme({ style: 'modern', palette: 'arctic', autoSeason: false })).toBe(false)
+    expect(readTheme()).toEqual({ style: 'modern', palette: 'arctic', autoSeason: false })
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
-    expect(readTheme()).toEqual({ style: 'modern', palette: 'arctic' })
+    expect(readTheme()).toEqual({ style: 'modern', palette: 'arctic', autoSeason: false })
     expect(document.documentElement.dataset.themePalette).toBe('arctic')
   })
 
-  it('follows the seasons by default and lets the household turn that off', () => {
-    vi.setSystemTime(new Date(2026, 10, 10, 12))
+  it('follows the seasons by default, supports per-season choices, and lets the household turn seasons off', () => {
+    vi.setSystemTime(new Date(2026, 10, 15, 12))
     expect(effectivePalette({ style: 'hybrid', palette: 'arctic' })).toBe('fall')
-    saveTheme({ style: 'hybrid', palette: 'arctic' })
+    saveTheme({ style: 'hybrid', palette: 'arctic', appearance: 'night' })
     expect(document.documentElement.dataset.themePalette).toBe('fall')
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe(themePalettes.fall.accent)
+
+    // Per-season choice: use regular palette for summer, or pick a specific palette.
+    vi.setSystemTime(new Date(2026, 5, 15, 12))
+    expect(effectivePalette({ style: 'residence', palette: 'residence', seasonChoices: { summer: 'regular' } })).toBe('residence')
+    expect(effectivePalette({ style: 'residence', palette: 'residence', seasonChoices: { summer: 'arctic' } })).toBe('arctic')
+
+    // Disabling an occasion falls back to the active season.
+    vi.setSystemTime(new Date(2026, 6, 4, 12))
+    expect(effectivePalette({ style: 'residence', palette: 'residence' })).toBe('july4')
+    expect(effectivePalette({ style: 'residence', palette: 'residence', occasions: { july4: false } })).toBe('summer')
+
     saveTheme({ style: 'hybrid', palette: 'arctic', autoSeason: false })
     expect(document.documentElement.dataset.themePalette).toBe('arctic')
     expect(readTheme().autoSeason).toBe(false)
@@ -106,5 +136,33 @@ describe('theme preferences', () => {
     expect(document.documentElement.dataset.themeIntensity).toBe('blizzard')
     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ style: 'hybrid', palette: 'holidays', intensity: 'hurricane' }))
     expect(readTheme().intensity).toBeUndefined()
+  })
+
+  it('starts 1.x households on the new look but keeps their other choices', () => {
+    localStorage.setItem('home-panel.theme.v1', JSON.stringify({ style: 'retro', palette: 'ember', keepAwake: false }))
+    expect(readTheme()).toEqual({ ...defaultTheme, keepAwake: false })
+  })
+
+  it('switches to the Day surfaces with the sun and paints daytime seasonal accents', () => {
+    saveTheme({ ...defaultTheme, autoSeason: false })
+    setSunUp(true)
+    expect(document.documentElement.dataset.appearance).toBe('day')
+    expect(document.documentElement.style.getPropertyValue('--canvas')).toBe(DAY_TOKENS.canvas)
+
+    saveTheme({ ...defaultTheme, palette: 'holidays', autoSeason: false })
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(DAY_PALETTES.holidays?.accent)
+
+    setSunUp(false)
+    expect(document.documentElement.dataset.appearance).toBe('night')
+    expect(document.documentElement.style.getPropertyValue('--canvas')).toBe(themePalettes.holidays.canvas)
+    expect(isDayAppearance({ ...defaultTheme, appearance: 'day' })).toBe(true)
+    expect(isDayAppearance({ ...defaultTheme, appearance: 'night' })).toBe(false)
+  })
+
+  it('hides the navigation rail by default and persists opting in', () => {
+    expect(document.documentElement.dataset.navRail).toBe('off')
+    saveTheme({ ...defaultTheme, showRail: true })
+    expect(readTheme().showRail).toBe(true)
+    expect(document.documentElement.dataset.navRail).toBe('on')
   })
 })

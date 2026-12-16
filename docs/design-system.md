@@ -1,100 +1,132 @@
-# Design system: retro-modern console
+# Design system: Residence (2.0)
 
-Home / Control combines physical instrument-panel colours with modern, rounded controls: charcoal
-surfaces, phosphor highlights and self-hosted Space Mono readings. Manrope remains the body face for
-longer text. There are no scanlines, glowing text or flicker effects. Headers and status rows
-use continuous bands rather than a stack of floating cards. Everything below lives in
-`frontend/src/index.css` (default tokens, primitives), `frontend/src/theme.ts` (palettes and
-preferences), `frontend/src/theme.css` (style overrides), and `frontend/src/ui/` (shared components).
+Home Panel 2.0 is drawn as the control system of a well-made house, not a console. It is warm,
+architectural and editorial: stone and linen by day, warm charcoal in the evening, ink type, a
+muted brass accent, serif headings over a clean sans, tabular numerals for every reading, generous
+spacing and soft layered shadows. There is no blur and no glow on text. Everything below lives in
+`frontend/src/index.css` (tokens, primitives), `frontend/src/theme.ts` (palettes, Day surfaces,
+preferences), `frontend/src/theme.css` (the older styles), `frontend/src/App.css` (the shell) and
+`frontend/src/ui/` (shared components).
+
+## Building a new page
+
+Use `PageFrame` for the heading, `GlassCard` (or any element with `.glass`) for cards, and the
+tokens below for everything else. Plain `<input>`, `<select>` and `<textarea>` already get the
+field look. Use `.btn` / `.btn-primary` / `.btn-danger` for buttons, `.chip` for small labels and
+filters, `.eyebrow` for a spaced capital label, and `.reading` on a number. A page built this way
+picks up Day, evening and the older styles with no extra CSS.
+
+## Shell
+
+- **Left rail** (`.app-rail`, `aria-label="Quick navigation"`): Home, Lights, Climate, Security,
+  Hatch, Energy and Weather as icon-over-label keys (`RAIL_SECTIONS` in `App.tsx`), with More at
+  the foot. More opens the drawer of every section and Settings beside the rail. On a phone the rail
+  becomes a bottom dock with the first three and More.
+- **Status bar** (`.topbar`): share, the home mode chip (`.mode-chip`), page title (serif) and date
+  on the left; the flight banner centred; then the **status tray**, connection, activity log,
+  rotation ring and clock on the right. Home hides the status-bar clock because its launcher shows
+  the time large.
+- **Status tray** (`<div className="status-tray">` in `App.tsx`, inside `.clock-block`): the slot
+  for shell-wide indicators. It holds the inbox bell (`InboxButton`) and the PIN padlock
+  (`PanelLockButton`); mount further indicators as its children.
+  Buttons inside it get the round icon-key look automatically (also `.inbox-button`). Put a count
+  in `.inbox-badge` or `.tray-badge`. The tray takes no space when it is empty.
+- **Home launcher** (`HomeLauncher.tsx`): greeting, large time and the home mode; four glance cards
+  (weather, security, energy this month, who's home); then the house's spaces as room cards; then
+  quick actions (Night Mode, thermostat) beside the status strip; then the device tiles.
 
 ## Theme settings
 
-Settings > Theme offers independent style and palette radio groups. Modern uses Manrope headings
-and rounded controls, Retro uses Space Mono and firm corners, and Retro / Modern combines Space
-Mono with rounded controls. Phosphor is the default; Arctic, Ember, Lavender, Halloween, and
-Holidays are alternatives. Semantic status and chart-series colors keep their meaning.
+Settings > Theme has three groups. **Style**: Residence (default), Modern, Retro, Retro / Modern.
+**Light**: Follow the sun (default), Always day, Always evening. **Palette** (the evening colours):
+Residence (default), Phosphor, Arctic, Ember, Lavender, plus Halloween, Fall and Holidays, which
+also follow the seasons when that is on.
 
-Preferences are stored per browser under `home-panel.theme.v1`, applied before React mounts,
-and saved immediately. They are independent of the backend layout configuration and remain
-available offline. Invalid preferences fall back to defaults. Storage failures leave the UI usable
-and are reported in Settings. Reset theme changes only appearance, not devices or layout.
+Follow the sun reads `sun.sun`: above the horizon shows the Day surfaces (`DAY_TOKENS` in
+`theme.ts`, one linen set for every palette), below it the palette. Until Home Assistant reports
+the sun, 7:00 to 19:00 local counts as day. `<html data-appearance="day|night">` says which is
+showing.
 
-Seasonal palettes also enable decorative layers from `SeasonalEffects.tsx`. They use a bounded
-number of CSS-animated Lucide symbols, are hidden from assistive technology, do not intercept
-pointer events, and sit below dialogs. Seasonal effects can be disabled independently and are
-hidden automatically under `prefers-reduced-motion: reduce`.
+Preferences are stored per browser under `home-panel.theme.v2`. A 1.x preference (`v1`) is read
+once: its effects, seasons and keep-awake carry over, and style and palette start on Residence.
 
-The default Phosphor palette is:
-
-| Role | Colour |
-|---|---|
-| Canvas | Charcoal `#101413` |
-| Panels | Instrument green-black `#1d2521` |
-| Primary text | Pale phosphor `#edf2df` |
-| Selection and clock | Yellow-green `#d0e779` |
-| Attention | Amber `#e6b47a` |
+| Role | Day | Evening |
+|---|---|---|
+| Canvas | Warm stone `#ebe5dc` | Warm charcoal `#151311` |
+| Panes | Linen `#fbf8f3` | `#211e1a` |
+| Raised | `#f1ebe2` | `#2b2722` |
+| Text | Ink `#24201b` | `#f2ece3` |
+| Muted | `#5b5349` | `#c9bfb1` |
+| Accent | Brass `#8a5d33` | Brass `#d4ab72` |
+| Lamplight (decorative) | `#f2b866` | `#f2b866` |
 
 ## Readability comes first
 
-This is a wall dashboard read from across a room. Retro styling must not obscure live readings.
+This is a wall dashboard read from across a room.
 
-- Panels are opaque and unblurred. Existing `.glass` APIs now resolve to matte surfaces so all
-  views inherit the console treatment without duplicating component implementations.
-- Text only sits on a pane, never directly on the canvas, a map, a weather scene or a photo.
-- Body text holds 4.5:1 contrast and large numerals 3:1. `--text` and `--muted` clear that on every
-  pane, including over a bright photo. `--muted-2` is for tertiary hints only.
-- Never fade text with opacity to de-emphasise it. Pick a token instead.
-- No glass inside glass. A chip inside a glass card uses `--surface-raised`.
-- Tone tints are a wash of at most 18 percent on the pane, plus an icon or edge change.
-- Disabled buttons are said with colour, never opacity. The label drops to `--muted` on a plain
-  raised pane. Toggles are the exception, because they are only disabled while a command is in
-  flight.
-- Every `PageFrame` heading sits on a continuous opaque-tinted band with a single bottom rule.
-- Use stable type sizes: 17px base on handhelds, 20px on larger displays. Do not scale type with viewport width.
+- Panes and canvas are opaque. No `backdrop-filter` anywhere in the shell. The `.glass` names are
+  kept as the API and draw matte panes with a hairline edge and a soft shadow.
+- Text never sits directly on a map, a weather scene or a photo. On photo-backdrop pages the page
+  heading and status bar take the strong pane.
+- Body text holds 4.5:1 and large numerals 3:1 on every pane in both Day and evening (checked in
+  `theme.test.ts` for the evening palettes and by hand for Day: muted 6.4:1, accent 4.8:1 on the
+  raised pane). `--muted-2` is for tertiary hints only.
+- Never fade text with opacity. Pick a token instead. Disabled buttons drop to `--muted` on a
+  plain raised pane.
+- State is shown with colour plus an icon or a word. A lit lamp warms its card (`--glow-warm`
+  layer faded in with opacity), active devices take a brass disc, hazards a red edge and word.
+- Touch targets are at least `--tap` (44px). Seasonal and weather effects stay behind content.
+- Type does not scale with viewport width: 17px root on handhelds, 20px on larger displays.
 
 ## Tokens
 
 | Group | Tokens | Notes |
 |---|---|---|
-| Canvas and ink | `--canvas`, `--text`, `--muted`, `--muted-2`, `--fg` | `--fg` is an alias of `--text` |
-| Glass | `--glass-bg`, `--glass-bg-strong`, `--glass-border`, `--glass-blur`, `--glass-highlight`, `--glass-edge`, `--glass-shadow` | Set once; components use the `.glass*` classes |
-| Legacy surfaces | `--surface`, `--surface-raised`, `--border` | Opaque, palette-aware surfaces shared by all styles |
-| Accent | `--accent`, `--accent-strong`, `--accent-soft`, `--accent-ink` | Selection, current view, primary action only |
-| Status | `--good`, `--warn`, `--danger` plus `-soft` and `-ink` | Always paired with an icon or word. Never used as chart series |
-| Chart series | `--chart-1` to `--chart-6`, `--chart-grid`, `--chart-axis`, `--chart-ink` | Fixed order, validated for colour-vision deficiency on the dark canvas. A seventh series folds into "Other" |
-| Shape | `--r-sm` 8, `--r-md` 16, `--r-lg` 22, `--r-xl` 28, `--r-pill` | Inputs and icon keys use `--r-sm`, tiles `--r-md`, sheets `--r-lg` |
-| Touch | `--tap` 44px | Every `button` has this min-height globally. Use `.hit-area` for things drawn smaller |
+| Canvas and ink | `--canvas`, `--canvas-2`, `--text`, `--text-strong`, `--muted`, `--muted-2` | |
+| Surfaces | `--surface`, `--surface-raised`, `--glass-bg`, `--glass-bg-strong`, `--border`, `--border-strong`, `--hairline` | |
+| Elevation | `--elev-0` to `--elev-3`, `--shadow-rgb` | Warm brown shadows by day, black at night. Cards `--elev-1`, hover `--elev-2`, sheets `--elev-3` |
+| Accent | `--accent`, `--accent-strong`, `--accent-soft`, `--accent-ink`, `--glow-warm` | Selection, current page, primary action only. `--glow-warm` is decorative |
+| Status | `--good`, `--warn`, `--danger` plus `-soft` and `-ink` | Darker by day. Never chart series |
+| Chart | `--chart-1` to `--chart-6`, `--chart-grid`, `--chart-axis`, `--chart-ink`, `--spark` | Tile sparklines use `--spark` (brass) |
+| Radius | `--r-xs` 6, `--r-sm` 12, `--r-md` 18, `--r-lg` 24, `--r-xl` 32, `--r-pill` | Fields `--r-sm`, cards `--r-lg`, sheets `--r-xl` |
+| Spacing | `--space-1` 4 to `--space-7` 48, `--gap` 14 | 4px rhythm |
+| Type | `--text-2xs` to `--text-display`, `--tracking-label` | Rem of the root |
+| Faces | `--serif` (headings), `--sans` (Manrope, UI), `--code`, `--display-font`, `--label-font`, `--mono` | Serif is a system stack (Iowan Old Style, Palatino, Noto Serif, Georgia), so nothing is downloaded. `--mono` is the sans in Residence and Space Mono in Retro |
+| Motion | `--dur-fast` 120ms, `--dur-base` 220ms, `--dur-slow` 420ms, `--ease`, `--ease-standard` | Animate transform and opacity only. Reduced motion stops all of it |
+| Focus | `--focus`, `--focus-ring` | 3px brass outline, offset 3px |
+| Shell | `--rail-w`, `--tap` | |
+
+Lucide icons are drawn at a 1.7 stroke (`svg.lucide`) to sit with the serif.
 
 ## Primitives
 
-- `.glass` a pane. `.glass-strong` a more opaque pane for text-heavy sheets and the nav rail.
-  `.glass-pill` for chips. `.glass-inset` for a recessed well (sliders, tracks).
+- `.glass` a card. `.glass-strong` a more opaque pane for sheets and text-heavy cards. `.glass-pill`
+  chips. `.glass-inset` a recessed well (sliders, segmented tracks).
 - `.tone-accent|good|warn|danger` tints a pane.
-- `.on-glass-text` adds a hairline text shadow for copy sitting over a photo backdrop.
-- Fallbacks are automatic: no `backdrop-filter` support, `prefers-reduced-transparency`, and
-  `<html data-glass="lite">` all drop the blur and go solid. `prefers-reduced-motion` stops
-  animation.
+- `.btn`, `.btn-primary`, `.btn-danger`, `.chip`, `.eyebrow`, `.reading`.
+- `.on-glass-text` adds a hairline text shadow for copy over a photo (none by day).
+- `TabPager`: a recessed pill track with the selected tab raised on it.
+- Sheets (`.detail-sheet`, `.mode-sheet`, `.discovery-prompt`): strong pane, `--r-xl`, `--elev-3`,
+  serif title, quiet pill actions with one filled primary.
 
 ## Shared components (`frontend/src/ui/`)
 
-- `PageFrame` the one page sub-heading: icon, eyebrow, title, meta, actions, tone.
-- `GlassCard` a pane with the shared radius and edge light.
-- `EmptyState`, `LoadingState`, `InlineError` the three data states, drawn one way everywhere.
+- `PageFrame` the page heading: spaced eyebrow, serif title, icon disc, meta and actions, one
+  hairline beneath.
+- `GlassCard` a card with the shared radius and shadow.
+- `EmptyState`, `LoadingState`, `InlineError` the three data states.
 - `useDialog({ onClose, idleMs })` for every sheet: Escape closes, focus moves in and back out,
   Tab cycles inside, the background becomes inert, and the sheet auto-closes after idle time.
   Elements that should go inert behind a sheet carry `data-dialog-background`.
-- `useTwoTapConfirm()` first tap arms, second confirms, auto-disarms. Replaces `window.confirm`.
-  Nothing in the app uses `window.confirm` any more.
-- `useBackToClose` pushes one history entry while any sheet is open, so the tablet's Back button
-  closes the sheet instead of leaving the app.
+- `useTwoTapConfirm()` first tap arms, second confirms. Replaces `window.confirm`.
+- `useBackToClose` closes sheets with the tablet's Back button.
 - `useMediaQuery(query)` for layout decisions that CSS alone cannot make.
-- `chartTheme.ts` and `chartKit.tsx` hold the chart presets: `seriesColor(i)`, axis and grid
-  styling, `GlassTooltip` and `ChartLegend`. Use them for every new chart.
+- `chartTheme.ts` and `chartKit.tsx` hold the chart presets. Use them for every new chart.
 - `tablist.ts` `tabListKeyHandler` gives any `role="tablist"` arrow-key navigation.
 
 ## URL state
 
-Phones have three primary destinations and a More control. More opens all configured sections
+Phones have three primary destinations and a More control in the bottom dock; wall panels have the left rail. More opens all configured sections
 and configuration in a modal drawer with focus isolation, Escape and Back handling. Secondary
 Home status readings collapse on phones; the attention summary remains visible. Device search
 matches labels and entity IDs within the current section, resets on manual section navigation,
@@ -112,3 +144,5 @@ history entry rather than adding one. A manual rotation hold is kept in `session
 - Swipe navigation ignores anything inside `[data-swipe-ignore]`. Put it on maps, chart
   containers, horizontal scroll rows and anything with its own gesture.
 - Units are never capitalised by CSS. Word states are sentence-cased in code.
+- No CSS multi-column layouts (`columns`, `column-count`): one ran the tablet browser out of memory
+  (`layoutGuard.test.ts`). Use grid.

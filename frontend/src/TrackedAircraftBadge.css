@@ -184,3 +184,21 @@ span.flight-logo {
 @media (max-width: 860px) {
   .flight-banner { display: none; }
 }
+
+/* Residence: the banner sits inside the slim status bar as a quiet raised pill, not a floating
+   slab. The aircraft keeps its tone colour; everything else is the shared ink. */
+.topbar .flight-banner { min-height: 48px; max-height: 52px; padding: 2px 4px 2px 10px; gap: 10px; border: 0; border-radius: var(--r-pill); background-color: var(--surface-raised); box-shadow: none; }
+.topbar .flight-banner .flight-silhouette { width: 40px; height: 40px; }
+.topbar .flight-banner .flight-logo { width: 62px; height: 38px; padding: 3px 8px; }
+.topbar .flight-banner .flight-airline { padding: 1px; border: 0; background: var(--glass-bg-strong); }
+.flight-identity strong { font-family: var(--sans); font-weight: 700; font-variant-numeric: tabular-nums; }
+.topbar .flight-banner .flight-body { overflow: hidden; }
+
+/* In the status bar the banner gives way in order: airline logo, then route and progress, then
+   the aircraft drawing. The callsign itself never shrinks below its own width. */
+.topbar .flight-banner .flight-identity strong { flex: none; min-width: max-content; }
+.topbar .flight-banner .flight-body { flex: 0 1 auto; }
+@container flight-slot (max-width: 23rem) { .flight-banner .flight-airline, .flight-banner .flight-eta, .flight-banner .flight-delay { display: none; } }
+@container flight-slot (max-width: 17rem) { .flight-banner .flight-route, .flight-banner .flight-progress, .flight-banner .flight-distance, .flight-banner .flight-dots { display: none; } }
+@container flight-slot (max-width: 11rem) { .flight-banner .flight-silhouette { display: none; } }
+@container flight-slot (max-width: 6rem) { .flight-banner { display: none; } }

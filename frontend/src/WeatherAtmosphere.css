@@ -14,6 +14,21 @@
 .sky-sunny.is-night { --sky-a: #1e2130; --sky-b: #131419; --sky-glow: #8fa0c8; --sky-ink: #ccd3e6; }
 .is-night { --sky-a: #1b1c22; --sky-b: #121317; }
 
+/* Day appearance: soft editorial sky tints so the weather hero harmonizes with linen surfaces. */
+:root[data-appearance='day'] .sky-sunny  { --sky-a: #d9e6f3; --sky-b: #f3ebe0; --sky-glow: #e7b55c; --sky-ink: #7a5116; }
+:root[data-appearance='day'] .sky-cloudy { --sky-a: #dde2e8; --sky-b: #eceae6; --sky-glow: #7f8b99; --sky-ink: #384a5e; }
+:root[data-appearance='day'] .sky-rain   { --sky-a: #cfdbe8; --sky-b: #e3e8ee; --sky-glow: #5179b5; --sky-ink: #2a4d7c; }
+:root[data-appearance='day'] .sky-storm  { --sky-a: #d2d4e2; --sky-b: #e4e3ec; --sky-glow: #665ea0; --sky-ink: #494374; }
+:root[data-appearance='day'] .sky-snow   { --sky-a: #e3eaf2; --sky-b: #f2f5f8; --sky-glow: #6e88a6; --sky-ink: #384a5e; }
+:root[data-appearance='day'] .sky-fog    { --sky-a: #e2e3e5; --sky-b: #efeeec; --sky-glow: #7f7c76; --sky-ink: #4e4b45; }
+:root[data-appearance='day'] .sky-sunny.is-night { --sky-a: #d4dce8; --sky-b: #e7e6ee; --sky-glow: #566a94; --sky-ink: #2f3f66; }
+:root[data-appearance='day'] .is-night { --sky-a: #d4dce8; --sky-b: #e7e6ee; }
+:root[data-appearance='day'] .sky-cloud { background: rgba(255, 255, 255, .48); }
+:root[data-appearance='day'] .sky-star { background: rgba(65, 84, 122, .45); }
+:root[data-appearance='day'] .sky-rain { background: linear-gradient(180deg, rgba(66, 108, 166, .08), rgba(66, 108, 166, .45)); }
+:root[data-appearance='day'] .sky-flake { background: rgba(145, 175, 205, .75); }
+:root[data-appearance='day'] .sky-fog { background: linear-gradient(90deg, transparent, rgba(160, 170, 184, .25), transparent); }
+
 /* Shared surface treatment, so the weather hero and a city sheet read as the same object. The sky
    gradient is imagery (it paints the weather); the frame around it is ordinary glass, so the pane
    edge, highlight and shadow match every other pane on the panel. */

@@ -224,3 +224,6 @@
    phone the short one is enough, on a tablet the card beside the chart carries it. */
 @media (max-width: 760px) { .network-outage-log.is-short { display: none; } }
 @media (min-width: 761px) { .network-view .network-uptime-list { display: none; } }
+
+/* Residence: list rules are hairlines. */
+.network-outage-log li, .network-clients li, .network-activity li, .network-ip-log { border-top-color: var(--hairline); }

@@ -91,3 +91,9 @@
 @media (max-width: 680px) {
   .network-chart { height: 280px; }
 }
+
+/* Residence: soft raised cells; list rules become hairlines. */
+.network-summary > div,
+.network-uptime { background: var(--surface-raised); box-shadow: var(--elev-1); }
+.network-summary strong { font-family: var(--display-font); font-weight: 400; font-size: 1.2rem; }
+.network-uptime-list li, .network-chart { border-top-color: var(--hairline); }

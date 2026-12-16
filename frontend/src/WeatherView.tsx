@@ -423,6 +423,18 @@ export function WeatherView({ entities, slide, onSelectSlide }: WeatherViewProps
               <span>{externalData?.timezone ? externalData.timezone : 'Local timezone'}</span>
               <span>Updated {sourceUpdatedAt}</span>
             </div>
+            {upcomingHours.length > 0 && (
+              <button type="button" className="today-hours" onClick={() => onSelectSlide(1)} aria-label="Next hours, open the hourly forecast">
+                {upcomingHours.slice(0, 8).map((slot) => (
+                  <span className="today-hour" key={slot.time}>
+                    <small>{formatHour(slot.time)}</small>
+                    {renderConditionIcon(slot.condition, 18)}
+                    <strong>{formatTemperature(slot.temperature)}</strong>
+                    <small>{slot.rainChance === null ? '--' : `${Math.round(slot.rainChance)}%`}</small>
+                  </span>
+                ))}
+              </button>
+            )}
           </section>
         )}
 
