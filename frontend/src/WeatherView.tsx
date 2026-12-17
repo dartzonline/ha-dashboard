@@ -394,9 +394,14 @@ export function WeatherView({ entities, slide, onSelectSlide }: WeatherViewProps
       <section className="weather-panel-shell glass" role="tabpanel" id={TABPANEL_ID} aria-labelledby={tabId(slide)}>
         {slide === 0 && (
           <section className="weather-panel today-panel" aria-label="Today details">
+            {/* The rain outlook and freshness ride the heading line (they had a row of their own),
+                so the eight-hour strip still fits when a notice is showing above the page. */}
             <header className="weather-panel-heading">
               <h3>Today at a glance</h3>
-              {sourceMeta && <span>{sourceMeta}</span>}
+              <span aria-label="Current weather details">
+                {nextRainSlot ? `Next rain risk ${formatHour(nextRainSlot.time)} (${Math.round(nextRainSlot.rainChance ?? 0)}%)` : 'No significant rain expected soon'}
+                {' · '}Updated {sourceUpdatedAt}{sourceMeta ? ` · ${sourceMeta}` : ''}
+              </span>
             </header>
             {externalError && <InlineError message={externalError} onRetry={retryExternal} />}
             <div className="today-metric-grid">
@@ -417,11 +422,6 @@ export function WeatherView({ entities, slide, onSelectSlide }: WeatherViewProps
                 <strong>{formatClock(todaysExternal?.sunrise ?? null)}</strong>
                 <small>Sunset {formatClock(todaysExternal?.sunset ?? null)}</small>
               </article>
-            </div>
-            <div className="now-detail-strip" aria-label="Current weather details">
-              <span>{nextRainSlot ? `Next rain risk ${formatHour(nextRainSlot.time)} (${Math.round(nextRainSlot.rainChance ?? 0)}%)` : 'No significant rain expected soon'}</span>
-              <span>{externalData?.timezone ? externalData.timezone : 'Local timezone'}</span>
-              <span>Updated {sourceUpdatedAt}</span>
             </div>
             {upcomingHours.length > 0 && (
               <button type="button" className="today-hours" onClick={() => onSelectSlide(1)} aria-label="Next hours, open the hourly forecast">

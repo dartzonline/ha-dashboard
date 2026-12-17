@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, BatteryLow, CheckCircle2, Cpu, Download, HardDrive, History, Plug, RotateCw, Server, Timer, WifiOff } from 'lucide-react'
 import { apiUrl, responseError, timeoutSignal } from './api'
 import { tidyName } from './entityNames'
-import { agoLabel, bytesLabel, historyLabel, tabBadges, versionLine, type SystemReport, type SystemTab } from './systemStatus'
+import { agoLabel, attentionTab, bytesLabel, historyLabel, SYSTEM_TABS, tabBadges, versionLine, type SystemReport, type SystemTab } from './systemStatus'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { GlassCard, PageFrame, type Tone } from './ui/PageFrame'
+import { PagedList } from './ui/PagedList'
 import { TabPager } from './ui/TabPager'
 import './SystemView.css'
 
@@ -44,10 +45,9 @@ function Row({ label, value, warn = false }: { label: string; value: string; war
 }
 
 function Overview({ report }: { report: SystemReport }) {
-  const { versions, connection, recorder, discovery, storage, loops } = report
+  const { versions, connection, discovery } = report
   const addon = versions.addon
   const connectionText = connection.authFailed ? 'Token refused' : connection.connected ? 'Connected, live updates on' : 'Disconnected'
-  const freeShare = storage.totalBytes ? (storage.freeBytes ?? 0) / storage.totalBytes : null
   return (
     <div className="system-grid">
       <GlassCard className="system-card">
@@ -68,6 +68,16 @@ function Overview({ report }: { report: SystemReport }) {
           <Row label="Devices waiting" value={`${discovery.pending} to approve · ${discovery.tiles} added`} />
         </dl>
       </GlassCard>
+    </div>
+  )
+}
+
+/** History, disk and the add-on's own jobs: the housekeeping, on a screen of its own. */
+function Storage({ report }: { report: SystemReport }) {
+  const { recorder, storage, loops } = report
+  const freeShare = storage.totalBytes ? (storage.freeBytes ?? 0) / storage.totalBytes : null
+  return (
+    <div className="system-grid">
       <GlassCard className="system-card">
         <h3><History aria-hidden="true" /> History kept</h3>
         <dl>
@@ -96,16 +106,14 @@ function Overview({ report }: { report: SystemReport }) {
 function Updates({ report }: { report: SystemReport }) {
   if (!report.updates.length) return <EmptyState icon={<CheckCircle2 />} title="Everything is up to date" />
   return (
-    <ul className="system-list glass">
-      {report.updates.map((update) => (
+    <PagedList className="system-list glass" label="Updates waiting" items={report.updates} render={(update) => (
         <li key={update.entityId}>
           <Download aria-hidden="true" />
           <span className="system-list-name">{update.name}</span>
           <span className="system-list-kind">{update.kind === 'system' ? 'Home Assistant' : update.kind === 'firmware' ? 'Firmware' : 'Add-on or card'}</span>
           <span className="system-list-value">{update.installed ?? '?'} → {update.latest ?? '?'}</span>
         </li>
-      ))}
-    </ul>
+    )} />
   )
 }
 
@@ -116,15 +124,13 @@ function Devices({ report }: { report: SystemReport }) {
       <section className="system-column" aria-label="Devices offline">
         <h3><WifiOff aria-hidden="true" /> Offline {recent.length ? `(${recent.length})` : ''}</h3>
         {recent.length ? (
-          <ul className="system-list glass">
-            {recent.map((row) => (
+          <PagedList className="system-list glass" label="Devices offline" items={recent} render={(row) => (
               <li key={row.key}>
                 <span className="system-list-name">{tidyName(row.name)}</span>
                 <span className="system-list-kind">{row.reason === 'disconnected' ? 'Not connected' : row.onDashboard ? 'On the dashboard' : 'Not responding'}</span>
                 <span className="system-list-value">{row.since ? `since ${agoLabel(row.since).toLowerCase()}` : ''}</span>
               </li>
-            ))}
-          </ul>
+          )} />
         ) : <EmptyState size="compact" icon={<CheckCircle2 />} title="Every device is answering" />}
         {longOffline.length > 0 && (
           <p className="system-hint">{longOffline.length} more {longOffline.length === 1 ? 'device has' : 'devices have'} been offline over a week: {longOffline.slice(0, 6).map((row) => tidyName(row.name)).join(', ')}{longOffline.length > 6 ? '…' : ''}. Remove them in Home Assistant if they are gone for good.</p>
@@ -133,23 +139,31 @@ function Devices({ report }: { report: SystemReport }) {
       <section className="system-column" aria-label="Low batteries">
         <h3><BatteryLow aria-hidden="true" /> Low batteries {report.batteries.length ? `(${report.batteries.length})` : ''}</h3>
         {report.batteries.length ? (
-          <ul className="system-list glass">
-            {report.batteries.map((row) => (
+          <PagedList className="system-list glass" label="Low batteries" items={report.batteries} render={(row) => (
               <li key={row.entityId} className={row.level !== null && row.level <= 10 ? 'is-danger' : ''}>
                 <span className="system-list-name">{tidyName(row.name)}</span>
                 <span className="system-list-value">{row.level !== null ? `${Math.round(row.level)}%` : 'Low'}</span>
               </li>
-            ))}
-          </ul>
+          )} />
         ) : <EmptyState size="compact" icon={<CheckCircle2 />} title="No batteries below 20%" />}
       </section>
     </div>
   )
 }
 
-export function SystemView() {
+interface SystemViewProps {
+  /** The screen shown, as an index into SYSTEM_TABS; the shell keeps it so rotation and the URL follow. */
+  slide?: number
+  onSelectSlide?: (index: number) => void
+}
+
+export function SystemView({ slide, onSelectSlide }: SystemViewProps) {
   const { report, error, load } = useSystemReport()
-  const [tab, setTab] = useState<SystemTab>('overview')
+  // Kept here when the shell does not keep it (a page shown on its own).
+  const [ownSlide, setOwnSlide] = useState(0)
+  const current = onSelectSlide ? slide ?? 0 : ownSlide
+  const tab: SystemTab = SYSTEM_TABS[Math.max(0, Math.min(current, SYSTEM_TABS.length - 1))]
+  const setTab = (next: SystemTab) => (onSelectSlide ?? setOwnSlide)(SYSTEM_TABS.indexOf(next))
 
   if (!report) {
     return error ? <InlineError message={error} onRetry={() => void load(true)} size="default" /> : <LoadingState label="Checking the system" />
@@ -174,13 +188,13 @@ export function SystemView() {
         <ul className="system-attention" aria-label="Needs attention">
           {report.attention.map((item) => (
             <li key={item.id}>
-              <button type="button" className="glass-pill" onClick={() => setTab(item.tab)}><Cpu aria-hidden="true" /> {item.text}</button>
+              <button type="button" className="glass-pill" onClick={() => setTab(attentionTab(item))}><Cpu aria-hidden="true" /> {item.text}</button>
             </li>
           ))}
         </ul>
       )}
       <div className="system-panel" id="system-panel" role="tabpanel" aria-labelledby={`system-tab-${tab}`}>
-        {tab === 'overview' ? <Overview report={report} /> : tab === 'updates' ? <Updates report={report} /> : <Devices report={report} />}
+        {tab === 'overview' ? <Overview report={report} /> : tab === 'storage' ? <Storage report={report} /> : tab === 'updates' ? <Updates report={report} /> : <Devices report={report} />}
       </div>
       <TabPager
         label="System pages"
@@ -189,6 +203,7 @@ export function SystemView() {
         onChange={(id) => setTab(id as SystemTab)}
         tabs={[
           { id: 'overview', label: 'Overview', badge: badges.overview, tone: 'danger' },
+          { id: 'storage', label: 'Storage & jobs', badge: badges.storage },
           { id: 'updates', label: `Updates${report.updates.length ? ` (${report.updates.length})` : ''}`, badge: 0 },
           { id: 'devices', label: 'Devices', badge: report.offline.recent.length + report.batteries.length },
         ]}

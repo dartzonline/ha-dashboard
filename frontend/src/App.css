@@ -261,6 +261,11 @@ h1 { margin: 0; font: 400 var(--text-xl)/1.15 var(--display-font); letter-spacin
 /* Quick actions (Night Mode, thermostat) beside the compact status strip, one row on a panel. */
 .home-actions { margin-top: var(--gap); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); gap: var(--gap); align-items: stretch; }
 .home-actions > * { margin-top: 0; }
+/* Home's second screen: what you act on (scenes, media, Night Mode, the thermostat, rooms). */
+.home-controls { display: flex; flex-direction: column; gap: var(--gap); padding-top: var(--gap); }
+.home-controls > * { margin-top: 0; }
+/* The pager of a split page (Home, a long device page) sits under the page, centred. */
+main > .tab-pager { margin-top: var(--gap); }
 .moments-strip { margin-top: var(--gap); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .home-actions .moments-strip { margin-top: 0; }
 .night-mode-moment, .thermostat-quick {
@@ -626,6 +631,9 @@ main:has(.photo-backdrop) > .topbar, main:has(.photo-backdrop) .page-frame-head 
     font-size: .95rem; font-weight: 600; line-height: 1.3; letter-spacing: 0; white-space: normal;
   }
   .tile-spark { flex: 1 1 0; min-height: 34px; margin-top: 12px; overflow: hidden; }
+  /* A paged grid takes exactly the height left on the screen (not its content's height) and
+     shows as many whole rows as fit there; the pager under the page holds the rest. */
+  .entity-grid.is-paged { flex: 1 1 0; min-height: 0; overflow: hidden; }
 }
 
 /* Very wide panels have room for a fourth column at the same reading size. */

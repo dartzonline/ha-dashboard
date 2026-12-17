@@ -61,6 +61,15 @@
 .forecast-heads-up button svg { flex-shrink: 0; color: var(--warn); }
 .forecast-heads-up button.is-critical svg { color: var(--danger); }
 
+/* The day and its advice side by side; the week's figures in one row and its list in columns. */
+.morning-today, .morning-today-day, .morning-today-advice { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 761px) {
+  .morning-today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .morning-today-advice .morning-advice { grid-template-columns: minmax(0, 1fr); }
+  .morning-week-stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .morning-week .morning-journal { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gap); }
+}
+
 @media (max-width: 760px) {
   .morning-sky { grid-template-columns: auto 1fr; }
   .morning-sun { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; justify-content: start; gap: 14px; }
