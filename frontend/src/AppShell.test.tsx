@@ -252,6 +252,8 @@ describe('dashboard shell', () => {
 
   it('filters labels and entity IDs, handles empty results, and clears search', () => {
     render(<App />)
+    // Home's devices are its third screen, after the launcher and the controls.
+    fireEvent.click(screen.getByRole('tab', { name: 'Devices' }))
     const search = screen.getByRole('searchbox')
     fireEvent.change(search, { target: { value: 'KITCHEN' } })
     expect(screen.getByRole('button', { name: 'Open Kitchen details' })).toBeTruthy()
@@ -281,12 +283,14 @@ describe('dashboard shell', () => {
 
   it('resets search when navigating through primary destinations', () => {
     render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Devices' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'kitchen' } })
     fireEvent.click(screen.getByRole('button', { name: 'All sections' }))
     const drawer = screen.getByRole('dialog', { name: 'All sections' })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Climate' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Climate' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Home' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Devices' }))
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('')
     expect(screen.getAllByRole('button', { name: /^Open .+ details$/ })).toHaveLength(2)
     expect(fixtures.callService).not.toHaveBeenCalled()

@@ -54,6 +54,8 @@ import { formatOnDuration, isHatchLight, longRunningLights } from './longRunning
 import { formatNumber, isThroughputUnit, toMbps } from './units'
 import { clampSlide, parseShellHash, readRotationHold, shellHash, writeRotationHold } from './urlState'
 import { PageFrame } from './ui/PageFrame'
+import { PagedGrid } from './ui/PagedGrid'
+import { TabPager } from './ui/TabPager'
 import { EmptyState, LoadingState } from './ui/StateMessages'
 import { useBackToClose } from './ui/useBackToClose'
 import { useDialog } from './ui/useDialog'
@@ -814,7 +816,15 @@ const HOME_LAUNCHER_TILES = new Set([
   'sensor.dashboard_battery_level',
 ])
 
-const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 2, roborock: 2 }
+const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 2, roborock: 2, habits: 2, system: 4, volvo: 2 }
+
+/**
+ * Home is split into screens instead of scrolling: the launcher, then the house's controls, then
+ * as many screens of device tiles as they need. Other tile pages are only their device screens.
+ */
+const HOME_TABS = [{ id: 'home', label: 'Home' }, { id: 'controls', label: 'Controls' }] as const
+/** Tile pages are counted once they have measured themselves; this bounds a slide read from the URL. */
+const MAX_GRID_PAGES = 12
 
 /** Slide count per section that has slides, so a slide number read from the URL can be clamped. */
 const SLIDE_COUNTS: Record<string, number> = {
@@ -851,6 +861,24 @@ function App() {
     observer.observe(bar)
     return () => { observer.disconnect(); root.style.removeProperty('--topbar-h') }
   }, [])
+  // The notices under the top bar (bins, a lost connection…) float over those same two pages, so
+  // they also start below the notices: --banners-h is their height plus a gap, or 0 when none show.
+  const bannersObserver = useRef<ResizeObserver | null>(null)
+  const bannersRef = useCallback((element: HTMLDivElement | null) => {
+    bannersObserver.current?.disconnect()
+    bannersObserver.current = null
+    const root = document.documentElement
+    if (!element || typeof ResizeObserver === 'undefined') {
+      root.style.setProperty('--banners-h', '0px')
+      return
+    }
+    const observer = new ResizeObserver(() => {
+      const height = Math.round(element.getBoundingClientRect().height)
+      root.style.setProperty('--banners-h', height ? `${height + 12}px` : '0px')
+    })
+    observer.observe(element)
+    bannersObserver.current = observer
+  }, [])
   const [requestedSection, setActiveSection] = useState(() => startLocation.section ?? 'home')
   const photoIds = usePhotoLibrary()
   const [now, setNow] = useState(() => new Date())
@@ -877,8 +905,13 @@ function App() {
   // The tab each tabbed page is on, by section id; a page not in here is on its first tab.
   const [tabSlides, setTabSlides] = useState<Record<string, number>>(() => {
     const start = startLocation.section
-    return start && start in TAB_SECTION_COUNTS ? { [start]: initialSlide(startLocation, start) } : {}
+    if (!start) return {}
+    if (start in TAB_SECTION_COUNTS) return { [start]: initialSlide(startLocation, start) }
+    // A tile page's screen count is not known until it lays out; the grid clamps an index past the end.
+    return { [start]: clampSlide(startLocation.slide, (start === 'home' ? HOME_TABS.length : 0) + MAX_GRID_PAGES) }
   })
+  // How many screens each tile page's devices need at the panel's size, as the grid measured it.
+  const [gridPages, setGridPages] = useState<Record<string, number>>({})
   const morningShownAt = useRef<number | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [deviceSearch, setDeviceSearch] = useState({ sectionId: '', query: '' })
@@ -970,6 +1003,23 @@ function App() {
     .filter((tile) => !(activeSection === 'climate' && tile.entityId === 'climate.mainfoor_thermostat'))
     .filter((tile) => !(activeSection === 'home' && !searchQuery.trim() && HOME_LAUNCHER_TILES.has(tile.entityId)))
     .filter((tile) => `${tile.label} ${tile.entityId}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+  const isTilePage = !(activeSection in TAB_SECTION_COUNTS) && !['insights', 'world', 'weather', 'flights', 'morning', 'photos', 'adguard', 'hatch', 'log', 'holiday', 'rules', 'energy'].includes(activeSection)
+  const pageTab = tabSlides[activeSection] ?? 0
+  const homeTab = activeSection === 'home' ? pageTab : 0
+  const gridOffset = activeSection === 'home' ? HOME_TABS.length : 0
+  const gridPageCount = gridPages[activeSection] ?? 1
+  const onGridPages = useCallback((count: number) => {
+    setGridPages((current) => (current[activeSection] === count ? current : { ...current, [activeSection]: count }))
+  }, [activeSection])
+  const pagerTabs = !isTilePage ? [] : [
+    ...(activeSection === 'home' ? HOME_TABS : []),
+    ...(gridPageCount > 1 || activeSection === 'home'
+      ? Array.from({ length: gridPageCount }, (_, index) => ({
+        id: `devices-${index}`,
+        label: `${activeSection === 'home' ? 'Devices' : section.label}${gridPageCount > 1 ? ` ${index + 1}` : ''}`,
+      }))
+      : []),
+  ]
   const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || eventLogOpen || connectionOpen || wifiOpen
   const habitData = useHabits()
   const attention = useMemo(() => attentionItems(habitData.habits, habitData.batteries), [habitData.habits, habitData.batteries])
@@ -1073,7 +1123,7 @@ function App() {
         setMorningSlide(morningSlide + 1)
         return
       }
-      const tabCount = TAB_SECTION_COUNTS[activeSection]
+      const tabCount = TAB_SECTION_COUNTS[activeSection] ?? (activeSection === 'home' ? HOME_TABS.length : 0) + (gridPages[activeSection] ?? 1)
       if (tabCount && (tabSlides[activeSection] ?? 0) < tabCount - 1) {
         setTabSlides({ ...tabSlides, [activeSection]: (tabSlides[activeSection] ?? 0) + 1 })
         return
@@ -1091,7 +1141,7 @@ function App() {
       window.clearTimeout(timer)
       window.clearInterval(tick)
     }
-  }, [rotating, rotationDelay, rotationKey, activeSection, insightsSlide, weatherSlide, flightsSlide, morningSlide, tabSlides, rotationSections])
+  }, [rotating, rotationDelay, rotationKey, activeSection, insightsSlide, weatherSlide, flightsSlide, morningSlide, tabSlides, rotationSections, gridPages])
 
   useEffect(() => () => {
     alertTimers.current.forEach((timer) => window.clearTimeout(timer))
@@ -1417,7 +1467,7 @@ function App() {
 
         <InboxBanner />
         {(authFailed || connection === 'stale' || connection === 'reconnecting' || showConfigHint || showError || binReminder) && (
-          <div className="shell-banners">
+          <div className="shell-banners" ref={bannersRef}>
             {binReminder && (
               <div className="status-banner glass-strong tone-warn bin-banner" role="status">
                 <Trash2 size={20} aria-hidden="true" />
@@ -1454,7 +1504,7 @@ function App() {
           </div>
         )}
 
-        {activeSection === 'home' && (
+        {activeSection === 'home' && homeTab === 0 && (
           <>
             {guest && <Suspense fallback={null}><GuestWelcome /></Suspense>}
             <HomeLauncher
@@ -1471,14 +1521,18 @@ function App() {
               seasonLabel={seasonLabel}
             />
             {!guest && <AttentionChips items={attention} onOpen={() => selectSection('habits')} />}
-            <NowPlaying entities={entities} onService={callService} />
-            <QuickScenes sections={dashboardSections} entities={entities} onService={callService} />
-            <MorningRunCard status={morningRun.status} onChanged={morningRun.reload} />
             {forecastHeadsUp.length > 0 && <div className="forecast-heads-up" role="status" aria-label="Forecast heads-up">
               {forecastHeadsUp.map((item) => <button type="button" key={item.id} className={`is-${item.severity}`} onClick={() => openMorningFor(item)}>
                 <AlertTriangle size={16} aria-hidden="true" />{item.title}
               </button>)}
             </div>}
+          </>
+        )}
+        {activeSection === 'home' && homeTab === 1 && (
+          <div className="home-controls">
+            <NowPlaying entities={entities} onService={callService} />
+            <QuickScenes sections={dashboardSections} entities={entities} onService={callService} />
+            <MorningRunCard status={morningRun.status} onChanged={morningRun.reload} />
             <div className="home-actions">
             <section className="moments-strip" aria-label="Home moments">
               <button
@@ -1516,7 +1570,7 @@ function App() {
             <UtilityRail entities={entities} activeSection={activeSection} autoRotate={autoRotate} onSelect={selectSection} onInspectSecurity={() => { stopRotation(); setSecurityOpen(true) }} now={now} lightAutoOff={lightAutoOff} omit={['weather', 'security']} />
             </div>
             <RoomCards entities={entities} onService={callService} />
-          </>
+          </div>
         )}
 
         <div className="page-slide" key={activeSection}>
@@ -1539,7 +1593,7 @@ function App() {
         ) : activeSection === 'network' ? (
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
         ) : activeSection === 'habits' ? (
-          lazyView('Reading the house\'s habits', <HabitsView />)
+          lazyView('Reading the house\'s habits', <HabitsView slide={tabSlides.habits ?? 0} onSelectSlide={(index) => selectTabSlide('habits', index)} />)
         ) : activeSection === 'adguard' ? (
           lazyView('Checking AdGuard', <AdGuardView entities={entities} onService={callService} />)
         ) : activeSection === 'hatch' ? (
@@ -1549,7 +1603,7 @@ function App() {
         ) : activeSection === 'holiday' ? (
           lazyView('Preparing holiday lights', <HolidayLightsView onService={callService} />)
         ) : activeSection === 'system' ? (
-          lazyView('Checking the system', <SystemView />)
+          lazyView('Checking the system', <SystemView slide={tabSlides.system ?? 0} onSelectSlide={(index) => selectTabSlide('system', index)} />)
         ) : activeSection === 'rules' ? (
           lazyView('Loading rules', <RulesView entities={entities} onService={callService} />)
         ) : activeSection === 'roborock' ? (
@@ -1557,8 +1611,8 @@ function App() {
         ) : activeSection === 'energy' ? (
           lazyView('Preparing energy usage', <EnergyView entities={entities} ratePerKwh={energyRatePerKwh} onSaveRate={saveRateWhenReady} fixedMonthly={energyFixedMonthly} onSaveFixed={saveFixedWhenReady} meterId={energyMeterId} onSaveMeter={saveMeterWhenReady} />)
         ) : activeSection === 'volvo' ? (
-          lazyView('Preparing Volvo', <VolvoView entities={entities} onExpand={expandTile} onService={callService} />)
-        ) : (
+          lazyView('Preparing Volvo', <VolvoView entities={entities} onExpand={expandTile} onService={callService} slide={tabSlides.volvo ?? 0} onSelectSlide={(index) => selectTabSlide('volvo', index)} />)
+        ) : activeSection === 'home' && homeTab < HOME_TABS.length ? null : (
           <PageFrame
             className={`overview has-pane${activeSection === 'climate' && thermostat ? ' has-climate' : ''}`}
             // Home's tiles are its devices; every other tile page is named for itself (Lights, Security…).
@@ -1577,8 +1631,12 @@ function App() {
               <span role="status">{visibleTiles.length} {visibleTiles.length === 1 ? 'device' : 'devices'}</span>
             </div>
             {!visibleTiles.length && <EmptyState title={searchQuery ? 'No matching devices' : 'No devices in this section'} />}
-            <div className={`entity-grid ${searchQuery ? 'is-filtered' : ''}`}>
-              {visibleTiles.map((tile) => {
+            <PagedGrid
+              items={visibleTiles}
+              page={pageTab - gridOffset}
+              onPageCount={onGridPages}
+              className={searchQuery ? 'is-filtered' : ''}
+              render={(tile) => {
                 const isDoorCount = tile.entityId === 'sensor.doors_open_count'
                 return (
                   <EntityTile
@@ -1591,11 +1649,20 @@ function App() {
                     noSparkline={isDoorCount}
                   />
                 )
-              })}
-            </div>
+              }}
+            />
           </PageFrame>
         )}
         </div>
+        {pagerTabs.length > 1 && (
+          <TabPager
+            label={`${section.label} screens`}
+            idPrefix={`section-${activeSection}`}
+            tabs={pagerTabs}
+            active={pagerTabs[Math.min(pageTab, pagerTabs.length - 1)].id}
+            onChange={(id) => selectTabSlide(activeSection, pagerTabs.findIndex((tab) => tab.id === id))}
+          />
+        )}
       </main>
       {securityOpen && (
         <Suspense fallback={null}><SecurityPanel

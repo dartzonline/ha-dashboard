@@ -1,6 +1,7 @@
 import { Activity, AirVent, DoorOpen, HardDriveDownload, ShieldCheck, WifiOff } from 'lucide-react'
 import type { AirSnapshot, BackupStatus, RoutineReport } from './useMorningBrief'
 import './HouseCards.css'
+import { PagedList } from './ui/PagedList'
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
@@ -107,16 +108,14 @@ export function DropoutsPanel({ devices, days, loading, failed }: { devices: Dro
       {loading ? <p className="dropouts-note">Looking through the week…</p>
         : failed ? <p className="dropouts-note">Could not check dropouts.</p>
           : !devices || devices.length === 0 ? <p className="dropouts-note"><Activity size={14} aria-hidden="true" />Nothing is dropping off. Home Assistant restarts are ignored.</p>
-            : <ul className="dropouts-list">
-              {devices.map((device) => (
+            : <PagedList className="dropouts-list" label="Devices that keep dropping off" items={devices} render={(device) => (
                 <li key={device.entityId}>
                   <span className="dropouts-name"><strong>{device.name}</strong>
                     <small>{[device.ip, device.mac, device.hostname && device.hostname !== device.name ? device.hostname : null].filter(Boolean).join(' · ') || device.entityId}</small></span>
                   <span className="dropouts-count"><strong>{device.dropouts}</strong><small>{device.perDay}/day</small></span>
                   <span className="dropouts-when">last {relativeTime(device.lastAt)}{device.usualHour !== null ? ` · often around ${hourLabel(device.usualHour)}` : ''}</span>
                 </li>
-              ))}
-            </ul>}
+            )} />}
     </div>
   )
 }

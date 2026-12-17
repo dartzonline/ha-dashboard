@@ -421,10 +421,6 @@ export function RoborockView({ entities, onService, onExpand, slide = 0, onSelec
               })}
             </ul>
           )}
-          <p className="roborock-note">
-            Percentages are the hours remaining against each part’s service interval:
-            {' '}150h filter, 300h main brush, 200h side brush, 30h sensors.
-          </p>
         </section>
 
         <section className="roborock-totals glass glass-card" aria-label="Lifetime">
@@ -444,6 +440,11 @@ export function RoborockView({ entities, onService, onExpand, slide = 0, onSelec
               ? new Date(lastEnd.state).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
               : '—'}</dd>
           </dl>
+          {/* Here rather than under the bars: the Lifetime card has the room, so the consumables fit. */}
+          <p className="roborock-note">
+            Percentages are the hours remaining against each part’s service interval:
+            {' '}150h filter, 300h main brush, 200h side brush, 30h sensors.
+          </p>
         </section>
             </div>
           </>

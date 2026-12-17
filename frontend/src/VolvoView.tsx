@@ -17,6 +17,7 @@ import type { HAEntity, TileConfig, TileKind } from './types'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { PageFrame } from './ui/PageFrame'
 import type { Tone } from './ui/PageFrame'
+import { TabPager } from './ui/TabPager'
 import { useVolvo } from './useVolvo'
 import './VolvoView.css'
 
@@ -26,7 +27,16 @@ interface VolvoViewProps {
   onExpand: (tile: TileConfig) => void
   /** Service calls, for starting the car's climate from the departure card. */
   onService?: (domain: string, service: string, data: Record<string, unknown>) => Promise<unknown>
+  /** The screen shown (an index into VOLVO_TABS); the shell keeps it so rotation and the URL follow. */
+  slide?: number
+  onSelectSlide?: (index: number) => void
 }
+
+/** The car's two screens: today (leaving, the readings, the drawers), then trips and trends. */
+const VOLVO_TABS = [
+  { id: 'today', label: 'Today' },
+  { id: 'trends', label: 'Trips & trends' },
+] as const
 
 /** Every entity ID below was read off the live Home Assistant dump; nothing here is guessed. */
 const ID = {
@@ -287,7 +297,11 @@ function sentence(text: string) {
   return text.replace(/^./, (character) => character.toUpperCase())
 }
 
-export function VolvoView({ entities, onExpand, onService }: VolvoViewProps) {
+export function VolvoView({ entities, onExpand, onService, slide, onSelectSlide }: VolvoViewProps) {
+  // Kept here when the shell does not keep it (a page shown on its own).
+  const [ownSlide, setOwnSlide] = useState(0)
+  const selectSlide = onSelectSlide ?? setOwnSlide
+  const tab = VOLVO_TABS[Math.max(0, Math.min(onSelectSlide ? slide ?? 0 : ownSlide, VOLVO_TABS.length - 1))].id
   const car = useVolvo(entities)
   // Closures, tyres and the catch-all signals live in a drawer over the page, so the page itself
   // fits one screen and never scrolls. It opens from the bar at the bottom and closes on a tap away.
@@ -579,6 +593,7 @@ export function VolvoView({ entities, onExpand, onService }: VolvoViewProps) {
       tone={pageTone}
       meta={`Updated ${lastUpdated}${relativeAge(car.updatedAt) ? ` · ${relativeAge(car.updatedAt)}` : ''} · ${car.metrics.length + car.binaries.length} signals`}
     >
+      {tab === 'today' && <>
       {/* The leaving card is the page's highlight, so it comes first. */}
       {onService && <DepartureCard onService={onService} />}
 
@@ -631,6 +646,9 @@ export function VolvoView({ entities, onExpand, onService }: VolvoViewProps) {
         })}
       </div>
 
+      </>}
+
+      {tab === 'trends' && <>
       <div className="volvo-mid">
         <CarWeekPanel compact />
         <section className="volvo-panel glass glass-card" aria-label="Trip and efficiency">
@@ -749,10 +767,11 @@ export function VolvoView({ entities, onExpand, onService }: VolvoViewProps) {
         <TrendChart title="Electric range" entityId={entities.has(ID.rangeBattery) ? ID.rangeBattery : null} unit={unitOf(get(ID.rangeBattery))} />
         <TrendChart title="Charging power" entityId={entities.has(ID.chargingPower) ? ID.chargingPower : null} unit={unitOf(get(ID.chargingPower))} />
       </div>
+      </>}
 
       {/* Minimised by default: a button per group, amber with the problem written on it when
           something needs attention, and a drawer that opens over the page when touched. */}
-      <div className="volvo-dock" ref={dock}>
+      {tab === 'today' && <div className="volvo-dock" ref={dock}>
         {drawer && (
           <div className="volvo-drawer glass-strong" id="volvo-drawer" role="region" aria-label={dockButtons.find((button) => button.id === drawer)?.label}>
             {drawer === 'closures' && closuresBody}
@@ -780,7 +799,14 @@ export function VolvoView({ entities, onExpand, onService }: VolvoViewProps) {
             )
           })}
         </div>
-      </div>
+      </div>}
+      <TabPager
+        label="Car screens"
+        idPrefix="volvo"
+        active={tab}
+        onChange={(id) => selectSlide(VOLVO_TABS.findIndex((item) => item.id === id))}
+        tabs={[...VOLVO_TABS]}
+      />
     </PageFrame>
   )
 }

@@ -115,6 +115,7 @@
 .maint-warn { margin: 0; color: var(--warn); font-size: .74rem; line-height: 1.45; max-width: 74ch; }
 
 .maint-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gap); align-items: start; }
+.maint-stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 
 .maint-figure { display: flex; align-items: baseline; gap: 10px; }
 .maint-figure strong { font-size: 1.5rem; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }

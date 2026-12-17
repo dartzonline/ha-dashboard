@@ -24,7 +24,9 @@ describe('every section in the 2.0 shell', () => {
     render(<App />)
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)) })
     expect(screen.getByRole('heading', { level: 1, name: label })).toBeTruthy()
-    expect(document.querySelector('.page-slide')?.childElementCount).toBeGreaterThan(0)
+    // Home's first screen is the launcher, which sits above the (then empty) device slide.
+    const content = id === 'home' ? document.querySelectorAll('.home-launcher').length : document.querySelector('.page-slide')?.childElementCount
+    expect(content).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'All sections' })).toBeTruthy()
   })
 })
