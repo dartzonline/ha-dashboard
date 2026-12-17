@@ -24,8 +24,8 @@ const AREA_LABELS: { key: PinAreaKey; label: string; hint: string }[] = [
   { key: 'locks', label: 'Unlocking doors', hint: 'Locking never needs the PIN' },
   { key: 'garage', label: 'Opening the garage', hint: 'Closing never needs the PIN' },
   { key: 'alarm', label: 'Siren and alarm', hint: '' },
-  { key: 'routines', label: 'Routines and Night Mode', hint: 'Scenes, scripts, Night Mode, Secure the house' },
-  { key: 'settings', label: 'Changing settings', hint: '' },
+  { key: 'routines', label: 'Routines and Night Mode', hint: 'Scenes, scripts, Night Mode, Secure the house, Run rule now' },
+  { key: 'settings', label: 'Changing settings', hint: 'Also rules and holiday-light schedules' },
 ]
 
 type Flow =

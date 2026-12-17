@@ -17,11 +17,14 @@ Safety:
 * A rule fires at most once a minute.
 * A rule whose device is gone is shown as broken and skipped; one rule failing never stops the rest.
 
-"Wait N minutes" pauses the rule and runs the remaining actions on a later tick. A wait is kept in
-memory only, so a restart drops it. If the rule fires again while waiting, the wait starts over.
+"Wait N minutes" pauses the rule and runs the remaining actions on a later tick. Waits are saved
+with the rules, so a restart keeps them; one that came due while the add-on was down runs on the
+first tick back, unless it is more than `STALE_WAIT_S` late, when it is dropped and logged. If the
+rule fires again while waiting, the wait starts over.
 
 Arrivals and departures come from `arrivals.Presence`. When everyone has left, the departure check
-sends one notification listing what is still unlocked, open or on (`morning_run.left_behind`).
+sends one notification listing what is still unlocked, open or on (`morning_run.left_behind`),
+unless an "everyone left" rule already sent a phone alert that minute, so nobody gets two.
 """
 
 from __future__ import annotations
@@ -36,9 +39,9 @@ from datetime import datetime, time as clock_time, timedelta
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 
-from . import arrivals, hatch, house_watch, inbox, modes, morning_run, notifier
+from . import arrivals, hatch, house_watch, inbox, modes, morning_run, notifier, panel_lock
 from .atomic import write_text_atomic
 
 logger = logging.getLogger(__name__)
@@ -54,6 +57,7 @@ REPEAT_GUARD_S = 30 * 60.0
 # After a longer gap than this between looks (a restart, Home Assistant down), clock and sun
 # triggers that were missed are skipped rather than all fired at once.
 CATCH_UP_S = 10 * 60.0
+STALE_WAIT_S = 60 * 60.0
 KEEP_ACTIVITY = 60
 KEEP_MESSAGES = 20
 MESSAGE_SHOWN_S = 12 * 3600.0
@@ -400,7 +404,7 @@ class RuleEngine:
         self.settings: dict[str, Any] = data["settings"]
         self.messages: list[dict[str, Any]] = []
         self.broken: dict[str, str] = {}
-        self._pending: dict[str, Pending] = {}
+        self._pending: dict[str, Pending] = data["pending"]
         self._prev_states: dict[str, str] = {}
         self._last_moment: float | None = None
         self._prev_mode: str | None = None
@@ -426,7 +430,20 @@ class RuleEngine:
             except RuleError as error:
                 logger.warning("Dropped a stored rule that no longer checks out: %s", error)
         settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
+        ids = {rule["id"] for rule in rules}
+        pending: dict[str, Pending] = {}
+        stored_pending = data.get("pending") if isinstance(data.get("pending"), dict) else {}
+        for rule_id, raw in stored_pending.items():
+            try:
+                if rule_id not in ids or not isinstance(raw, dict) or not isinstance(raw.get("runAt"), (int, float)):
+                    continue
+                actions = [_action(action) for action in raw.get("actions") or []]
+                if actions:
+                    pending[rule_id] = Pending(run_at=float(raw["runAt"]), actions=actions)
+            except RuleError as error:
+                logger.warning("Dropped a saved rule wait that no longer checks out: %s", error)
         return {
+            "pending": pending,
             "rules": rules[:MAX_RULES],
             "lastRuns": {key: value for key, value in (data.get("lastRuns") or {}).items() if isinstance(value, dict)},
             "activity": [item for item in data.get("activity") or [] if isinstance(item, dict)][:KEEP_ACTIVITY],
@@ -439,6 +456,10 @@ class RuleEngine:
         try:
             write_text_atomic(self._path, json.dumps({
                 "rules": self.rules, "lastRuns": self.last_runs, "activity": self.activity, "settings": self.settings,
+                "pending": {
+                    rule_id: {"runAt": pending.run_at, "actions": pending.actions}
+                    for rule_id, pending in self._pending.items() if rule_id in ids
+                },
             }))
         except OSError:
             logger.warning("Could not save the rules", exc_info=True)
@@ -540,8 +561,6 @@ class RuleEngine:
             presence_events = self.presence.observe(states, phones, moment, local.tzinfo)
         except Exception:
             logger.warning("Rules: the arrivals check failed", exc_info=True)
-        if any(event["kind"] == "everyone_left" for event in presence_events):
-            await self._departure_check(states, next(event for event in presence_events if event["kind"] == "everyone_left"))
         self._observe_sun(by_id.get("sun.sun"), moment)
         kinds = {event["kind"] for event in presence_events}
         fired: list[str] = []
@@ -568,12 +587,24 @@ class RuleEngine:
             except Exception as error:
                 logger.warning("Rule %s failed", rule.get("name"), exc_info=True)
                 self.broken[rule_id] = f"Something went wrong: {error}"
+        departure = next((event for event in presence_events if event["kind"] == "everyone_left"), None)
+        if departure is not None:
+            rule_alerted = any(self._alerts_on_departure(rule) for rule in self.rules if rule["id"] in fired)
+            await self._departure_check(states, departure, send=not rule_alerted)
         for rule_id, pending in list(self._pending.items()):
             if moment < pending.run_at:
                 continue
             self._pending.pop(rule_id, None)
             rule = self.find(rule_id)
             if rule is None or not rule["enabled"]:
+                self._save()
+                continue
+            if moment - pending.run_at > STALE_WAIT_S:
+                logger.info("Rule %s: dropped a wait that came due %d min ago", rule.get("name"), (moment - pending.run_at) // 60)
+                record = {"at": moment, "ok": False, "text": "Skipped the steps after the wait: the panel was offline when they were due."}
+                self.last_runs[rule_id] = record
+                self.activity = ([{**record, "ruleId": rule_id, "ruleName": rule["name"]}] + self.activity)[:KEEP_ACTIVITY]
+                self._save()
                 continue
             try:
                 await self._run(rule, pending.actions, by_id, moment)
@@ -735,14 +766,27 @@ class RuleEngine:
         await self._run(rule, rule["actions"], by_id, moment)
         return self.last_runs[rule_id]
 
-    async def _departure_check(self, states: list[dict[str, Any]], event: dict[str, Any]) -> None:
+    @staticmethod
+    def _alerts_on_departure(rule: dict[str, Any]) -> bool:
+        """An "everyone left" rule that sends a phone alert straight away (before any wait)."""
+        trigger = rule.get("trigger") or {}
+        if trigger.get("type") != "presence" or trigger.get("event") != "everyone_left":
+            return False
+        for action in rule.get("actions") or []:
+            if action.get("type") == "wait":
+                return False
+            if action.get("type") == "notify":
+                return True
+        return False
+
+    async def _departure_check(self, states: list[dict[str, Any]], event: dict[str, Any], send: bool = True) -> None:
         if not self.settings.get("departureCheck"):
             return
         items, _ = morning_run.left_behind(states)
         labels = [str(item["label"]) for item in items]
         event["leftBehind"] = labels
         self.presence._save()
-        if not labels:
+        if not labels or not send:
             return
         shown = labels[:8] + ([f"{len(labels) - 8} more"] if len(labels) > 8 else [])
         try:
@@ -781,14 +825,14 @@ def build_router(engine: RuleEngine) -> APIRouter:
     async def list_rules() -> dict[str, Any]:
         return {"rules": engine.describe(), "settings": engine.settings, "maxRules": MAX_RULES}
 
-    @router.post("/api/rules")
+    @router.post("/api/rules", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def create_rule(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         try:
             return engine.add(validate_rule(payload))
         except RuleError as error:
             raise _bad(error) from error
 
-    @router.put("/api/rules/settings")
+    @router.put("/api/rules/settings", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def save_settings(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         if not isinstance(payload.get("departureCheck"), bool):
             raise HTTPException(422, "departureCheck must be true or false.")
@@ -798,7 +842,7 @@ def build_router(engine: RuleEngine) -> APIRouter:
     async def templates() -> dict[str, Any]:
         return {"templates": TEMPLATES}
 
-    @router.post("/api/rules/templates/{template_id}")
+    @router.post("/api/rules/templates/{template_id}", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def add_template(template_id: str, payload: dict[str, Any] | None = Body(None)) -> dict[str, Any]:
         entity_ids = (payload or {}).get("entityIds")
         try:
@@ -820,7 +864,7 @@ def build_router(engine: RuleEngine) -> APIRouter:
         engine.dismiss_message(message_id)
         return {"messages": engine.recent_messages()}
 
-    @router.put("/api/rules/{rule_id}")
+    @router.put("/api/rules/{rule_id}", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def update_rule(rule_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         try:
             return engine.replace(rule_id, payload)
@@ -829,7 +873,7 @@ def build_router(engine: RuleEngine) -> APIRouter:
         except RuleError as error:
             raise _bad(error) from error
 
-    @router.put("/api/rules/{rule_id}/enabled")
+    @router.put("/api/rules/{rule_id}/enabled", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def enable_rule(rule_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         if not isinstance(payload.get("enabled"), bool):
             raise HTTPException(422, "enabled must be true or false.")
@@ -838,7 +882,7 @@ def build_router(engine: RuleEngine) -> APIRouter:
         except KeyError as error:
             raise _missing() from error
 
-    @router.delete("/api/rules/{rule_id}")
+    @router.delete("/api/rules/{rule_id}", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def delete_rule(rule_id: str) -> dict[str, Any]:
         try:
             engine.delete(rule_id)
@@ -846,7 +890,7 @@ def build_router(engine: RuleEngine) -> APIRouter:
             raise _missing() from error
         return {"deleted": rule_id}
 
-    @router.post("/api/rules/{rule_id}/run")
+    @router.post("/api/rules/{rule_id}/run", dependencies=[Depends(panel_lock.require_unlock("routines"))])
     async def run_rule(rule_id: str) -> dict[str, Any]:
         try:
             return await engine.run_now(rule_id)

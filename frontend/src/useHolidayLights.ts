@@ -71,6 +71,15 @@ export async function addToHolidayLights(entityId: string, name?: string): Promi
   return send('holiday-lights/members', 'POST', { entityId, name: name ?? null })
 }
 
+/** Whether to offer "Add to Holiday lights" for a device just approved (festive, and not in the group yet). */
+export async function holidayOffer(entityId: string, label: string, festive: boolean): Promise<boolean> {
+  const params = new URLSearchParams({ entityId, label, festive: String(festive) })
+  const response = await fetch(apiUrl(`holiday-lights/offer?${params}`), { signal: timeoutSignal(15_000) })
+  if (!response.ok) return false
+  const body: { offer?: boolean } = await response.json()
+  return body.offer === true
+}
+
 export async function holidaySuggestions(): Promise<{ entityId: string; label: string }[]> {
   const response = await fetch(apiUrl('holiday-lights/suggestions'), { signal: timeoutSignal(15_000) })
   if (!response.ok) throw await responseError(response, 'Could not list lights')

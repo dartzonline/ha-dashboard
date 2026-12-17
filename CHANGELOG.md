@@ -3,6 +3,25 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.8 - 2026-12-16: Closing the known gaps (preview)
+
+**PIN covers Rules and Holiday lights.** With a PIN set, adding, changing, switching on or off and
+deleting a rule, and changing the Holiday lights schedule or its lights, now ask for the PIN
+("Changing settings"). Running a rule now, Skip tonight and All on/off follow "Routines" (off by
+default). Reading never asks, and the child lock and Guest mode guard everything as before.
+
+**Rule waits survive a restart.** "Wait N minutes" is saved with the rules, so an add-on restart or
+update no longer drops the rest of a rule. A wait that came due while the add-on was down runs as soon
+as it is back, unless it is more than an hour late; then it is skipped and noted in the rule's activity.
+
+**One alert when everyone leaves.** If an "Everyone left" rule sends a phone alert, the built-in
+departure check stays quiet that minute. If the rule doesn't fire, the departure check still sends.
+
+**"Add to Holiday lights" on new devices.** After approving a festive device (a tree, a wreath, string
+lights), the confirmation card offers to add it to Holiday lights, unless it is already there.
+
+**Fixes.** Escape now closes only the PIN pad, not Settings underneath it. Removed an unused import.
+
 ## 2.0.0-alpha.7 - 2026-12-15: Residence 2.0 UI and year-round themes (preview)
 
 **Residence 2.0 look.** Warm stone and linen panes by day, warm charcoal and brass by evening, serif

@@ -6,8 +6,10 @@ in the browser would stop nobody with a phone and `curl`. What it guards:
 * `locks`    -- `lock.unlock` / `lock.open` (and `homeassistant.turn_off`/`toggle` aimed at a lock).
 * `garage`   -- opening a garage or gate cover (open, toggle, a position above zero).
 * `alarm`    -- sounding a siren, disarming an alarm panel.
-* `routines` -- scripts, scenes, Night Mode and Secure the house.
-* `settings` -- writing the dashboard configuration (`PUT`/`DELETE /api/config`).
+* `routines` -- scripts, scenes, Night Mode, Secure the house, running a rule now, and skipping
+  or switching all the holiday lights.
+* `settings` -- writing the dashboard configuration (`PUT`/`DELETE /api/config`), and adding,
+  changing or deleting rules and holiday-light schedules.
 
 Locking a lock and closing the garage are never guarded. With no PIN set nothing changes. In Guest
 mode every area is guarded, and leaving Guest mode needs the PIN. The optional child lock guards

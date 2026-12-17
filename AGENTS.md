@@ -57,7 +57,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **`GET /api/statistics`** returns long-term statistics for pattern analysis.
 - **Fix:** `event_bridge` now allows 64 MiB websocket messages. Before this, the registry reply was over 1 MiB, which dropped live updates.
 
-## Done on `home-os` (2.0.0-alpha.1 to alpha.7, all pushed)
+## Done on `home-os` (2.0.0-alpha.1 to alpha.8, all pushed)
 
 | Alpha | What it added |
 | --- | --- |
@@ -66,17 +66,12 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 | 5 | **PIN** for important controls and a child lock (`panel_lock.py`, `PinPad`, `PinGate`, Settings → Security), plus a complete **Guest mode** with `GuestWelcome`. |
 | 6 | • **Rules in plain words** (`rules.py`, `RulesView`, `RuleEditor`), starting from five templates.<br>• **Arrivals and departures** (`arrivals.py`).<br>• **Holiday lights** (`holiday_lights.py`, `HolidayLightsView`): schedules, season dates, skip tonight, and cost. The house watch leaves these lights alone.<br>• **System page** (`system_status.py`, `heartbeat.py`, `SystemView`). |
 | 7 | • **Residence 2.0 UI** (`HomeLauncher.tsx`, `index.css`, `App.tsx`, restyled pages): warm stone/linen Day and warm charcoal/brass Evening, following the sun by default.<br>• **Full-width shell:** slide-over drawer from the top-left Menu button (plus 1-tap Home return), with optional persistent rail in Settings → Theme.<br>• **Year-round & cultural themes** (`seasons.ts`, `theme.ts`, `SeasonalEffects.tsx`): Winter, Spring, Summer, Fall, Ugadi, July 4th, India Independence, Halloween, Diwali, and Holidays, with per-season customization and high-contrast daytime tints.<br>• **Weather daylight sky & polish:** daylight sky treatments, Today 8-hour strip, portaled `RuleEditor`, and System/Flights/topbar fixes. |
+| 8 | Closed known gaps:<br>• Rule and holiday-light writes need the PIN (`settings` area; run-now, skip and all-lights use `routines`).<br>• Rule waits are saved in `rules.json` and survive a restart (dropped if over 1 h late).<br>• The departure check stays quiet when an "everyone left" rule already alerted.<br>• `useDialog`: only the topmost dialog handles Escape/Tab.<br>• `DiscoveryPrompt` offers "Add to Holiday lights" for festive devices.<br>• Removed the unused `sun_switches` import from `main.py`. |
 
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.
 
-- The write endpoints for Rules and Holiday lights do not ask for the PIN yet.
-- Rule "wait" steps are lost when the add-on restarts.
-- When everyone leaves, the departure check and the "Everyone left" rule template may both alert.
-- There is an unused `sun_switches` import in `main.py`. Only its migration helpers are still needed.
-- Escape closes both the PIN pad and Settings at once.
-- The discovery approval card should offer **"Add to Holiday lights"** for festive devices, through `/api/holiday-lights/offer`.
 - Checks that use the registry have not been tested against the live HA.
 - **Presence setup (owner action):**
   - Give each iPhone a clear name.

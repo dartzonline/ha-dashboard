@@ -93,6 +93,9 @@ export function useDialog<T extends HTMLElement = HTMLElement>({ onClose, idleMs
 
     function handleKey(event: KeyboardEvent) {
       armIdle()
+      // Every open dialog listens on document, so only the topmost one (e.g. the PIN pad over
+      // Settings) may act on Escape and Tab; otherwise one Escape would close them all.
+      if (openDialogs[openDialogs.length - 1] !== node) return
       if (event.key === 'Escape') {
         event.stopPropagation()
         onCloseRef.current()
