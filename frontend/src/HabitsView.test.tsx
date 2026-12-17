@@ -37,12 +37,15 @@ describe('HabitsView', () => {
     render(<HabitsView />)
     expect(await screen.findByText(/fridge opens today · usually 34/)).toBeTruthy()
     expect(screen.getByText(/heat ↔ cool switches today · 4 this week/)).toBeTruthy()
-    expect(await screen.findByText('Media Projector')).toBeTruthy()
-    expect(screen.getByText(/Usually around 3:00/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Turn it off 2 min after the door closes' }))
     await waitFor(() => expect(calls.some((call) => call.method === 'PUT' && call.url.includes('rules/r1/enabled'))).toBe(true))
     expect(calls.find((call) => call.url.includes('rules/templates/pantry-light'))?.method).toBe('POST')
+
+    // Batteries and flaky devices are the second screen.
+    fireEvent.click(screen.getByRole('tab', { name: /Batteries & devices/ }))
+    expect(await screen.findByText('Media Projector')).toBeTruthy()
+    expect(screen.getByText(/Usually around 3:00/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Replaced' }))
     expect(await screen.findByText(/Marked replaced 2026-12-16/)).toBeTruthy()

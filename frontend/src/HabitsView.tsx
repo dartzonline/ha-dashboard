@@ -6,6 +6,8 @@ import type { DropoutDevice } from './HouseCards'
 import { type DayCount, useHabits } from './useHabits'
 import { GlassCard, PageFrame } from './ui/PageFrame'
 import { EmptyState, LoadingState } from './ui/StateMessages'
+import { PagedList } from './ui/PagedList'
+import { TabPager } from './ui/TabPager'
 import './HabitsView.css'
 
 const WEEKDAY = new Intl.DateTimeFormat([], { weekday: 'narrow' })
@@ -51,7 +53,23 @@ function usePantryRule(ruleId: string | null, enabled: boolean, onChanged: () =>
   return { busy, error, turnOn, enabled }
 }
 
-export function HabitsView() {
+/** Habits' two screens: the patterns, then the things to fix. */
+const HABITS_TABS = [
+  { id: 'patterns', label: 'Kitchen & thermostat' },
+  { id: 'devices', label: 'Batteries & devices' },
+] as const
+
+interface HabitsViewProps {
+  /** The screen shown (an index into HABITS_TABS); the shell keeps it so rotation and the URL follow. */
+  slide?: number
+  onSelectSlide?: (index: number) => void
+}
+
+export function HabitsView({ slide, onSelectSlide }: HabitsViewProps) {
+  // Kept here when the shell does not keep it (a page shown on its own).
+  const [ownSlide, setOwnSlide] = useState(0)
+  const selectSlide = onSelectSlide ?? setOwnSlide
+  const tab = HABITS_TABS[Math.max(0, Math.min(onSelectSlide ? slide ?? 0 : ownSlide, HABITS_TABS.length - 1))].id
   const { habits, batteries, failed, markReplaced, reload } = useHabits()
   const [dropouts, setDropouts] = useState<DropoutDevice[] | null>(null)
   const [replacing, setReplacing] = useState<string | null>(null)
@@ -77,11 +95,13 @@ export function HabitsView() {
 
   const fridge = habits?.fridge ?? null
   const thermostat = habits?.thermostat ?? null
-  const flaky = (dropouts ?? []).filter((device) => device.kind === 'device').slice(0, 6)
+  const flaky = (dropouts ?? []).filter((device) => device.kind === 'device')
+  const toFix = (batteries?.filter((battery) => !battery.replacedOn && battery.severity === 'critical').length ?? 0) + flaky.length
 
   return (
     <PageFrame eyebrow="Your home" title="Habits" icon={<Refrigerator />} meta="Last 7 days" className="habits-view">
-      <div className="habits-grid">
+      <div className="habits-grid" id="habits-panel" role="tabpanel" aria-labelledby={`habits-tab-${tab}`}>
+        {tab === 'patterns' && <>
         <GlassCard as="section" className="habit-card" aria-label="Kitchen">
           <header><Refrigerator size={18} aria-hidden="true" /><h3>Kitchen</h3></header>
           {fridge ? (
@@ -116,12 +136,13 @@ export function HabitsView() {
             </>
           ) : <p className="habit-note">No thermostat found.</p>}
         </GlassCard>
+        </>}
 
-        <GlassCard as="section" className="habit-card habit-card-wide" aria-label="Batteries and devices">
-          <header><BatteryWarning size={18} aria-hidden="true" /><h3>Batteries &amp; devices</h3></header>
+        {tab === 'devices' && <>
+        <GlassCard as="section" className="habit-card" aria-label="Batteries">
+          <header><BatteryWarning size={18} aria-hidden="true" /><h3>Batteries</h3></header>
           {batteries && batteries.length ? (
-            <ul className="habit-list">
-              {batteries.map((battery) => (
+            <PagedList className="habit-list" label="Low batteries" items={batteries} render={(battery) => (
                 <li key={battery.entityId} className={`is-${battery.severity}`}>
                   <BatteryLow size={18} aria-hidden="true" />
                   <span className="habit-list-name">{battery.name}<small>{battery.replacedOn ? `Marked replaced ${battery.replacedOn}; waiting for a new reading` : battery.severity === 'critical' ? 'Replace soon' : 'Getting low'}</small></span>
@@ -134,24 +155,31 @@ export function HabitsView() {
                     }}>Replaced</button>
                   )}
                 </li>
-              ))}
-            </ul>
+            )} />
           ) : <p className="habit-ok"><Check size={16} aria-hidden="true" />{batteries ? 'Every battery is above 30%.' : 'Checking batteries…'}</p>}
           {batteryError && <p className="detail-error" role="alert">{batteryError}</p>}
-          <p className="habit-sub-title"><WifiOff size={16} aria-hidden="true" />Keeps dropping off</p>
+        </GlassCard>
+        <GlassCard as="section" className="habit-card" aria-label="Keeps dropping off">
+          <header><WifiOff size={18} aria-hidden="true" /><h3>Keeps dropping off</h3></header>
           {dropouts === null ? <p className="habit-note">Reading a week of history…</p> : flaky.length ? (
-            <ul className="habit-list">
-              {flaky.map((device) => (
+            <PagedList className="habit-list" label="Devices that keep dropping off" items={flaky} render={(device) => (
                 <li key={device.entityId}>
                   <WifiOff size={18} aria-hidden="true" />
                   <span className="habit-list-name">{device.name}<small>{device.usualHour != null ? `Usually around ${device.usualHour}:00` : `${device.dropouts} times this week`}</small></span>
                   <strong className="reading">{device.perDay}<small>/day</small></strong>
                 </li>
-              ))}
-            </ul>
+            )} />
           ) : <p className="habit-ok"><Check size={16} aria-hidden="true" />No device kept dropping off this week.</p>}
         </GlassCard>
+        </>}
       </div>
+      <TabPager
+        label="Habits screens"
+        idPrefix="habits"
+        active={tab}
+        onChange={(id) => selectSlide(HABITS_TABS.findIndex((item) => item.id === id))}
+        tabs={HABITS_TABS.map((item) => ({ ...item, badge: item.id === 'devices' ? toFix : 0 }))}
+      />
     </PageFrame>
   )
 }

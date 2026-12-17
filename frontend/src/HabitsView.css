@@ -1,5 +1,11 @@
 /* Habits: kitchen, thermostat, batteries & devices. */
 .habits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--gap); }
+/* Each screen takes the height left above the pager; long lists page inside their card. */
+@media (min-width: 761px) {
+  .habits-view { overflow: hidden; }
+  .habits-grid { flex: 1 1 0; min-height: 0; align-items: stretch; }
+  .habit-card { min-height: 0; overflow: hidden; }
+}
 .habit-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--r-lg); }
 .habit-card-wide { grid-column: 1 / -1; }
 .habit-card header { display: flex; align-items: center; gap: var(--space-2); color: var(--muted); }
