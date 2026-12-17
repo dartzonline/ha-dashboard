@@ -3,6 +3,29 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.1 - 2026-12-17: every page fits the screen
+
+A wall panel should be read at a glance, so no page scrolls any more. Pages that were taller than the
+screen are split into screens with tabs at the foot, and the panel's rotation steps through them:
+
+- **Home:** the launcher first, then **Controls** (scenes, now playing, Night Mode, the thermostat,
+  rooms), then **Devices**.
+- **Lights, Security, Climate, Appliances, Scenes:** as many device tiles as fit at a readable size,
+  then "Lights 2", "Lights 3" and so on. Tiles keep the same size on every screen.
+- **System:** Overview, **Storage & jobs**, Updates and Devices.
+- **Habits:** Kitchen & thermostat, then **Batteries & devices**, with every flaky device listed.
+- **Volvo:** Today, then **Trips & trends**.
+- **Long lists** (Health, System, Habits, Network devices and activity) show what fits and page
+  with arrows underneath. Health lists everything instead of stopping at 12.
+- **Morning:** the day on the left, its advice on the right; the week's figures sit in one row.
+- **Maintenance:** the appliance meters share a column, so the Appliances tab no longer runs off the
+  bottom. **Roborock's** service-interval note moves into the Lifetime card.
+- **Weather and Flights:** start below a notice such as the bins reminder instead of under it. The
+  Today tab's rain outlook moves onto its heading line, so the eight-hour strip fits.
+
+Checked page by page in a headless browser at 1280 x 800 and 1443 x 902 (a Fire HD 10), with a
+notice showing.
+
 ## 2.0.0 - 2026-12-16: Home Panel 2.0
 
 Everything from the 2.0 previews (alpha.1 to alpha.11) in one release. Your tiles, settings and

@@ -7,6 +7,7 @@ import { BackupCard } from './HouseCards'
 import type { BackupStatus } from './useMorningBrief'
 import type { TileConfig } from './types'
 import { PageFrame } from './ui/PageFrame'
+import { PagedList } from './ui/PagedList'
 import { TabPager } from './ui/TabPager'
 import type { Tone } from './ui/PageFrame'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
@@ -47,8 +48,6 @@ interface HealthViewProps {
 
 const HEALTH_TABS = ['attention', 'registry'] as const
 type HealthTab = typeof HEALTH_TABS[number]
-/** The list shows this many, most severe first, and counts the rest, so the page never scrolls. */
-const HEALTH_VISIBLE = 12
 
 const HEALTH_PATH = 'insights/health'
 /** This is state that changes on the order of hours, and the endpoint reads every entity in the house. */
@@ -88,8 +87,6 @@ export function HealthView({ onExpand, slide = 0, onSelectSlide = () => {} }: He
   const counts = payload?.counts
   const registry = payload?.registry
   const clear = payload !== null && payload.items.length === 0
-  const visibleItems = payload ? payload.items.slice(0, HEALTH_VISIBLE) : []
-  const hiddenCount = payload ? Math.max(0, payload.items.length - HEALTH_VISIBLE) : 0
   const tone: Tone = !counts ? 'neutral'
     : counts.critical > 0 ? 'danger'
     : counts.warning > 0 ? 'warn'
@@ -120,8 +117,8 @@ export function HealthView({ onExpand, slide = 0, onSelectSlide = () => {} }: He
               <div className="health-columns">
                 <div className="health-col">
       {payload && payload.items.length > 0 && (
-        <ul className="health-list glass">
-          {visibleItems.map((item) => {
+        // Most urgent first; whatever does not fit the screen is on the list's next page.
+        <PagedList className="health-list glass" label="Things that need attention" items={payload.items} render={(item) => {
             const Icon = CATEGORY_ICON[item.category] ?? AlertTriangle
             const clickable = Boolean(item.entityId)
             return (
@@ -143,10 +140,8 @@ export function HealthView({ onExpand, slide = 0, onSelectSlide = () => {} }: He
                 </button>
               </li>
             )
-          })}
-        </ul>
+        }} />
       )}
-      {hiddenCount > 0 && <p className="health-more">+{hiddenCount} more, lowest priority</p>}
       {clear && (
         <div className="health-clear glass">
           <EmptyState

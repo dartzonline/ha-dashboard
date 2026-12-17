@@ -213,9 +213,10 @@
   .network-side .network-outage-log ul { max-height: none; height: calc(100% - 28px); }
   .network-devices { flex: 1 1 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, .9fr); height: 100%; }
   .network-devices > * { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  /* Each list takes the rest of its card and pages (PagedList) instead of scrolling. */
   .network-devices .network-clients ul,
   .network-devices .network-activity ul,
-  .network-devices .dropouts-list { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; scrollbar-width: none; }
+  .network-devices .dropouts-list { max-height: none; overflow: visible; }
   .network-view-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .network-view .network-card { padding: 10px 14px; }
 }

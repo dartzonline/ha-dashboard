@@ -10,7 +10,18 @@ export interface BatteryRow { entityId: string; name: string; level: number | nu
 
 export interface LoopRow { name: string; label: string; lastRun: number | null; everySeconds: number; late: boolean }
 
-export type SystemTab = 'overview' | 'updates' | 'devices'
+export type SystemTab = 'overview' | 'storage' | 'updates' | 'devices'
+
+/** The System screens, in pager order. */
+export const SYSTEM_TABS: readonly SystemTab[] = ['overview', 'storage', 'updates', 'devices']
+
+/**
+ * The screen a problem is shown on. History, storage and the background jobs have their own
+ * screen so the overview fits a wall panel; the add-on still files them under "overview".
+ */
+export function attentionTab(item: { id: string; tab: SystemTab }): SystemTab {
+  return item.id === 'disk' || item.id === 'loops' || item.id === 'recorder' ? 'storage' : item.tab
+}
 
 export interface SystemReport {
   headline: string
@@ -67,7 +78,7 @@ export function versionLine(row: VersionRow | null): string {
 }
 
 export function tabBadges(report: SystemReport): Record<SystemTab, number> {
-  const counts: Record<SystemTab, number> = { overview: 0, updates: 0, devices: 0 }
-  for (const item of report.attention) counts[item.tab] += 1
+  const counts: Record<SystemTab, number> = { overview: 0, storage: 0, updates: 0, devices: 0 }
+  for (const item of report.attention) counts[attentionTab(item)] += 1
   return counts
 }

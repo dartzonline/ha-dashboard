@@ -46,6 +46,9 @@ describe('SystemView', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(REPORT))))
     render(<SystemView />)
     expect(await screen.findByText('2 things need attention')).toBeTruthy()
+    expect(screen.getByText('Versions')).toBeTruthy()
+    // History, disk and jobs are their own screen, so the overview fits a wall panel.
+    fireEvent.click(screen.getByRole('tab', { name: /Storage & jobs/ }))
     expect(screen.getByText(/purge_keep_days/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Low battery/ }))
     expect(screen.getByText('10%')).toBeTruthy()

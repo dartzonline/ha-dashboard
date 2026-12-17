@@ -6,6 +6,7 @@ import {
 import { cachedJson, isAbortError } from './cachedFetch'
 import { ConnectivityPanel, ThroughputPanel } from './NetworkDetail'
 import { DropoutsPanel, type DropoutDevice } from './HouseCards'
+import { PagedList } from './ui/PagedList'
 import { TabPager } from './ui/TabPager'
 import { AdGuardTab } from './AdGuardTab'
 import { adguardModel, blockingState, isLinked } from './adguard'
@@ -499,8 +500,7 @@ export function NetworkView({ entities, onService, onExpand, slide = 0, onSelect
             ) : visibleClients.length === 0 ? (
               <EmptyState size="compact" icon={<Search />} title={`Nothing matches “${filter.trim()}”`} />
             ) : (
-              <ul>
-                {visibleClients.map((device) => (
+              <PagedList label="Connected devices" items={visibleClients} render={(device) => (
                   <li key={device.entityId}>
                     {/* Each row is a real device_tracker, so it opens the same
                         detail sheet as any other entity in the dashboard. */}
@@ -514,8 +514,7 @@ export function NetworkView({ entities, onService, onExpand, slide = 0, onSelect
                       <small>{device.since ? relative(device.since) : ''}</small>
                     </button>
                   </li>
-                ))}
-              </ul>
+              )} />
             )
           ) : clientsError ? (
             <InlineError message={`Could not load devices — ${clientsError}`} onRetry={retryClients} />
@@ -533,16 +532,14 @@ export function NetworkView({ entities, onService, onExpand, slide = 0, onSelect
             clients.events.length === 0 ? (
               <EmptyState size="compact" icon={<Activity />} title="No joins or leaves in this window" />
             ) : (
-              <ul>
-                {clients.events.slice(0, 24).map((event, index) => (
+              <PagedList label="Recent activity" items={clients.events.map((event, index) => ({ event, index }))} render={({ event, index }) => (
                   <li key={`${event.at}-${event.name}-${index}`}>
                     <i className={event.joined ? 'is-join' : 'is-leave'} aria-hidden="true" />
                     <span>{event.name}</span>
                     <em>{event.joined ? 'joined' : 'left'}</em>
                     <small>{relative(event.at)}</small>
                   </li>
-                ))}
-              </ul>
+              )} />
             )
           ) : clientsError ? (
             <InlineError message="Activity unavailable" onRetry={retryClients} />

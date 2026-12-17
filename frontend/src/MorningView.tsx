@@ -111,6 +111,9 @@ export function MorningView({ brief, failed, now, slide, onSelectSlide, onRetry,
 
     {brief && <div className="morning-panel" role="tabpanel" id="morning-panel" aria-labelledby={`morning-tab-${slide}`}>
       {slide === 0 && <div className="morning-today">
+        {/* Two columns on a wall panel, the day on the left and what to do about it on the right,
+            so a busy day's advice fits the screen instead of pushing the pager off it. */}
+        <div className="morning-today-day">
         {run}
         {car}
         {brief.today ? <div className="morning-sky glass">
@@ -126,6 +129,8 @@ export function MorningView({ brief, failed, now, slide, onSelectSlide, onRetry,
             {brief.today.daylightChange && <small>{brief.today.daylightChange}</small>}
           </div>
         </div> : <p className="morning-quiet">{brief.forecastError ?? 'No forecast yet.'}</p>}
+        </div>
+        <div className="morning-today-advice">
         <h3>Today and tonight</h3>
         <AdviceList items={todayAdvice} empty="Nothing to prepare for today." />
         {(brief.garden?.length ?? 0) > 0 && <>
@@ -137,6 +142,7 @@ export function MorningView({ brief, failed, now, slide, onSelectSlide, onRetry,
           <AdviceList items={brief.air ?? []} empty="" />
         </>}
         <AirStrip air={brief.airSnapshot} />
+        </div>
       </div>}
 
       {slide === 1 && <div className="morning-house">

@@ -507,6 +507,9 @@ export function MaintenanceView({ onExpand, onService, slide = 0, onSelectSlide 
             </section>
           )}
 
+          {/* The energy meters are short, so they share one column: four columns then hold every
+              card, instead of a fifth card wrapping under the screen's edge. */}
+          {payload.appliances.length > 0 && <div className="maint-stack">
           {payload.appliances.map((appliance) => (
             <section className="maint-panel glass" key={appliance.device} aria-label={appliance.name}>
               <header className="maint-panel-head">
@@ -533,6 +536,7 @@ export function MaintenanceView({ onExpand, onService, slide = 0, onSelectSlide 
               </dl>
             </section>
           ))}
+          </div>}
               </div>
             )}
           </div>

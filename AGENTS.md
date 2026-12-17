@@ -30,6 +30,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **The live panel controls real locks and the garage.** Tests, previews and screenshots may only send GET requests to the live panel. Never POST, PUT or DELETE to it unless the owner explicitly asks.
 - **Rules may never unlock a door or open the garage.** The rules engine enforces this; keep it that way.
 - **UI changes need the owner's approval of screenshots before they are committed.**
+- **No page may scroll on the wall panel** (1280×800 and 1443×902, the Fire HD 10). Split a tall page into screens with `TabPager` (shell-kept slides via `TAB_SECTION_COUNTS` so rotation and the URL follow); device grids use `ui/PagedGrid`, long lists `ui/PagedList`. Measure with a read-only (GET-only) Vite preview and headless Chrome, with a notice banner showing.
 - Keep personal data (emails, GPS coordinates) out of commits, logs and outside requests.
 - Before each alpha commit, run these checks:
   - `cd backend && pytest`
@@ -70,6 +71,10 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 | 9 | **Speed:**<br>• `backend/app/fast.py`: slim states/events (no `context`, `last_reported`, full `old_state`), orjson, `PrecompressedStaticFiles` (br/gz twins; gzip only via ingress; `assets/` immutable, `index.html` no-cache).<br>• `GZipMiddleware` for API replies; `ORJSONResponse` default.<br>• `HomeAssistantClient.states()` shares one in-flight fetch and a 2 s snapshot, dropped on `call_service`. Never mutate the returned entity dicts.<br>• Frontend: more `React.lazy` (sheets, Weather, World, seasonal effects), idle prefetch, React in its own chunk, `scripts/compress.mjs` after `vite build`.<br>• **AdGuard page** (`AdGuardView`) in the Menu, guest-hidden. |
 | 10 | **Parity with `main`:** `stable_import.py` + `POST /api/import/stable` (PIN `settings`, LAN-only source, GETs `/api/config` and `/api/wifi` on the stable panel) and `StableImport` card at the top of Settings on prerelease versions. Thermostat quick card restored on Home. Code-level audit found no other page, tab or card from `main` missing. Not copyable: the stable panel's HVAC run-time history (not exposed by its API). |
 | 11 | Owner-chosen features and tweaks:<br>• `habits.py` + `GET /api/insights/habits` (fridge door opens, pantry light sessions + pantry-light rule state, thermostat heat↔cool flips; 5 min cache), `GET /api/insights/batteries`, `POST /api/batteries/{id}/replaced` (`battery-log.json`).<br>• `HabitsView` page (`habits` section, guest-hidden); `AttentionChips`, `QuickScenes`, `NowPlaying`, `RoomCards`/`RoomSheet` on Home (`HomeExtras.tsx`, helpers in `homeData.ts`).<br>• `NightClock` (helpers in `nightHours.ts`): 00:00 to 06:00, after 2 min idle; touches on the clock don't count as activity so the waking tap can't fall through. |
+
+## Done on `main` after 2.0.0
+
+- **2.0.1:** every page fits the screen. Home is split into Home / Controls / Devices; tile pages, System, Habits and Volvo get screens; long lists page; Morning, Maintenance, Roborock, Weather and Flights tightened.
 
 ## Still to do (known gaps and follow-ups)
 

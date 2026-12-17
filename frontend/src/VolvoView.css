@@ -226,3 +226,8 @@
 .volvo-tyre.is-problem { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent); }
 .volvo-metric-card:hover { box-shadow: var(--elev-2); }
 .volvo-stat { border-bottom-color: var(--hairline); }
+
+/* Today keeps the drawer bar at the foot of the screen, just above the pager. */
+@media (min-width: 761px) {
+  .volvo-view > .volvo-dock { margin-top: auto; }
+}
