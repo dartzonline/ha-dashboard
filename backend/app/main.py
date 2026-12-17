@@ -25,7 +25,7 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import fast, house_log, inbox, stable_import
+from . import fast, habits, house_log, inbox, stable_import
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -43,6 +43,7 @@ ha_client = HomeAssistantClient(settings)
 registry_snapshot = RegistrySnapshot(bridge)
 salt_log = salt_watch.SaltWatch(data_file("salt-log.json"))
 hvac_log = hvac_runtime.HvacLog(data_file("hvac-log.json"))
+battery_log = habits.BatteryLog(data_file("battery-log.json"))
 run_tracker = morning_run.MorningRun()
 holiday_keeper = holiday_lights.HolidayLights(data_file("holiday-lights.json"), ha_client.call_service, load_overrides)
 
@@ -1479,6 +1480,67 @@ async def device_dropouts(days: int = 7, client: HomeAssistantClient = Depends(g
     except httpx.HTTPError as error:
         raise upstream_error(error) from error
     return {"days": window, "watched": len(ids), "devices": devices[:12]}
+
+
+HABITS_TTL_S = 5 * 60.0
+
+
+@app.get("/api/insights/habits", dependencies=[Depends(require_configuration)])
+async def house_habits(client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
+    """Fridge door openings, the pantry light, and the thermostat switching between heat and cool."""
+    ids = [habits.FRIDGE_DOOR, habits.PANTRY_LIGHT, habits.THERMOSTAT]
+
+    async def load() -> dict[str, Any]:
+        states = {str(entity["entity_id"]): entity for entity in await client.states()}
+        present = [entity_id for entity_id in ids if entity_id in states]
+        series = await client.history_many(present, (habits.DAYS + 1) * 24) if present else []
+        points = _points_by_entity(series, present)
+        zone = await local_time.home_zone(client.config)
+        now = time.time()
+        today = datetime.fromtimestamp(now, zone).date()
+        rule = next((item for item in rule_engine.rules if item.get("template") == "pantry-light"), None)
+        thermostat = states.get(habits.THERMOSTAT)
+        return {
+            "fridge": habits.openings(points[habits.FRIDGE_DOOR], zone, today) if habits.FRIDGE_DOOR in states else None,
+            "pantry": {
+                **habits.light_sessions(points[habits.PANTRY_LIGHT], zone, now, today),
+                "rule": None if rule is None else {"id": rule["id"], "enabled": bool(rule.get("enabled"))},
+            } if habits.PANTRY_LIGHT in states else None,
+            "thermostat": {
+                **habits.flips(points[habits.THERMOSTAT], zone, today),
+                "entityId": habits.THERMOSTAT,
+                "mode": thermostat.get("state"),
+            } if thermostat else None,
+        }
+
+    try:
+        return await slow_cache.cached("habits", HABITS_TTL_S, load)
+    except httpx.HTTPError as error:
+        raise upstream_error(error) from error
+
+
+@app.get("/api/insights/batteries", dependencies=[Depends(require_configuration)])
+async def low_batteries(client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
+    """Battery sensors at or under 30%, lowest first, with when each was last marked replaced."""
+    try:
+        states = await client.states()
+    except httpx.HTTPError as error:
+        raise upstream_error(error) from error
+    return {"batteries": habits.batteries(states, battery_log.load()), "low": habits.BATTERY_LOW}
+
+
+@app.post("/api/batteries/{entity_id}/replaced")
+async def battery_replaced(entity_id: str, client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
+    """Marks a battery replaced today (it drops off the list once the sensor reports the new level)."""
+    if not entity_id.startswith("sensor.") or len(entity_id) > 255:
+        raise HTTPException(422, "Not a battery sensor")
+    zone = await local_time.home_zone(client.config)
+    battery_log.mark(entity_id, datetime.now(zone).date())
+    try:
+        states = await client.states()
+    except httpx.HTTPError as error:
+        raise upstream_error(error) from error
+    return {"batteries": habits.batteries(states, battery_log.load()), "low": habits.BATTERY_LOW}
 
 
 def _points_by_entity(series: list[list[dict[str, Any]]], ids: list[str]) -> dict[str, list[tuple[float, str]]]:

@@ -58,6 +58,7 @@ export const dashboardSections: DashboardSection[] = [
     tiles: [],
   },
   { id: 'adguard', label: 'AdGuard', tiles: [] },
+  { id: 'habits', label: 'Habits', tiles: [] },
   {
     id: 'photos',
     label: 'Photos',

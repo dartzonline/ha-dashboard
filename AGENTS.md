@@ -57,7 +57,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **`GET /api/statistics`** returns long-term statistics for pattern analysis.
 - **Fix:** `event_bridge` now allows 64 MiB websocket messages. Before this, the registry reply was over 1 MiB, which dropped live updates.
 
-## Done on `home-os` (2.0.0-alpha.1 to alpha.10, all pushed)
+## Done on `home-os` (2.0.0-alpha.1 to alpha.11, all pushed)
 
 | Alpha | What it added |
 | --- | --- |
@@ -69,6 +69,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 | 8 | Closed known gaps:<br>• Rule and holiday-light writes need the PIN (`settings` area; run-now, skip and all-lights use `routines`).<br>• Rule waits are saved in `rules.json` and survive a restart (dropped if over 1 h late).<br>• The departure check stays quiet when an "everyone left" rule already alerted.<br>• `useDialog`: only the topmost dialog handles Escape/Tab.<br>• `DiscoveryPrompt` offers "Add to Holiday lights" for festive devices.<br>• Removed the unused `sun_switches` import from `main.py`. |
 | 9 | **Speed:**<br>• `backend/app/fast.py`: slim states/events (no `context`, `last_reported`, full `old_state`), orjson, `PrecompressedStaticFiles` (br/gz twins; gzip only via ingress; `assets/` immutable, `index.html` no-cache).<br>• `GZipMiddleware` for API replies; `ORJSONResponse` default.<br>• `HomeAssistantClient.states()` shares one in-flight fetch and a 2 s snapshot, dropped on `call_service`. Never mutate the returned entity dicts.<br>• Frontend: more `React.lazy` (sheets, Weather, World, seasonal effects), idle prefetch, React in its own chunk, `scripts/compress.mjs` after `vite build`.<br>• **AdGuard page** (`AdGuardView`) in the Menu, guest-hidden. |
 | 10 | **Parity with `main`:** `stable_import.py` + `POST /api/import/stable` (PIN `settings`, LAN-only source, GETs `/api/config` and `/api/wifi` on the stable panel) and `StableImport` card at the top of Settings on prerelease versions. Thermostat quick card restored on Home. Code-level audit found no other page, tab or card from `main` missing. Not copyable: the stable panel's HVAC run-time history (not exposed by its API). |
+| 11 | Owner-chosen features and tweaks:<br>• `habits.py` + `GET /api/insights/habits` (fridge door opens, pantry light sessions + pantry-light rule state, thermostat heat↔cool flips; 5 min cache), `GET /api/insights/batteries`, `POST /api/batteries/{id}/replaced` (`battery-log.json`).<br>• `HabitsView` page (`habits` section, guest-hidden); `AttentionChips`, `QuickScenes`, `NowPlaying`, `RoomCards`/`RoomSheet` on Home (`HomeExtras.tsx`, helpers in `homeData.ts`).<br>• `NightClock` (helpers in `nightHours.ts`): 00:00 to 06:00, after 2 min idle; touches on the clock don't count as activity so the waking tap can't fall through. |
 
 ## Still to do (known gaps and follow-ups)
 

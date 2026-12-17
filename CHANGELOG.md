@@ -3,6 +3,30 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.11 - 2026-12-16: Habits, rooms, now playing and a night clock (preview)
+
+**Habits page.** A new page in the Menu, from a week of the house's own history:
+- **Kitchen:** fridge door opens today against your usual, as a week of bars, and the pantry light:
+  minutes on today and how often it was left on. One tap turns on "turn the pantry light off 2
+  minutes after the door closes".
+- **Thermostat:** how often it switched between heat and cool, today and this week, and what to do
+  when it flip-flops.
+- **Batteries & devices:** every battery at 30% or less, lowest first, with a "Replaced" button,
+  and the devices that keep dropping off the network.
+
+**Home.**
+- **Needs attention:** chips for a nearly flat battery, a flip-flopping thermostat, the pantry
+  light left on, or a busier fridge than usual. Each opens Habits.
+- **Quick scenes:** your scenes and routines as one row of one-tap buttons.
+- **Now playing:** when a TV or speaker is playing, what's on with pause and volume. The Hatch's
+  sound machine is left out.
+- **Rooms:** live cards for each Home Assistant area with lights on, temperature and anything open
+  or unlocked. Tap one for that room's lights and switches.
+
+**Night clock.** From midnight to 6 am, after two minutes untouched, the panel shows a big, dim clock
+with the outside temperature, the home mode and whether every door is shut. A tap wakes the
+dashboard for 15 minutes, and that tap never reaches what is underneath.
+
 ## 2.0.0-alpha.10 - 2026-12-16: Bring over your settings (preview)
 
 **Copy settings from the stable panel.** The preview keeps its own data, so it started without the
