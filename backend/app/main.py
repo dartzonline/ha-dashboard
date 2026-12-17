@@ -24,7 +24,7 @@ from . import modes as home_modes
 from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
-from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, sun_switches, weather_advice, weekly
+from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
 from . import house_log, inbox
 from .storage import data_file
 from .config import load_settings

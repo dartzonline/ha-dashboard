@@ -29,10 +29,10 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from . import heartbeat, local_time, sun_switches
+from . import heartbeat, local_time, panel_lock, sun_switches
 from .atomic import write_text_atomic
 
 logger = logging.getLogger(__name__)
@@ -596,22 +596,22 @@ def build_router(
     async def holiday_lights() -> dict[str, Any]:
         return await report()
 
-    @router.put("")
+    @router.put("", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def save_holiday_lights(payload: GroupPayload) -> dict[str, Any]:
         await keeper.configure(payload)
         return await report()
 
-    @router.post("/skip")
+    @router.post("/skip", dependencies=[Depends(panel_lock.require_unlock("routines"))])
     async def skip_tonight(request: SkipRequest) -> dict[str, Any]:
         await keeper.skip(request.skip, await get_now(), await read_states())
         return await report()
 
-    @router.post("/all")
+    @router.post("/all", dependencies=[Depends(panel_lock.require_unlock("routines"))])
     async def all_lights(request: AllRequest) -> dict[str, Any]:
         failed = await keeper.all_switch(request.on, await get_now(), await read_states())
         return {**(await report()), "failed": failed}
 
-    @router.post("/members")
+    @router.post("/members", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def add_member(request: AddRequest) -> dict[str, Any]:
         """Adds a light (e.g. from the new-device approval card). Already in the group is fine."""
         try:
@@ -620,7 +620,7 @@ def build_router(
             raise HTTPException(422, str(error)) from error
         return {**(await report()), "added": added}
 
-    @router.delete("/members/{entity_id}")
+    @router.delete("/members/{entity_id}", dependencies=[Depends(panel_lock.require_unlock("settings"))])
     async def remove_member(entity_id: str) -> dict[str, Any]:
         await keeper.remove(entity_id)
         return await report()

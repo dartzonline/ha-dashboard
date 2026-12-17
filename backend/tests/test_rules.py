@@ -339,3 +339,67 @@ def test_rules_survive_a_restart(tmp_path):
     rule = pantry_rule(house)
     again = rules.RuleEngine(tmp_path / "rules.json", house.call, house.notify, house.set_mode, lambda: "home", lambda: (), post_message=None)
     assert again.find(rule["id"]) == rule
+
+
+def test_a_wait_survives_a_restart(tmp_path):
+    house = House(tmp_path)
+    house.add(
+        trigger={"type": "state", "entityId": GARAGE, "to": "closed"},
+        actions=[{"type": "wait", "minutes": 3}, {"type": "service", "entityId": FRONT, "service": "lock"}],
+    )
+    house.set(GARAGE, "open")
+    house.tick()
+    house.set(GARAGE, "closed")
+    house.tick()
+    assert house.calls == []
+    now, states = house.now, house.states
+    restarted = House(tmp_path)
+    restarted.now, restarted.states = now, states
+    assert restarted.engine.describe()[0]["waitingUntil"] is not None
+    restarted.tick()
+    restarted.tick()
+    assert restarted.calls == []
+    restarted.tick()
+    assert restarted.calls == [f"lock.lock {FRONT}"]
+    assert restarted.engine.describe()[0]["waitingUntil"] is None
+
+
+def test_a_long_overdue_wait_is_dropped_after_a_restart(tmp_path):
+    house = House(tmp_path)
+    house.add(
+        trigger={"type": "state", "entityId": GARAGE, "to": "closed"},
+        actions=[{"type": "wait", "minutes": 3}, {"type": "notify", "message": "Closed a while ago"}],
+    )
+    house.set(GARAGE, "open")
+    house.tick()
+    house.set(GARAGE, "closed")
+    house.tick()
+    restarted = House(tmp_path)
+    restarted.now, restarted.states = house.now + timedelta(hours=3), house.states
+    restarted.tick()
+    assert restarted.alerts == []
+    assert "offline" in restarted.engine.describe()[0]["lastRun"]["text"]
+
+
+def test_everyone_left_rule_and_departure_check_alert_once(tmp_path):
+    house = House(tmp_path)
+    house.engine.add(rules.rule_from_template("everyone-left") | {"enabled": True})
+    house.tick()
+    house.set(PHONE, "not_home")
+    for _ in range(12):
+        house.tick()
+    assert len(house.alerts) == 1
+    assert "Front door" in house.alerts[0][1]
+
+
+def test_departure_check_still_alerts_when_the_rule_does_not_fire(tmp_path):
+    house = House(tmp_path)
+    house.engine.add(rules.rule_from_template("everyone-left") | {"enabled": True})
+    house.set(FRONT, "locked")  # nothing unlocked or open, so the rule's condition fails
+    house.set(PANTRY_DOOR, "off")
+    house.tick()
+    house.set(PHONE, "not_home")
+    for _ in range(12):
+        house.tick()
+    assert [title for title, _ in house.alerts] == ["Everyone left"]
+    assert "Pantry light on" in house.alerts[0][1]

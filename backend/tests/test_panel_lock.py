@@ -253,3 +253,57 @@ class FakeRequest:
 def test_main_wires_the_guard():
     routes = {getattr(route, "path", ""): route for route in main.app.routes}
     assert "/api/pin/verify" in routes
+
+
+# --- rules and holiday lights ---------------------------------------------------------------
+
+def test_rule_and_holiday_light_changes_need_the_pin(lock, client, tmp_path):
+    from fastapi import FastAPI
+
+    from app import holiday_lights, rules
+
+    async def no_call(*_):
+        return None
+
+    async def states():
+        return []
+
+    async def now():
+        from datetime import datetime, timezone
+        return datetime(2026, 12, 16, 18, 0, tzinfo=timezone.utc)
+
+    engine = rules.RuleEngine(tmp_path / "rules.json", no_call, no_call, no_call, lambda: "home", lambda: (), presence_path=tmp_path / "p.json", post_message=None)
+    lights = holiday_lights.HolidayLights(tmp_path / "holiday.json", no_call, lambda: {})
+    small = FastAPI()
+    small.add_exception_handler(panel_lock.PinRequired, panel_lock.pin_required_handler)
+    small.include_router(rules.build_router(engine))
+    small.include_router(holiday_lights.build_router(lights, states, now, lambda: 0.15))
+    api = TestClient(small)
+    rule = {"name": "x", "trigger": {"type": "mode", "mode": "away"}, "actions": [{"type": "notify", "message": "hi"}]}
+
+    # No PIN set: nothing changes.
+    created = api.post("/api/rules", json=rule)
+    assert created.status_code == 200
+    rule_id = created.json()["id"]
+
+    client.put("/api/pin", json={"pin": "2468"})
+    refused = api.post("/api/rules", json=rule)
+    assert refused.status_code == 401 and refused.json() == {"detail": "pin_required", "area": "settings"}
+    assert api.put(f"/api/rules/{rule_id}/enabled", json={"enabled": True}).status_code == 401
+    assert api.delete(f"/api/rules/{rule_id}").status_code == 401
+    assert api.put("/api/rules/settings", json={"departureCheck": False}).status_code == 401
+    assert api.put("/api/holiday-lights", json={"enabled": False}).status_code == 401
+    assert api.post("/api/holiday-lights/members", json={"entityId": "switch.tree"}).status_code == 401
+    # Reading is never guarded, and "routines" (run now, skip tonight) is off by default.
+    assert api.get("/api/rules").status_code == 200
+    assert api.get("/api/holiday-lights").status_code == 200
+    assert api.post(f"/api/rules/{rule_id}/run").status_code == 200
+    assert api.post("/api/holiday-lights/skip", json={"skip": True}).status_code == 200
+
+    headers = unlock(client)
+    assert api.post("/api/rules", json=rule, headers=headers).status_code == 200
+    assert api.delete(f"/api/rules/{rule_id}", headers=headers).status_code == 200
+
+    # The child lock guards the everyday ones too.
+    client.put("/api/pin/settings", json={"childLock": True}, headers=headers)
+    assert api.post("/api/holiday-lights/skip", json={"skip": False}).status_code == 401

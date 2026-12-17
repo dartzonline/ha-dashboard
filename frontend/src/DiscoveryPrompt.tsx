@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import type { DashboardSection } from './types'
 import type { PendingDevice } from './useDiscovery'
+import { addToHolidayLights, holidayOffer } from './useHolidayLights'
 import './DiscoveryPrompt.css'
 
 interface DiscoveryPromptProps {
@@ -12,27 +13,61 @@ interface DiscoveryPromptProps {
   onUndo: (entityId: string) => Promise<void>
 }
 
+interface Added {
+  entityId: string
+  label: string
+  page: string
+  /** 'offer' shows the Holiday lights button; 'adding' and 'joined' follow a tap. */
+  holiday?: 'offer' | 'adding' | 'joined' | 'failed'
+}
+
+const SHOW_ADDED_MS = 10_000
+const SHOW_OFFER_MS = 30_000
+
 const PAGE_IDS = ['home', 'lights', 'security', 'climate', 'appliances', 'roborock', 'scenes']
 
 /**
  * A new device asks before it joins the dashboard: its name, where it was found, a suggested page
- * that can be changed, and Add or Not now. After adding, Undo stays offered for a few seconds.
+ * that can be changed, and Add or Not now. After adding, Undo stays offered for a few seconds, and a
+ * festive device (a tree, a wreath, string lights) also gets "Add to Holiday lights".
  */
 export function DiscoveryPrompt({ pending, sections, onApprove, onDismiss, onUndo }: DiscoveryPromptProps) {
   const current = pending[0]
   const [choice, setChoice] = useState<{ key: string; sectionId: string; label: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [added, setAdded] = useState<{ entityId: string; label: string; page: string } | null>(null)
+  const [added, setAdded] = useState<Added | null>(null)
 
   const pages = sections.filter((section) => PAGE_IDS.includes(section.id))
   const pageName = (id: string) => sections.find((section) => section.id === id)?.label ?? id
 
+  const updateAdded = (entityId: string, change: Partial<Added>) =>
+    setAdded((shown) => (shown?.entityId === entityId ? { ...shown, ...change } : shown))
+
+  async function joinHolidayLights(shown: Added) {
+    updateAdded(shown.entityId, { holiday: 'adding' })
+    try {
+      await addToHolidayLights(shown.entityId, shown.label.slice(0, 40))
+      updateAdded(shown.entityId, { holiday: 'joined' })
+      window.setTimeout(() => setAdded((now) => (now?.entityId === shown.entityId && now.holiday === 'joined' ? null : now)), SHOW_ADDED_MS)
+    } catch {
+      updateAdded(shown.entityId, { holiday: 'failed' })
+    }
+  }
+
   if (added) {
+    const holiday = added.holiday
     return (
       <div className="discovery-prompt glass-strong" role="status" data-swipe-ignore>
         <p className="discovery-title">Added {added.label} to {added.page}</p>
+        {holiday === 'joined' && <p className="discovery-meta">It will follow the Holiday lights schedule, sunset to sunrise.</p>}
+        {holiday === 'failed' && <p className="discovery-error" role="alert">Could not add it to Holiday lights</p>}
         <div className="discovery-actions">
+          {(holiday === 'offer' || holiday === 'adding' || holiday === 'failed') && (
+            <button type="button" className="is-primary discovery-holiday" disabled={holiday === 'adding'} onClick={() => void joinHolidayLights(added)}>
+              <Sparkles size={16} aria-hidden="true" /> Add to Holiday lights
+            </button>
+          )}
           <button type="button" onClick={() => { void onUndo(added.entityId); setAdded(null) }}>Undo</button>
           <button type="button" onClick={() => setAdded(null)}>Done</button>
         </div>
@@ -79,9 +114,14 @@ export function DiscoveryPrompt({ pending, sections, onApprove, onDismiss, onUnd
         <button type="button" className="is-primary" disabled={busy || !label.trim()} onClick={() => void act(
           () => onApprove(current.key, sectionId, label.trim()),
           () => {
-            const done = { entityId: current.entityId, label: label.trim(), page: pageName(sectionId) }
+            const done: Added = { entityId: current.entityId, label: label.trim(), page: pageName(sectionId) }
             setAdded(done)
-            window.setTimeout(() => setAdded((shown) => (shown === done ? null : shown)), 10_000)
+            const hide = (after: number) => window.setTimeout(() => setAdded((shown) => (shown?.entityId === done.entityId && shown.holiday !== 'adding' ? null : shown)), after)
+            if (!current.festive) { hide(SHOW_ADDED_MS); return }
+            void holidayOffer(done.entityId, done.label, true).then((offer) => {
+              if (offer) updateAdded(done.entityId, { holiday: 'offer' })
+              hide(offer ? SHOW_OFFER_MS : SHOW_ADDED_MS)
+            }, () => hide(SHOW_ADDED_MS))
           },
         )}>Add to dashboard</button>
         <button type="button" disabled={busy} onClick={() => void act(() => onDismiss(current.key))}>Not now</button>
