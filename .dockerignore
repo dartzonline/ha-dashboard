@@ -16,3 +16,8 @@ frontend/*.log
 
 README.md
 run.sh
+
+docs/
+.claude/
+AGENTS.md
+frontend/scripts/*.test.*

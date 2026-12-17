@@ -17,8 +17,6 @@ import { insightsSlides, rotationInterval } from './insightsSlides'
 import { useAutoRefresh } from './useAutoRefresh'
 import { useKeepAwake } from './useKeepAwake'
 import { flightsSlideCount } from './flightsSlides'
-import { ConfigPanel } from './ConfigPanel'
-import { SeasonalEffects } from './SeasonalEffects'
 import { occasionCountdown, seasonalWeather } from './seasons'
 import { MorningView, MORNING_SLIDES } from './MorningView'
 import { nextRotationSection } from './morningRotation'
@@ -26,34 +24,26 @@ import { headsUp, preferredUnits, useMorningBrief, type Advice } from './useMorn
 import { useReminders } from './useReminders'
 import { MorningRunCard, useMorningRun } from './MorningRunCard'
 import { DepartureCard } from './DepartureCard'
-import { ShareSheet } from './ShareSheet'
 import { DiscoveryPrompt } from './DiscoveryPrompt'
 import { InboxBanner, InboxButton } from './Inbox'
 import { staleTiles, useDiscovery, withDiscovered } from './useDiscovery'
 import { StaleTilePrompt } from './StaleTilePrompt'
-import { ModeSheet } from './ModeSheet'
 import { MODE_INFO } from './modeInfo'
 import { GUEST_HIDDEN_SECTIONS, useHomeMode } from './useHomeMode'
 import type { ConfigTab } from './ConfigPanel'
 import { effectivePalette, readTheme, repaintTheme, setSunUp, themePalettes } from './theme'
 import { HomeLauncher } from './HomeLauncher'
-import { EventLog } from './EventLog'
 import { PanelLockButton, PinGate } from './PinGate'
-import { GuestWelcome } from './GuestWelcome'
 import { useEventLog } from './useEventLog'
 import { PhotoBackdrop } from './PhotoBackdrop'
 import { usePhotoLibrary } from './photoLibrary'
 import { PresenceRow } from './PresenceRow'
-import { SecurityPanel } from './SecurityPanel'
 import { Sparkline } from './Sparkline'
 import { useSparkline } from './useSparkline'
-import { StateTimeline } from './StateTimeline'
 import { ConnectionStatus } from './ConnectionStatus'
 import { ThermostatKnob } from './ThermostatKnob'
 import { TrackedAircraftBadge } from './TrackedAircraftBadge'
 import { useAutoDim } from './useAutoDim'
-import { WeatherView } from './WeatherView'
-import { WorldTimeMap } from './WorldTimeMap'
 import { friendlyName } from './entityNames'
 import { formatOnDuration, isHatchLight, longRunningLights } from './longRunningLights'
 import { formatNumber, isThroughputUnit, toMbps } from './units'
@@ -64,6 +54,34 @@ import { useBackToClose } from './ui/useBackToClose'
 import { useDialog } from './ui/useDialog'
 import { useMediaQuery } from './ui/useMediaQuery'
 import { useTwoTapConfirm } from './ui/useTwoTapConfirm'
+
+// Loaded on first use so the first screen paints sooner; prefetchViews() warms the common ones
+// once the panel is idle, so the first tap on them is still instant.
+const loadWeather = () => import('./WeatherView')
+const loadConfig = () => import('./ConfigPanel')
+const loadSecurity = () => import('./SecurityPanel')
+const loadModeSheet = () => import('./ModeSheet')
+const WeatherView = lazy(() => loadWeather().then((module) => ({ default: module.WeatherView })))
+const WorldTimeMap = lazy(() => import('./WorldTimeMap').then((module) => ({ default: module.WorldTimeMap })))
+const ConfigPanel = lazy(() => loadConfig().then((module) => ({ default: module.ConfigPanel })))
+const SecurityPanel = lazy(() => loadSecurity().then((module) => ({ default: module.SecurityPanel })))
+const ModeSheet = lazy(() => loadModeSheet().then((module) => ({ default: module.ModeSheet })))
+const ShareSheet = lazy(() => import('./ShareSheet').then((module) => ({ default: module.ShareSheet })))
+const EventLog = lazy(() => import('./EventLog').then((module) => ({ default: module.EventLog })))
+const GuestWelcome = lazy(() => import('./GuestWelcome').then((module) => ({ default: module.GuestWelcome })))
+const StateTimeline = lazy(() => import('./StateTimeline').then((module) => ({ default: module.StateTimeline })))
+const SeasonalEffects = lazy(() => import('./SeasonalEffects').then((module) => ({ default: module.SeasonalEffects })))
+
+let prefetched = false
+/** Fetch the pages people open most, after the first screen is up and the tablet is idle. */
+function prefetchViews() {
+  if (prefetched) return
+  prefetched = true
+  const run = () => { for (const load of [loadWeather, loadSecurity, loadModeSheet, loadConfig]) void load().catch(() => undefined) }
+  const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback
+  if (idle) idle(run, { timeout: 8000 })
+  else window.setTimeout(run, 3000)
+}
 
 const InsightsView = lazy(() => import('./InsightsView').then((module) => ({ default: module.InsightsView })))
 const EntityHistory = lazy(() => import('./EntityHistory').then((module) => ({ default: module.EntityHistory })))
@@ -80,6 +98,7 @@ const HouseLogView = lazy(() => import('./HouseLogView').then((module) => ({ def
 const HolidayLightsView = lazy(() => import('./HolidayLightsView').then((module) => ({ default: module.HolidayLightsView })))
 const SystemView = lazy(() => import('./SystemView').then((module) => ({ default: module.SystemView })))
 const RulesView = lazy(() => import('./RulesView').then((module) => ({ default: module.RulesView })))
+const AdGuardView = lazy(() => import('./AdGuardView').then((module) => ({ default: module.AdGuardView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
 
 /** The WAN sensor is a plain on/off, so its detail sheet gets the router's throughput story instead. */
@@ -763,7 +782,7 @@ function EntityDetails({ config, entity, onService, onClose }: { config: TileCon
           </Suspense>
         )}
         {!showsNetworkHistory && !hasNumericHistory && entity && ['light', 'switch', 'lock', 'cover', 'binary_sensor', 'media_player', 'vacuum', 'fan', 'climate'].includes(domain) && (
-          <StateTimeline entityId={entity.entity_id} currentState={entity.state} formatState={(state) => formatEntityState(entity, state)} />
+          <Suspense fallback={null}><StateTimeline entityId={entity.entity_id} currentState={entity.state} formatState={(state) => formatEntityState(entity, state)} /></Suspense>
         )}
         <h3 className="detail-subheading">Details</h3>
         <div className="attribute-grid">
@@ -777,7 +796,7 @@ function EntityDetails({ config, entity, onService, onClose }: { config: TileCon
 
 /** Pages that are mostly figures and lists: the seasonal decorations fade back there so a drifting
  *  sprite never lands on top of a number someone is trying to read. Home and Morning stay lively. */
-const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'roborock', 'insights', 'energy'])
+const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'roborock', 'insights', 'energy'])
 
 /** Pages split into tabs instead of scrolling: the rotation steps through each one's tabs in turn,
  *  the way it already does for Morning and Insights. */
@@ -884,6 +903,7 @@ function App() {
     alertTimers.current.set(alert.id, timer)
   }, [addEvent])
   const { entities, health, loading, error, callService, runNightMode, connection, lastMessageAt, authFailed } = useHomeAssistant(handleStateChange)
+  useEffect(() => { if (!loading) prefetchViews() }, [loading])
   const autoDimClass = useAutoDim(entities)
   // Auto appearance follows the sun: linen by day, warm charcoal after sunset.
   const sunState = entities.get('sun.sun')?.state
@@ -1256,7 +1276,7 @@ function App() {
 
   return (
     <div className={`command-center ${autoDimClass}`.trim()}>
-      <SeasonalEffects weather={weatherForEffects} quiet={sheetOpen || DATA_PAGES.has(activeSection)} dimmed={autoDimClass !== ''} />
+      <Suspense fallback={null}><SeasonalEffects weather={weatherForEffects} quiet={sheetOpen || DATA_PAGES.has(activeSection)} dimmed={autoDimClass !== ''} /></Suspense>
       <div className="alert-stack" aria-live="polite" aria-atomic="false" data-swipe-ignore data-dialog-background>
         {alerts.map((alert) => (
           <button type="button" key={alert.id} className={`state-alert glass-strong ${alert.tone}`} onClick={() => setAlerts((current) => current.filter((item) => item.id !== alert.id))}>
@@ -1423,7 +1443,7 @@ function App() {
 
         {activeSection === 'home' && (
           <>
-            {guest && <GuestWelcome />}
+            {guest && <Suspense fallback={null}><GuestWelcome /></Suspense>}
             <HomeLauncher
               entities={entities}
               sections={dashboardSections}
@@ -1474,9 +1494,9 @@ function App() {
         {activeSection === 'insights' ? (
           lazyView('Preparing insights', <InsightsView entities={entities} series={insights.series} loading={insights.loading} slide={insightsSlide} onSelectSlide={selectInsightsSlide} energyMeterId={energyMeterId} />)
         ) : activeSection === 'world' ? (
-          <WorldTimeMap now={now} home={homePlace(entities)} />
+          lazyView('Preparing world time', <WorldTimeMap now={now} home={homePlace(entities)} />)
         ) : activeSection === 'weather' ? (
-          <WeatherView entities={entities} slide={weatherSlide} onSelectSlide={selectWeatherSlide} />
+          lazyView('Preparing weather', <WeatherView entities={entities} slide={weatherSlide} onSelectSlide={selectWeatherSlide} />)
         ) : activeSection === 'flights' ? (
           lazyView('Preparing flights', <FlightsView entities={entities} slide={flightsSlide} onSelectSlide={selectFlightsSlide} />)
         ) : activeSection === 'morning' ? (
@@ -1489,6 +1509,8 @@ function App() {
           lazyView('Loading photos', <PhotosView />)
         ) : activeSection === 'network' ? (
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
+        ) : activeSection === 'adguard' ? (
+          lazyView('Checking AdGuard', <AdGuardView entities={entities} onService={callService} />)
         ) : activeSection === 'hatch' ? (
           lazyView('Preparing Hatch', <HatchView entities={entities} onService={callService} />)
         ) : activeSection === 'log' ? (
@@ -1545,17 +1567,17 @@ function App() {
         </div>
       </main>
       {securityOpen && (
-        <SecurityPanel
+        <Suspense fallback={null}><SecurityPanel
           entities={entities}
           onInspect={(tile) => { setSecurityOpen(false); setExpandedTile(tile) }}
           onOpenSection={() => { setSecurityOpen(false); selectSection('security') }}
           onClose={() => setSecurityOpen(false)}
           now={now}
-        />
+        /></Suspense>
       )}
       {expandedTile && <EntityDetails config={expandedTile} entity={entities.get(expandedTile.entityId)} onService={callService} onClose={() => setExpandedTile(null)} />}
       {configOpen && (
-        <ConfigPanel
+        <Suspense fallback={null}><ConfigPanel
           entities={entities}
           sections={configSections}
           nightModeIndoorLights={nightModeIndoorLights}
@@ -1567,7 +1589,7 @@ function App() {
           initialTab={configTab}
           ready={configReady}
           loadError={configError}
-        />
+        /></Suspense>
       )}
       {!pendingDevices.length && !loading && entities.size > 50 && (
         <StaleTilePrompt
@@ -1579,10 +1601,10 @@ function App() {
         />
       )}
       <DiscoveryPrompt pending={pendingDevices} sections={dashboardSections} onApprove={discovery.approve} onDismiss={discovery.dismiss} onUndo={discovery.removeTile} />
-      {modeOpen && homeMode.state && <ModeSheet state={homeMode.state} entities={entities} onSetMode={homeMode.setMode} onSave={homeMode.saveSettings} onClose={() => setModeOpen(false)} />}
-      {eventLogOpen && <EventLog events={events} onClose={() => setEventLogOpen(false)} />}
+      {modeOpen && homeMode.state && <Suspense fallback={null}><ModeSheet state={homeMode.state} entities={entities} onSetMode={homeMode.setMode} onSave={homeMode.saveSettings} onClose={() => setModeOpen(false)} /></Suspense>}
+      {eventLogOpen && <Suspense fallback={null}><EventLog events={events} onClose={() => setEventLogOpen(false)} /></Suspense>}
       <PinGate />
-      {wifiOpen && <ShareSheet onClose={() => setWifiOpen(false)} onOpenSettings={() => { setWifiOpen(false); setConfigTab('wifi'); setConfigOpen(true) }} />}
+      {wifiOpen && <Suspense fallback={null}><ShareSheet onClose={() => setWifiOpen(false)} onOpenSettings={() => { setWifiOpen(false); setConfigTab('wifi'); setConfigOpen(true) }} /></Suspense>}
     </div>
   )
 }

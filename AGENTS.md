@@ -57,7 +57,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **`GET /api/statistics`** returns long-term statistics for pattern analysis.
 - **Fix:** `event_bridge` now allows 64 MiB websocket messages. Before this, the registry reply was over 1 MiB, which dropped live updates.
 
-## Done on `home-os` (2.0.0-alpha.1 to alpha.8, all pushed)
+## Done on `home-os` (2.0.0-alpha.1 to alpha.9, all pushed)
 
 | Alpha | What it added |
 | --- | --- |
@@ -67,6 +67,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 | 6 | • **Rules in plain words** (`rules.py`, `RulesView`, `RuleEditor`), starting from five templates.<br>• **Arrivals and departures** (`arrivals.py`).<br>• **Holiday lights** (`holiday_lights.py`, `HolidayLightsView`): schedules, season dates, skip tonight, and cost. The house watch leaves these lights alone.<br>• **System page** (`system_status.py`, `heartbeat.py`, `SystemView`). |
 | 7 | • **Residence 2.0 UI** (`HomeLauncher.tsx`, `index.css`, `App.tsx`, restyled pages): warm stone/linen Day and warm charcoal/brass Evening, following the sun by default.<br>• **Full-width shell:** slide-over drawer from the top-left Menu button (plus 1-tap Home return), with optional persistent rail in Settings → Theme.<br>• **Year-round & cultural themes** (`seasons.ts`, `theme.ts`, `SeasonalEffects.tsx`): Winter, Spring, Summer, Fall, Ugadi, July 4th, India Independence, Halloween, Diwali, and Holidays, with per-season customization and high-contrast daytime tints.<br>• **Weather daylight sky & polish:** daylight sky treatments, Today 8-hour strip, portaled `RuleEditor`, and System/Flights/topbar fixes. |
 | 8 | Closed known gaps:<br>• Rule and holiday-light writes need the PIN (`settings` area; run-now, skip and all-lights use `routines`).<br>• Rule waits are saved in `rules.json` and survive a restart (dropped if over 1 h late).<br>• The departure check stays quiet when an "everyone left" rule already alerted.<br>• `useDialog`: only the topmost dialog handles Escape/Tab.<br>• `DiscoveryPrompt` offers "Add to Holiday lights" for festive devices.<br>• Removed the unused `sun_switches` import from `main.py`. |
+| 9 | **Speed:**<br>• `backend/app/fast.py`: slim states/events (no `context`, `last_reported`, full `old_state`), orjson, `PrecompressedStaticFiles` (br/gz twins; gzip only via ingress; `assets/` immutable, `index.html` no-cache).<br>• `GZipMiddleware` for API replies; `ORJSONResponse` default.<br>• `HomeAssistantClient.states()` shares one in-flight fetch and a 2 s snapshot, dropped on `call_service`. Never mutate the returned entity dicts.<br>• Frontend: more `React.lazy` (sheets, Weather, World, seasonal effects), idle prefetch, React in its own chunk, `scripts/compress.mjs` after `vite build`.<br>• **AdGuard page** (`AdGuardView`) in the Menu, guest-hidden. |
 
 ## Still to do (known gaps and follow-ups)
 

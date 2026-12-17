@@ -14,9 +14,9 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, ORJSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from . import discovery as device_discovery
@@ -25,7 +25,7 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import house_log, inbox
+from . import fast, house_log, inbox
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -250,7 +250,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await close_photos_http_client()
 
 
-app = FastAPI(title="Home Panel", version=addon_version(), lifespan=lifespan)
+app = FastAPI(title="Home Panel", version=addon_version(), lifespan=lifespan, default_response_class=ORJSONResponse)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
@@ -258,6 +258,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# JSON from the API shrinks five to ten times; small replies are not worth the work. Built files
+# arrive precompressed (fast.PrecompressedStaticFiles) and pass through untouched.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 app.include_router(flights_router)
 app.include_router(photos_router)
 app.include_router(inbox.router)
@@ -575,9 +578,9 @@ async def delete_dashboard_config() -> dict[str, Any]:
 
 
 @app.get("/api/states", dependencies=[Depends(require_configuration)])
-async def states(client: HomeAssistantClient = Depends(get_client)) -> list[dict[str, Any]]:
+async def states(client: HomeAssistantClient = Depends(get_client)) -> Response:
     try:
-        return await client.states()
+        return fast.json_response(fast.slim_states(await client.states()))
     except httpx.HTTPError as error:
         raise upstream_error(error) from error
 
@@ -1900,7 +1903,8 @@ async def events(websocket: WebSocket) -> None:
     try:
         await websocket.send_json({"type": "ready", "configured": settings.configured})
         while True:
-            await websocket.send_json(await queue.get())
+            # Text frames, as before; orjson and the slimmed event make each one about a third the size.
+            await websocket.send_text(fast.dumps(fast.slim_event(await queue.get())).decode())
     except WebSocketDisconnect:
         pass
     finally:
@@ -1909,4 +1913,4 @@ async def events(websocket: WebSocket) -> None:
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if frontend_dist.is_dir():
-    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
+    app.mount("/", fast.PrecompressedStaticFiles(directory=frontend_dist, html=True), name="frontend")

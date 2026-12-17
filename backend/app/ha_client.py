@@ -1,3 +1,5 @@
+import asyncio
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -33,10 +35,35 @@ class HomeAssistantClient:
         except httpx.HTTPError:
             return False
 
+    # Twenty-odd features read every state (about a thousand entities, ~0.5 MB from Home Assistant).
+    # When the panel opens, several of those run at once; they now share one fetch, and a snapshot
+    # under STATES_TTL_S old is reused. A service call drops the snapshot, so a read right after a
+    # tap sees the change. Callers get their own list but share the entity dicts: never mutate them.
+    STATES_TTL_S = 2.0
+
     async def states(self) -> list[dict[str, Any]]:
+        cached = getattr(self, "_states_cache", None)
+        if cached is not None and time.monotonic() - cached[0] < self.STATES_TTL_S:
+            return list(cached[1])
+        pending: asyncio.Future[list[dict[str, Any]]] | None = getattr(self, "_states_pending", None)
+        if pending is None or pending.done():
+            pending = asyncio.ensure_future(self._fetch_states())
+            self._states_pending = pending
+        return list(await asyncio.shield(pending))
+
+    async def _fetch_states(self) -> list[dict[str, Any]]:
+        generation = getattr(self, "_states_generation", 0)
         response = await self.client.get("/api/states")
         response.raise_for_status()
-        return response.json()
+        states = response.json()
+        if generation == getattr(self, "_states_generation", 0):
+            self._states_cache = (time.monotonic(), states)
+        return states
+
+    def forget_states(self) -> None:
+        """Drop the shared snapshot (after anything that changes the house)."""
+        self._states_cache = None
+        self._states_generation = getattr(self, "_states_generation", 0) + 1
 
     async def state(self, entity_id: str) -> dict[str, Any]:
         response = await self.client.get(f"/api/states/{entity_id}")
@@ -46,7 +73,10 @@ class HomeAssistantClient:
     async def call_service(
         self, domain: str, service: str, data: dict[str, Any]
     ) -> list[dict[str, Any]]:
-        response = await self.client.post(f"/api/services/{domain}/{service}", json=data)
+        try:
+            response = await self.client.post(f"/api/services/{domain}/{service}", json=data)
+        finally:
+            self.forget_states()
         response.raise_for_status()
         return response.json()
 

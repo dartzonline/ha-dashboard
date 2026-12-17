@@ -22,6 +22,8 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/app ./backend/app
 COPY backend/addon_entrypoint.py ./backend/addon_entrypoint.py
+# Compiled once here instead of on every start (PYTHONDONTWRITEBYTECODE stops runtime writes).
+RUN python -m compileall -q -j 0 backend/app backend/addon_entrypoint.py
 # main.py reads `version:` from here so the API reports the add-on's real release number.
 COPY config.yaml ./config.yaml
 # The release date shown at the top of Settings is read from the changelog's heading for this version.
