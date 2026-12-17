@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlertTriangle, ArrowDown, ArrowUp, Battery, BellRing, Bot, Ellipsis, Home, Menu, QrCode, Trash2, ChartNoAxesCombined, ChevronDown, CloudSun, Gift,
@@ -15,6 +15,11 @@ import { useInsights } from './useInsights'
 import { useDashboardConfig } from './useDashboardConfig'
 import { insightsSlides, rotationInterval } from './insightsSlides'
 import { useAutoRefresh } from './useAutoRefresh'
+import { attentionItems, useHabits } from './useHabits'
+import { AttentionChips, NowPlaying, QuickScenes, RoomCards } from './HomeExtras'
+import { getSnapshot as pinSnapshot, subscribe as pinSubscribe } from './panelLock'
+import { NightClock } from './NightClock'
+import { IDLE_MS, isNightClockHour, nightOpenings, useIdle, WAKE_MS } from './nightHours'
 import { useKeepAwake } from './useKeepAwake'
 import { flightsSlideCount } from './flightsSlides'
 import { occasionCountdown, seasonalWeather } from './seasons'
@@ -98,6 +103,7 @@ const HouseLogView = lazy(() => import('./HouseLogView').then((module) => ({ def
 const HolidayLightsView = lazy(() => import('./HolidayLightsView').then((module) => ({ default: module.HolidayLightsView })))
 const SystemView = lazy(() => import('./SystemView').then((module) => ({ default: module.SystemView })))
 const RulesView = lazy(() => import('./RulesView').then((module) => ({ default: module.RulesView })))
+const HabitsView = lazy(() => import('./HabitsView').then((module) => ({ default: module.HabitsView })))
 const AdGuardView = lazy(() => import('./AdGuardView').then((module) => ({ default: module.AdGuardView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
 
@@ -796,7 +802,7 @@ function EntityDetails({ config, entity, onService, onClose }: { config: TileCon
 
 /** Pages that are mostly figures and lists: the seasonal decorations fade back there so a drifting
  *  sprite never lands on top of a number someone is trying to read. Home and Morning stay lively. */
-const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'roborock', 'insights', 'energy'])
+const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'habits', 'roborock', 'insights', 'energy'])
 
 /** Pages split into tabs instead of scrolling: the rotation steps through each one's tabs in turn,
  *  the way it already does for Morning and Insights. */
@@ -965,6 +971,13 @@ function App() {
     .filter((tile) => !(activeSection === 'home' && !searchQuery.trim() && HOME_LAUNCHER_TILES.has(tile.entityId)))
     .filter((tile) => `${tile.label} ${tile.entityId}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
   const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || eventLogOpen || connectionOpen || wifiOpen
+  const habitData = useHabits()
+  const attention = useMemo(() => attentionItems(habitData.habits, habitData.batteries), [habitData.habits, habitData.batteries])
+  // The night clock: idle in the small hours, never over a sheet or the PIN pad; a tap wakes the
+  // dashboard for WAKE_MS.
+  const [idle, resetIdle] = useIdle(IDLE_MS)
+  const pinRequest = useSyncExternalStore(pinSubscribe, () => pinSnapshot().request, () => pinSnapshot().request)
+  const [wokeAt, setWokeAt] = useState(0)
 
   // Scenes is a page of buttons to press, not something to watch go by, so the unattended rotation
   // skips it. It stays in the sidebar and in swipe order — this only affects the automatic cycle.
@@ -1457,6 +1470,9 @@ function App() {
               energyRatePerKwh={energyRatePerKwh}
               seasonLabel={seasonLabel}
             />
+            {!guest && <AttentionChips items={attention} onOpen={() => selectSection('habits')} />}
+            <NowPlaying entities={entities} onService={callService} />
+            <QuickScenes sections={dashboardSections} entities={entities} onService={callService} />
             <MorningRunCard status={morningRun.status} onChanged={morningRun.reload} />
             {forecastHeadsUp.length > 0 && <div className="forecast-heads-up" role="status" aria-label="Forecast heads-up">
               {forecastHeadsUp.map((item) => <button type="button" key={item.id} className={`is-${item.severity}`} onClick={() => openMorningFor(item)}>
@@ -1499,6 +1515,7 @@ function App() {
             </section>
             <UtilityRail entities={entities} activeSection={activeSection} autoRotate={autoRotate} onSelect={selectSection} onInspectSecurity={() => { stopRotation(); setSecurityOpen(true) }} now={now} lightAutoOff={lightAutoOff} omit={['weather', 'security']} />
             </div>
+            <RoomCards entities={entities} onService={callService} />
           </>
         )}
 
@@ -1521,6 +1538,8 @@ function App() {
           lazyView('Loading photos', <PhotosView />)
         ) : activeSection === 'network' ? (
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
+        ) : activeSection === 'habits' ? (
+          lazyView('Reading the house\'s habits', <HabitsView />)
         ) : activeSection === 'adguard' ? (
           lazyView('Checking AdGuard', <AdGuardView entities={entities} onService={callService} />)
         ) : activeSection === 'hatch' ? (
@@ -1616,6 +1635,15 @@ function App() {
       {modeOpen && homeMode.state && <Suspense fallback={null}><ModeSheet state={homeMode.state} entities={entities} onSetMode={homeMode.setMode} onSave={homeMode.saveSettings} onClose={() => setModeOpen(false)} /></Suspense>}
       {eventLogOpen && <Suspense fallback={null}><EventLog events={events} onClose={() => setEventLogOpen(false)} /></Suspense>}
       <PinGate />
+      {isNightClockHour(now) && idle && !sheetOpen && !modeOpen && !sidebarOpen && !pinRequest && now.getTime() - wokeAt > WAKE_MS && (
+        <NightClock
+          now={now}
+          outside={(() => { const value = Number(entities.get('sensor.open_weather_temperature')?.state); return Number.isFinite(value) ? value : null })()}
+          modeLabel={modeInfo?.label ?? null}
+          openings={nightOpenings(entities, (dashboardSections.find((item) => item.id === 'security')?.tiles ?? []).map((tile) => tile.entityId))}
+          onWake={() => { setWokeAt(Date.now()); resetIdle() }}
+        />
+      )}
       {wifiOpen && <Suspense fallback={null}><ShareSheet onClose={() => setWifiOpen(false)} onOpenSettings={() => { setWifiOpen(false); setConfigTab('wifi'); setConfigOpen(true) }} /></Suspense>}
     </div>
   )

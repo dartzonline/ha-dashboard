@@ -1,0 +1,36 @@
+/* Habits: kitchen, thermostat, batteries & devices. */
+.habits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--gap); }
+.habit-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--r-lg); }
+.habit-card-wide { grid-column: 1 / -1; }
+.habit-card header { display: flex; align-items: center; gap: var(--space-2); color: var(--muted); }
+.habit-card header svg { color: var(--accent); }
+.habit-card h3 { margin: 0; color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.habit-card.is-warn { box-shadow: inset 3px 0 0 var(--warn), var(--elev-1); }
+.habit-figure { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
+.habit-figure strong { color: var(--text-strong); font-size: var(--text-3xl); font-weight: 400; line-height: 1; letter-spacing: -.03em; }
+.habit-figure span { color: var(--muted); font-size: var(--text-sm); }
+.habit-bars { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 6px; height: 5.5rem; padding-bottom: 1.1rem; }
+.habit-bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.habit-bar-fill { display: block; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--accent) 38%, var(--surface-raised)); }
+.habit-bar.is-today .habit-bar-fill { background: var(--accent); }
+.habit-bar small { position: absolute; bottom: -1.1rem; left: 0; right: 0; color: var(--muted); font-size: .68rem; text-align: center; }
+.habit-usual { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed color-mix(in srgb, var(--text) 35%, transparent); margin-bottom: 1.1rem; pointer-events: none; }
+.habit-note { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
+.habit-note.is-warn { color: var(--text); }
+.habit-ok { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--text); font-size: var(--text-sm); }
+.habit-ok svg { color: var(--good, var(--accent)); }
+.habit-sub { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.habit-sub-title { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; color: var(--text); font-size: var(--text-sm); font-weight: 650; }
+.habit-sub-title svg { color: var(--accent); }
+.habit-action { align-self: flex-start; min-height: var(--tap); padding: 0 1rem; font: inherit; font-size: var(--text-sm); font-weight: 650; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: var(--r-pill); cursor: pointer; }
+.habit-action:disabled { opacity: .6; cursor: default; }
+.habit-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.habit-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: var(--space-2) var(--space-3); border-radius: var(--r-md, 12px); background: var(--surface-raised); }
+.habit-list li > svg { color: var(--muted); }
+.habit-list li.is-critical > svg, .habit-list li.is-critical strong { color: var(--danger); }
+.habit-list li.is-low > svg { color: var(--warn); }
+.habit-list-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--text-sm); font-weight: 600; }
+.habit-list-name small { overflow: hidden; color: var(--muted); font-size: var(--text-xs); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.habit-list strong { font-size: var(--text-lg); font-weight: 500; font-variant-numeric: tabular-nums; }
+.habit-list strong small { color: var(--muted); font-size: var(--text-xs); }
+.habit-list .habit-action { padding: 0 .9rem; }

@@ -25,6 +25,7 @@ export const sectionIcons: Record<string, LucideIcon> = {
   maintenance: Wrench,
   network: Wifi,
   adguard: ShieldCheck,
+  habits: Refrigerator,
   energy: Zap,
   volvo: Car,
   weather: CloudSun,
