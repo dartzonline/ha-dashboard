@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import {
   AlertTriangle, ArrowDown, ArrowUp, Battery, BellRing, Bot, Ellipsis, Home, Menu, QrCode, Trash2, ChartNoAxesCombined, ChevronDown, CloudSun, Gift,
   History, Info, KeyRound, Lightbulb, Lock, LockOpen, MonitorSmartphone, Moon, Pause, Play,
-  RotateCw, Send, Shield, SkipBack, SkipForward, Square, SunMedium, Volume2, Wifi, WifiOff, Wind,
+  RotateCw, Send, Shield, SkipBack, SkipForward, Square, SunMedium, Thermometer, Volume2, Wifi, WifiOff, Wind,
   Search, Wrench, X,
 } from 'lucide-react'
 import './App.css'
@@ -1483,6 +1483,18 @@ function App() {
                   </small>
                 </span>
                 <Lock size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="thermostat-quick glass"
+                onClick={() => selectSection('climate')}
+                aria-label="Open thermostat"
+              >
+                <span className="moment-icon thermo-accent"><Thermometer size={20} aria-hidden="true" /></span>
+                <span className="moment-copy">
+                  <strong>{thermostat ? `${Math.round(Number(thermostat.attributes.temperature ?? 70))}°` : '--°'}</strong>
+                  <small>{thermostat ? `Now ${Math.round(Number(thermostat.attributes.current_temperature ?? 0))}° · ${sentenceCase(String(thermostat.attributes.hvac_action ?? thermostat.state ?? 'idle'))}` : 'Thermostat'}</small>
+                </span>
               </button>
             </section>
             <UtilityRail entities={entities} activeSection={activeSection} autoRotate={autoRotate} onSelect={selectSection} onInspectSecurity={() => { stopRotation(); setSecurityOpen(true) }} now={now} lightAutoOff={lightAutoOff} omit={['weather', 'security']} />

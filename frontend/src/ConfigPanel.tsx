@@ -9,6 +9,7 @@ import { WifiSettings } from './WifiSettings'
 import { SecuritySettings } from './SecuritySettings'
 import { LinksSettings } from './LinksSettings'
 import { AboutLine } from './AboutLine'
+import { StableImport } from './StableImport'
 import { tabListKeyHandler } from './tablist'
 import { editableSectionIds } from './useDashboardConfig'
 import { useEntityDiscovery } from './useEntityDiscovery'
@@ -307,6 +308,7 @@ export function ConfigPanel({ entities, sections, nightModeIndoorLights, lightAu
         </header>
 
         <AboutLine />
+        <StableImport />
 
         {!ready && tab !== 'theme' && (
           <p className={loadError ? 'detail-error' : 'config-waiting'} role="status">

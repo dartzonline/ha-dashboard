@@ -1,0 +1,15 @@
+/* Top of Settings on a preview build: copy the household's settings from the stable panel. */
+.stable-import { display: flex; flex-direction: column; gap: .55rem; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-md, 14px); }
+.stable-import header { display: flex; align-items: center; gap: .5rem; }
+.stable-import header svg { color: var(--accent); }
+.stable-import header strong { flex: 1; font-size: .95rem; }
+.stable-import-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.stable-import-note { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.4; }
+.stable-import-done { display: flex; gap: .45rem; align-items: flex-start; margin: 0; font-size: .86rem; line-height: 1.4; }
+.stable-import-done svg { flex: none; margin-top: 2px; color: var(--good, var(--accent)); }
+.stable-import-field { display: flex; flex-direction: column; gap: .25rem; color: var(--muted); font-size: .76rem; font-weight: 600; }
+.stable-import-field input { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.stable-import-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.stable-import-actions button { min-height: var(--tap, 44px); padding: 0 1rem; font: inherit; font-size: .86rem; font-weight: 650; color: var(--text); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--r-pill, 999px); cursor: pointer; }
+.stable-import-actions .is-primary { color: var(--accent-ink); border-color: var(--accent); background: var(--accent); }
+.stable-import-actions button:disabled { opacity: .6; cursor: default; }
