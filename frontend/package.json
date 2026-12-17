@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.app.json --pretty false && tsc -p tsconfig.node.json --pretty false",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node scripts/compress.mjs",
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview"

@@ -3,6 +3,25 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.9 - 2026-12-16: Faster everywhere, and an AdGuard page (preview)
+
+**Faster first load.** The first screen now downloads about 130 KB instead of about 770 KB. Settings,
+Weather, World time, the Mode, Share and Security sheets, the event log and the seasonal effects load
+on first use, and the common ones are fetched in the background once the panel is idle, so the first
+tap still opens instantly. Built files are precompressed (brotli and gzip) and cached by the browser
+for a year, since each name changes with its contents; React sits in its own file, so an update
+only re-downloads the panel's own code.
+
+**Lighter live data.** The full house snapshot shrinks from about 500 KB to about 40 KB on the wire,
+by dropping fields the panel never reads and compressing API replies. Live updates are about a third
+of their old size. JSON is encoded with orjson, about ten times faster.
+
+**Less work for Home Assistant.** Features that read every state at the same moment now share one
+fetch, reused for two seconds and dropped after any device command. The add-on also compiles its
+Python once at build time instead of on every start.
+
+**AdGuard page.** AdGuard Home has its own page in the Menu again (it is still a tab on Network).
+
 ## 2.0.0-alpha.8 - 2026-12-16: Closing the known gaps (preview)
 
 **PIN covers Rules and Holiday lights.** With a PIN set, adding, changing, switching on or off and

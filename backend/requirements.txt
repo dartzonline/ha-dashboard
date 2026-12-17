@@ -5,3 +5,4 @@ python-multipart==0.0.20
 uvicorn[standard]==0.35.0
 websockets==15.0.1
 tzdata==2026.6
+orjson==3.13.0

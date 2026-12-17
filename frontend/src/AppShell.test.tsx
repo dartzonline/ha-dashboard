@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { fallVisitors } from './FallScene'
 import { holidayVisitors } from './HolidayScene'
@@ -34,6 +34,18 @@ vi.mock('./TrackedAircraftBadge', () => ({ TrackedAircraftBadge: () => null }))
 vi.mock('./ConnectionStatus', () => ({ ConnectionStatus: () => null }))
 vi.mock('./useReminders', () => ({ useReminders: () => fixtures.reminders }))
 vi.mock('./useMorningBrief', async (original) => ({ ...(await original<typeof import('./useMorningBrief')>()), useMorningBrief: () => fixtures.morning }))
+
+// Settings and the seasonal effects load on first use (React.lazy). Load them once here, through
+// the real UI, so the tests below can check what they do without each waiting for the download.
+beforeAll(async () => {
+  const { container } = render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'All sections' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  await screen.findByRole('radio', { name: 'Halloween' }, { timeout: 10_000 })
+  await waitFor(() => expect(container.querySelector('.seasonal-effects')).not.toBeNull(), { timeout: 10_000 })
+  cleanup()
+  window.localStorage.clear()
+})
 
 // Mid-June, outside every season, so a chosen palette shows as chosen unless a test moves the date.
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 5, 15, 12)); window.history.replaceState(null, '', '/#/home'); window.sessionStorage.clear(); window.localStorage.clear(); fixtures.callService.mockClear(); fixtures.save.mockClear(); fixtures.ready = true; fixtures.morning = { brief: null, failed: false, reload: () => {} }; fixtures.reminders = { bins: null, markBinsOut: vi.fn(async () => {}) } })

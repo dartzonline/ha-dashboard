@@ -5,6 +5,18 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // React changes far less often than the panel: in its own file it stays cached across
+          // add-on updates, so an upgrade only re-downloads the app code. Only React is grouped;
+          // a wider vendor group would drag lazily-used libraries (charts) into the first load.
+          groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
