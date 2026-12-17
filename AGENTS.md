@@ -15,7 +15,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 
 ## Branch and release plan
 
-- `main` holds the stable 1.x releases. It is at **1.32.0**.
+- `main` holds the stable releases. **2.0.0** was released from `home-os` on 2026-12-16 (see the release plan below); before that it was at 1.32.0.
 - `home-os` holds the 2.0 work. It installs as a separate **preview add-on**, so it can run beside the stable panel:
   - name "Home Panel Preview"
   - slug `home_command_center_preview`
