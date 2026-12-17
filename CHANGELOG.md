@@ -3,6 +3,26 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0 - 2026-12-16: Home Panel 2.0
+
+Everything from the 2.0 previews (alpha.1 to alpha.11) in one release. Your tiles, settings and
+history carry over; the lawn lights move into Holiday lights by themselves.
+
+- **New look:** Residence 2.0, warm by day and by evening, year-round and cultural themes, and a Menu
+  drawer (the side rail can come back in Settings → Theme).
+- **Home modes:** Home, Away, Night, Guest and Vacation, with phones telling who is home, and dog-care
+  alerts on the den temperature while everyone is out.
+- **Safety:** a PIN for doors, the garage, the siren, settings, rules and Holiday lights; a child lock;
+  and a Guest mode with a welcome card.
+- **Rules in plain words**, arrivals and departures, **Holiday lights** with schedules and costs, an
+  **inbox**, a **house log** and a **System** page.
+- **Habits:** fridge, pantry light, thermostat flip-flops, low batteries and flaky devices.
+- **Home:** needs-attention chips, quick scenes, now playing, live room cards, the thermostat card,
+  and a dim **night clock** from midnight to 6 am.
+- **AdGuard** has its own page again.
+- **Faster:** the first screen downloads about a sixth of what it did, the house snapshot is about a
+  twelfth, and Home Assistant is asked for every state far less often.
+
 ## 2.0.0-alpha.11 - 2026-12-16: Habits, rooms, now playing and a night clock (preview)
 
 **Habits page.** A new page in the Menu, from a week of the house's own history:
