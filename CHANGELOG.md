@@ -3,6 +3,17 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.0-alpha.10 - 2026-12-16: Bring over your settings (preview)
+
+**Copy settings from the stable panel.** The preview keeps its own data, so it started without the
+household's settings. Settings now opens with "Bring over your settings": one tap copies guest Wi-Fi
+(with its password), quick links, Night Mode lights, the lights auto-off must never touch (the Hatch),
+bin night, the morning run, the Hatch schedule, phone alerts and the energy rate and fixed charge from
+the stable Home Panel. It only reads from the stable panel, asks for the PIN like any settings change,
+and accepts only an address on the home network. Shown on preview builds only.
+
+**Thermostat on Home again.** The thermostat quick card is back beside Night Mode on Home.
+
 ## 2.0.0-alpha.9 - 2026-12-16: Faster everywhere, and an AdGuard page (preview)
 
 **Faster first load.** The first screen now downloads about 130 KB instead of about 770 KB. Settings,

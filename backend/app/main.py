@@ -25,7 +25,7 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import fast, house_log, inbox
+from . import fast, house_log, inbox, stable_import
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -561,6 +561,23 @@ async def guest_wifi() -> JSONResponse:
 async def about_this_panel() -> dict[str, Any]:
     """The running version and the day it was released (shown at the top of Settings)."""
     return about.about(addon_version(), Path(__file__).resolve().parents[2] / "CHANGELOG.md")
+
+
+class StableImportRequest(BaseModel):
+    source: str = Field(min_length=8, max_length=200)
+
+
+@app.post("/api/import/stable", dependencies=[Depends(panel_lock.require_unlock("settings"))])
+async def import_from_stable(request: StableImportRequest) -> dict[str, Any]:
+    """Copies the household's settings from the stable Home Panel (read-only on its side)."""
+    try:
+        chosen, skipped, base = await stable_import.read_stable(request.source)
+    except stable_import.ImportRefused as error:
+        raise HTTPException(422, str(error)) from error
+    if chosen:
+        saved = save_overrides(DashboardConfigPayload(**chosen))
+        house_watch.apply_settings(house_watch.settings_from_overrides(saved))
+    return stable_import.summary(chosen, skipped, base)
 
 
 @app.get("/api/links")
