@@ -267,10 +267,60 @@ export function repaintTheme() {
   paint(sessionTheme)
 }
 
+/** Mixes two #rrggbb colours: `t` of `b` into `a`. */
+export function mixHex(a: string, b: string, t: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
+  return '#' + [0, 1, 2].map((i) => Math.round(channel(a, i) * (1 - t) + channel(b, i) * t).toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * The custom properties a palette paints, by day or night. The contrast pass (2.0.2) runs over
+ * every palette so seasons pick it up too. By day it takes the glare off the panes (linen, not
+ * paper white), deepens the stone behind them so cards separate, and firms up borders and muted
+ * text. By night it lifts panes and borders a touch off the canvas and brightens secondary text.
+ */
+export function themeTokens(paletteId: ThemePalette, day: boolean): Record<string, string> {
+  const palette = themePalettes[paletteId]
+  if (day) {
+    const base: Record<string, string> = { ...DAY_TOKENS, ...(DAY_PALETTES[paletteId] ?? {}) }
+    const surface = mixHex(base.surface, base.canvas, .4)
+    const border = mixHex(base.border, base['border-strong'], .55)
+    return {
+      ...base,
+      canvas: mixHex(base.canvas, base['border-strong'], .32),
+      'canvas-2': mixHex(base['canvas-2'], base['border-strong'], .26),
+      surface, 'surface-solid': surface, 'glass-bg': surface,
+      'glass-bg-strong': mixHex(base['glass-bg-strong'], base.canvas, .3),
+      'surface-raised': mixHex(base['surface-raised'], base['border-strong'], .18),
+      accent: mixHex(base.accent, base.text, .12),
+      'accent-soft': `color-mix(in srgb, ${base.accent} 14%, transparent)`,
+      border, 'glass-border': border,
+      'border-strong': mixHex(base['border-strong'], base.muted, .35),
+      muted: mixHex(base.muted, base.text, .3),
+      'muted-2': mixHex(base['muted-2'], base.text, .3),
+      'chart-grid': `color-mix(in srgb, ${base.muted} 20%, transparent)`,
+      'chart-axis': `color-mix(in srgb, ${base.muted} 42%, transparent)`,
+    }
+  }
+  const panel = mixHex(palette.panel, palette.text, .035)
+  return {
+    ...NIGHT_STATUS,
+    canvas: palette.canvas, 'canvas-2': palette.canvas2,
+    surface: panel, 'surface-solid': panel, 'surface-raised': palette.raised,
+    'glass-bg': panel, 'glass-bg-strong': palette.strong, 'glass-border': mixHex(palette.border, palette.edge, .3),
+    text: palette.text, 'text-strong': palette.text,
+    muted: mixHex(palette.muted, palette.text, .3), 'muted-2': mixHex(palette.muted2, palette.text, .3),
+    border: mixHex(palette.border, palette.edge, .3), 'border-strong': mixHex(palette.edge, palette.text, .12),
+    accent: palette.accent, 'accent-strong': palette.highlight, 'accent-ink': palette.ink,
+    'accent-soft': `color-mix(in srgb, ${palette.accent} 14%, transparent)`,
+    'chart-grid': `color-mix(in srgb, ${palette.muted} 14%, transparent)`,
+    'chart-axis': `color-mix(in srgb, ${palette.muted} 32%, transparent)`,
+  }
+}
+
 function paint(theme: ThemePreference) {
   const root = document.documentElement
   const paletteId = effectivePalette(theme)
-  const palette = themePalettes[paletteId]
   root.dataset.themeStyle = theme.style
   root.dataset.themePalette = paletteId
   root.dataset.themeEffects = theme.effects === false ? 'off' : 'on'
@@ -281,18 +331,7 @@ function paint(theme: ThemePreference) {
   const day = isDayAppearance(theme)
   root.dataset.appearance = day ? 'day' : 'night'
   root.style.colorScheme = day ? 'light' : 'dark'
-  const tokens: Record<string, string> = day ? { ...DAY_TOKENS, ...(DAY_PALETTES[paletteId] ?? {}) } : {
-    ...NIGHT_STATUS,
-    canvas: palette.canvas, 'canvas-2': palette.canvas2,
-    surface: palette.panel, 'surface-solid': palette.panel, 'surface-raised': palette.raised,
-    'glass-bg': palette.panel, 'glass-bg-strong': palette.strong, 'glass-border': palette.border,
-    text: palette.text, 'text-strong': palette.text, muted: palette.muted, 'muted-2': palette.muted2,
-    border: palette.border, 'border-strong': palette.edge,
-    accent: palette.accent, 'accent-strong': palette.highlight, 'accent-ink': palette.ink,
-    'accent-soft': `color-mix(in srgb, ${palette.accent} 12%, transparent)`,
-    'chart-grid': `color-mix(in srgb, ${palette.muted} 10%, transparent)`,
-    'chart-axis': `color-mix(in srgb, ${palette.muted} 24%, transparent)`,
-  }
+  const tokens = themeTokens(paletteId, day)
   for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value)
 }
 

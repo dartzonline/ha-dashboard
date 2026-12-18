@@ -341,7 +341,7 @@ main > .tab-pager { margin-top: var(--gap); }
 .overview { padding-top: var(--space-5); }
 .overview .page-frame-side, .overview .page-frame-actions { min-width: 0; }
 .overview .page-frame-actions { flex: 0 1 auto; overflow: hidden; }
-.climate-hero { display: grid; justify-items: center; padding: 12px 0 8px; border: 0; border-radius: var(--r-xl); background: radial-gradient(100% 80% at 50% 30%, color-mix(in srgb, #c7795a 14%, transparent), transparent 70%), var(--glass-bg); box-shadow: var(--glass-edge), var(--elev-1); }
+.climate-hero { display: grid; justify-items: center; padding: 12px 0 8px; border: 0; border-radius: var(--r-xl); background: radial-gradient(100% 80% at 50% 30%, color-mix(in srgb, #c7795a var(--hero-glow, 10%), transparent), transparent 70%), var(--glass-bg); box-shadow: var(--glass-edge), var(--elev-1); }
 .climate-hero .thermo-knob.size-large { width: 240px; }
 
 .entity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -417,7 +417,7 @@ main:has(.photo-backdrop) .entity-tile { --tile-bg: var(--glass-bg-strong); }
 
 /* Toggle: a 44px hit area around a 52x30 pill. The knob slides with a transform. */
 .toggle { position: absolute; z-index: 2; right: 10px; bottom: 8px; width: 64px; height: var(--tap); padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
-.toggle-track { width: 52px; height: 30px; padding: 3px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 14%, var(--surface-raised)); display: block; transition: background-color var(--dur-base) ease; }
+.toggle-track { width: 52px; height: 30px; padding: 3px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 24%, var(--surface-raised)); display: block; transition: background-color var(--dur-base) ease; }
 .toggle-knob { display: block; width: 24px; height: 24px; border-radius: 50%; background: var(--glass-bg-strong); box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / .3); transition: transform var(--dur-base) var(--ease); }
 .toggle.is-on .toggle-track { background: var(--accent); }
 .toggle.is-on .toggle-knob { transform: translateX(22px); background: var(--accent-ink); }

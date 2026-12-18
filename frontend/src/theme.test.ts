@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  applyTheme, DAY_PALETTES, DAY_TOKENS, defaultTheme, effectivePalette, isDayAppearance,
-  readTheme, repaintTheme, saveTheme, setSunUp, THEME_STORAGE_KEY, themePalettes, themeStyles,
+  applyTheme, defaultTheme, effectivePalette, isDayAppearance,
+  mixHex, readTheme, repaintTheme, saveTheme, setSunUp, THEME_STORAGE_KEY, themePalettes, themeStyles,
+  themeTokens, type ThemePalette,
 } from './theme'
 
 afterEach(() => { vi.useRealTimers() })
@@ -32,20 +33,35 @@ function contrastRatio(a: string, b: string) {
 
 describe('theme preferences', () => {
   it('keeps text and semantic status colors readable on raised panels by night and day', () => {
-    for (const palette of Object.values(themePalettes)) {
-      for (const color of [palette.text, palette.muted, palette.muted2, palette.accent, '#7fd1a8', '#e6b47a', '#f09090']) {
-        expect(contrastRatio(color, palette.raised), `${palette.label} night: ${color}`).toBeGreaterThanOrEqual(4.5)
+    for (const id of Object.keys(themePalettes) as ThemePalette[]) {
+      const night = themeTokens(id, false)
+      for (const color of [night.text, night.muted, night['muted-2'], night.accent, night.good, night.warn, night.danger]) {
+        expect(contrastRatio(color, night['surface-raised']), `${id} night: ${color}`).toBeGreaterThanOrEqual(4.5)
       }
-      expect(contrastRatio(palette.accent, palette.ink), `${palette.label} ink`).toBeGreaterThanOrEqual(4.5)
-    }
+      expect(contrastRatio(night.accent, night['accent-ink']), `${id} ink`).toBeGreaterThanOrEqual(4.5)
 
-    for (const [id, dayOverride] of Object.entries(DAY_PALETTES)) {
-      const merged = { ...DAY_TOKENS, ...dayOverride }
-      for (const color of [merged.text, merged['text-strong'], merged.muted, merged['muted-2'], merged.accent, merged.good, merged.warn, merged.danger]) {
-        expect(contrastRatio(color, merged['surface-raised']), `${id} day: ${color}`).toBeGreaterThanOrEqual(4.5)
+      const day = themeTokens(id, true)
+      for (const color of [day.text, day['text-strong'], day.muted, day['muted-2'], day.accent, day.good, day.warn, day.danger]) {
+        expect(contrastRatio(color, day['surface-raised']), `${id} day: ${color}`).toBeGreaterThanOrEqual(4.5)
       }
-      expect(contrastRatio(merged.accent, merged['accent-ink']), `${id} day ink`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(day.accent, day['accent-ink']), `${id} day ink`).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  it('separates panes from the canvas, and keeps day panes off paper white', () => {
+    for (const id of Object.keys(themePalettes) as ThemePalette[]) {
+      const day = themeTokens(id, true)
+      expect(contrastRatio(day.surface, day.canvas), `${id} day pane vs canvas`).toBeGreaterThanOrEqual(1.18)
+      expect(luminance(day.surface), `${id} day pane glare`).toBeLessThan(.93)
+      expect(contrastRatio(day.border, day.surface), `${id} day border`).toBeGreaterThanOrEqual(1.3)
+      const night = themeTokens(id, false)
+      expect(contrastRatio(night.border, night.surface), `${id} night border`).toBeGreaterThanOrEqual(1.3)
+    }
+  })
+
+  it('mixes hex colours', () => {
+    expect(mixHex('#000000', '#ffffff', .5)).toBe('#808080')
+    expect(mixHex('#123456', '#abcdef', 0)).toBe('#123456')
   })
 
   it('defaults to the 2.0 Residence theme', () => {
@@ -77,7 +93,7 @@ describe('theme preferences', () => {
         expect(readTheme()).toEqual(theme)
         expect(document.documentElement.dataset.themeStyle).toBe(style)
         expect(document.documentElement.style.getPropertyValue('--accent')).toBe(themePalettes[palette].accent)
-        expect(document.documentElement.style.getPropertyValue('--surface-solid')).toBe(themePalettes[palette].panel)
+        expect(document.documentElement.style.getPropertyValue('--surface-solid')).toBe(themeTokens(palette, false)['surface-solid'])
       }
     }
   })
@@ -147,10 +163,10 @@ describe('theme preferences', () => {
     saveTheme({ ...defaultTheme, autoSeason: false })
     setSunUp(true)
     expect(document.documentElement.dataset.appearance).toBe('day')
-    expect(document.documentElement.style.getPropertyValue('--canvas')).toBe(DAY_TOKENS.canvas)
+    expect(document.documentElement.style.getPropertyValue('--canvas')).toBe(themeTokens('residence', true).canvas)
 
     saveTheme({ ...defaultTheme, palette: 'holidays', autoSeason: false })
-    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(DAY_PALETTES.holidays?.accent)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(themeTokens('holidays', true).accent)
 
     setSunUp(false)
     expect(document.documentElement.dataset.appearance).toBe('night')

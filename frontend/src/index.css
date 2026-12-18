@@ -238,6 +238,25 @@ button:disabled:not(.toggle) {
   box-shadow: none !important;
 }
 
+/* Day contrast (2.0.2): on the light panes, a hairline and a 5% shadow left cards floating in
+   glare. By day every pane gets a drawn edge and a firmer shadow, and the decorative sheens on
+   launcher cards and the climate hero are cut back so they stop reading as gloss. */
+:root[data-appearance='day'] {
+  --hairline: color-mix(in srgb, var(--text) 13%, transparent);
+  --glass-edge: inset 0 0 0 1px var(--glass-border);
+  --elev-1: 0 1px 2px rgb(var(--shadow-rgb) / .12), 0 3px 10px rgb(var(--shadow-rgb) / .08);
+  --elev-2: 0 1px 2px rgb(var(--shadow-rgb) / .12), 0 6px 18px rgb(var(--shadow-rgb) / .11), 0 18px 36px rgb(var(--shadow-rgb) / .07);
+  --space-sheen: 9%;
+  --space-glow: 18%;
+  --hero-glow: 5%;
+  --glow-warm: #e9a64c;
+}
+/* Night: panes get a faint drawn edge too, so they do not melt into the canvas. */
+:root[data-appearance='night'] {
+  --hairline: color-mix(in srgb, var(--text) 11%, transparent);
+  --glass-edge: inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent);
+}
+
 /* ---------- Glass primitives -------------------------------------------- */
 /* .glass: a pane. .glass-strong: an opaque-enough pane for text-heavy sheets and the nav rail.
    .glass-pill: chips and small controls. Add to any element; radius comes from the element. */
