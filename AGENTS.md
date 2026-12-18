@@ -75,6 +75,7 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 ## Done on `main` after 2.0.0
 
 - **2.0.1:** every page fits the screen. Home is split into Home / Controls / Devices; tile pages, System, Habits and Volvo get screens; long lists page; Morning, Maintenance, Roborock, Weather and Flights tightened.
+- **2.0.2:** contrast pass. `themeTokens()` in `theme.ts` derives every palette's day and night tokens (day: linen panes, deeper canvas, firmer borders and muted text; night: panes and borders lifted off the canvas); `index.css` gives day panes a drawn edge and firmer shadow. `theme.test.ts` checks 4.5:1 text contrast and pane/canvas separation on the derived tokens, so tune colours there, not in the raw palettes alone.
 
 ## Still to do (known gaps and follow-ups)
 
