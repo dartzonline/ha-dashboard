@@ -10,15 +10,17 @@
 .thermo-knob svg:active { cursor: grabbing; }
 .thermo-knob svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
 
-.thermo-face { fill: var(--surface-raised); stroke: var(--hairline); stroke-width: .6; }
-.thermo-track { fill: none; stroke: color-mix(in srgb, var(--text) 10%, transparent); stroke-width: 8; stroke-linecap: round; }
+.thermo-face { fill: var(--surface-raised); stroke: var(--border-strong); stroke-width: .8; }
+/* The unfilled arc has to read against the pane by day and night, not just hint at itself. */
+.thermo-track { fill: none; stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: 8; stroke-linecap: round; }
 .thermo-progress { fill: none; stroke: var(--thermo-tone); stroke-width: 8; stroke-linecap: round; transition: stroke .3s ease; }
-.thermo-handle { fill: var(--glass-bg-strong); stroke: var(--thermo-tone); stroke-width: 2; filter: drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / .3)); }
+.thermo-handle { fill: var(--glass-bg-strong); stroke: var(--thermo-tone); stroke-width: 2.6; filter: drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / .3)); }
 
 .thermo-readout { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 2px; pointer-events: none; text-align: center; }
 .thermo-mode { display: inline-flex; align-items: center; gap: 4px; color: var(--thermo-tone); font-size: .66rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
 .thermo-readout strong { font-size: 1.9rem; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.04em; }
 .thermo-readout strong i { font-size: .55em; font-style: normal; vertical-align: top; }
+.thermo-readout strong { color: var(--text-strong); }
 .thermo-readout small { color: var(--muted); font-size: .62rem; white-space: nowrap; }
 
 /* In flow under the dial, tucked into the arc's open bottom, so both steppers get a full 44px
@@ -26,8 +28,8 @@
 .thermo-steppers { display: flex; justify-content: center; gap: 10px; margin-top: -14px; }
 .thermo-step {
   width: var(--tap); height: var(--tap); padding: 0;
-  border: 0; border-radius: 50%;
-  color: var(--text); background: var(--surface-raised); box-shadow: var(--elev-1);
+  border: 1px solid var(--border-strong); border-radius: 50%;
+  color: var(--text-strong); background: var(--surface-raised); box-shadow: var(--elev-1);
   display: grid; place-items: center;
 }
 .thermo-step:not(:disabled):hover { border-color: color-mix(in srgb, var(--thermo-tone) 45%, var(--glass-border)); }

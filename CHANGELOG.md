@@ -3,6 +3,20 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.0.2 - 2026-12-17: clearer contrast by day and night
+
+The Day look was too bright for a wall: paper-white cards on pale stone, faint dials and glossy
+colour washes. Both looks are now easier to read:
+
+- **Day:** cards are a soft linen rather than white, the background behind them is a shade deeper,
+  and every card has a drawn edge and a firmer shadow. Secondary text and borders are darker.
+- **Night:** cards, borders and secondary text sit a little further off the background.
+- **Thermostat:** the unfilled part of the dial ring, the dial's centre and the − / + buttons are
+  all clearly outlined in both looks.
+- **Less shine:** the colour washes on the Home cards and behind the climate dial are toned down,
+  and switches that are off are easier to see.
+- Seasonal and holiday colours get the same treatment.
+
 ## 2.0.1 - 2026-12-17: every page fits the screen
 
 A wall panel should be read at a glance, so no page scrolls any more. Pages that were taller than the
