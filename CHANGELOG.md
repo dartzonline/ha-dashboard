@@ -3,6 +3,12 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.1.1 - 2026-12-22: no built-in phones
+
+- **Household phones are no longer built in.** They come only from the mode sheet (the mode chip on
+  Home). After updating, open it and check that every household phone is ticked, then save. With none
+  chosen, Away never starts by itself.
+
 ## 2.1.0 - 2026-12-22: a house review, a den display and a clearer look
 
 - **House review (new, in the Menu and on Home):** once a week, and on the 1st of each month, the
@@ -238,8 +244,7 @@ or Fixed (for the MAC), or the phone renamed from "iPhone" in Settings, General,
 
 ## 2.0.0-alpha.2 - 2026-12-15: Household phones and the dog (preview)
 
-**Who counts as home.** Alex's iPhone (through the Home Assistant app) and the router's entry for the
-iPhone believed to be Sam's are the household phones from the start. Away also waits for 15
+**Who counts as home.** The household phones are chosen in the mode sheet. Away also waits for 15
 minutes with no motion indoors, so one phone dropping off the Wi-Fi never locks up with someone home.
 
 **The dog.** While Away or on Vacation the den's temperature (the office sensor) is watched. If it

@@ -1679,7 +1679,7 @@ async def _opensky_probe() -> tuple[bool, bool]:
             try:
                 probe = await client.get(
                     OPENSKY_STATES_URL,
-                    params={"lamin": 30.0, "lomin": -98.0, "lamax": 31.0, "lomax": -97.0},
+                    params={"lamin": 40.0, "lomin": -75.0, "lamax": 41.0, "lomax": -74.0},
                     headers=headers,
                     timeout=15,
                 )

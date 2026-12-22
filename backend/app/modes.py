@@ -54,9 +54,9 @@ QUIET_FOR_S = 15 * 60.0
 PET_OUT_FOR_S = 10 * 60.0
 PET_SILENT_FOR_S = 30 * 60.0
 PET_REMIND_EVERY_S = 2 * 3600.0
-# Alex's iPhone through the Home Assistant app (GPS), and the router's entry for the iPhone that comes
-# and goes like a carried phone, believed to be Sam's. Changed in the mode sheet's settings.
-DEFAULT_PHONES = ("device_tracker.alexs_iphone", "device_tracker.sams_iphone")
+# The household's phones are chosen in the mode sheet. Until then there are none, and with none the
+# panel never decides by itself that everyone has left.
+DEFAULT_PHONES: tuple[str, ...] = ()
 DEFAULT_PET_SENSOR = "sensor.office_temperature_temperature_2"
 _MOTION_CLASSES = {"motion", "occupancy", "presence"}
 # Roughly one change every 25 minutes while the vacation evening runs.

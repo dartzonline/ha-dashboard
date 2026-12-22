@@ -147,8 +147,13 @@ def test_the_dog_is_not_watched_on_vacation(tmp_path):
     assert house.keeper.state()["pet"]["watching"] is False
 
 
-def test_default_phones_are_the_households():
-    assert modes.settings_from_overrides({}).phones == modes.DEFAULT_PHONES
+def test_without_chosen_phones_the_house_is_never_away_by_itself(tmp_path):
+    settings = modes.settings_from_overrides({})
+    assert settings.phones == ()
+    keeper = House(tmp_path).keeper
+    noon = datetime(2026, 12, 15, 12, 0)
+    assert keeper.desired([], noon, 0, settings) == "home"
+    assert keeper.desired([], noon, 24 * 3600, settings) == "home"
 
 
 def test_settings_are_validated():

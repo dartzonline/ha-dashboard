@@ -31,7 +31,8 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **Rules may never unlock a door or open the garage.** The rules engine enforces this; keep it that way.
 - **UI changes need the owner's approval of screenshots before they are committed.**
 - **No page may scroll on the wall panel** (1280×800 and 1443×902, the Fire HD 10). Split a tall page into screens with `TabPager` (shell-kept slides via `TAB_SECTION_COUNTS` so rotation and the URL follow); device grids use `ui/PagedGrid`, long lists `ui/PagedList`. Measure with a read-only (GET-only) Vite preview and headless Chrome, with a notice banner showing.
-- Keep personal data (emails, GPS coordinates) out of commits, logs and outside requests.
+- Keep personal data (names, emails, GPS coordinates, device and MAC addresses) out of commits, logs and outside requests. The repo is public; use made-up names in tests.
+- Commit messages carry no AI co-author or "generated with" lines.
 - Before each alpha commit, run these checks:
   - `cd backend && pytest`
   - `cd frontend && npx tsc -b && npx vitest run && npm run build && npx eslint .`
@@ -91,8 +92,8 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **Presence setup (owner action):**
   - Give each iPhone a clear name.
   - Set Private Wi-Fi Address to Off or Fixed on the home network.
-  - Install the HA app on Sam's phone with location set to "Always".
-  - `person.resident` has looked out of date.
+  - Install the HA app on every household phone with location set to "Always".
+  - Choose the household phones in the mode sheet; none are built in, and with none Away never starts by itself.
 - **Data history:** the recorder keeps only about 10 days. Add `recorder: purge_keep_days: 90` to HA so that 1–2 month pattern analysis becomes possible.
 - **Feature ideas from the data** (suggest these to the owner before building):
   - The fridge door opens about 36 times a day.
