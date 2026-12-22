@@ -53,7 +53,7 @@
 .holiday-card { padding: 1.1rem 1.25rem; border: 0; border-radius: var(--r-lg); box-shadow: var(--glass-edge), var(--elev-1); }
 .holiday-card.is-on { background-image: radial-gradient(110% 120% at 0% 0%, color-mix(in srgb, var(--holiday-glow) 26%, transparent), transparent 65%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--holiday-glow) 55%, transparent), var(--elev-2); }
 .holiday-card.is-missing { box-shadow: inset 0 0 0 1px var(--border); }
-.holiday-card h3 { font: 400 var(--text-lg)/1.2 var(--display-font); }
+.holiday-card h3 { font: 650 var(--text-lg)/1.2 var(--display-font); }
 .holiday-figures div { border-radius: var(--r-md); }
 .holiday-figures dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .holiday-editor-group, .holiday-editor-add, .holiday-editor-list li { border: 0; border-radius: var(--r-lg); box-shadow: var(--glass-edge), var(--elev-1); }

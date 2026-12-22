@@ -9,7 +9,7 @@
 .history-chart > .state-message { flex: 1 1 auto; }
 .history-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .history-summary div { min-width: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-raised); display: flex; flex-direction: column; }
-.history-summary span { color: var(--muted); font-size: .66rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
+.history-summary span { color: var(--muted); font-size: .66rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .history-summary strong { margin-top: 2px; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 680px) {
   .entity-history { padding-inline: 12px; }

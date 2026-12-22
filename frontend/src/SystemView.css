@@ -40,7 +40,7 @@
 
 /* Residence: soft cards, serif card titles, tabular figures. */
 .system-card { padding: 1rem 1.25rem; border: 0; border-radius: var(--r-lg); box-shadow: var(--glass-edge), var(--elev-1); }
-.system-card h3, .system-column h3 { font: 400 var(--text-lg)/1.2 var(--display-font); }
+.system-card h3, .system-column h3 { font: 650 var(--text-lg)/1.2 var(--display-font); }
 .system-row dd { font-variant-numeric: tabular-nums; }
 .system-list { border: 0; border-radius: var(--r-lg); box-shadow: var(--glass-edge), var(--elev-1); }
 .system-attention button { border-radius: var(--r-pill); }

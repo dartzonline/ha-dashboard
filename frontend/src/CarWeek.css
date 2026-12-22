@@ -2,7 +2,7 @@
 .car-week .volvo-card-head { margin-bottom: 0; }
 .car-week-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .car-week-stats > div { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-raised); }
-.car-week-stats em { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-style: normal; font-weight: 650; text-transform: uppercase; letter-spacing: .02em; }
+.car-week-stats em { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-style: normal; font-weight: 650; text-transform: var(--label-case, none); letter-spacing: var(--tracking-label); }
 .car-week-stats em svg { color: var(--accent-strong); }
 .car-week-stats b { color: var(--text); font-size: 1.45rem; line-height: 1.1; font-weight: 750; }
 .car-week-stats small { color: var(--muted); font-size: .74rem; }

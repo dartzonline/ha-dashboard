@@ -30,7 +30,7 @@ li.is-cool .room-balance-bar > span { background: var(--room-cool); }
 
 .room-balance-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .room-balance-parts span { display: flex; flex-direction: column; align-items: center; padding: 3px 0; border-radius: var(--r-sm, 6px); color: var(--text); font-size: .76rem; font-variant-numeric: tabular-nums; }
-.room-balance-parts small { color: var(--muted); font-size: .64rem; text-transform: uppercase; letter-spacing: .03em; }
+.room-balance-parts small { color: var(--muted); font-size: .64rem; text-transform: var(--label-case, none); letter-spacing: var(--tracking-label); }
 .room-balance-parts span.is-worst { background: color-mix(in srgb, var(--room-cool) 18%, transparent); font-weight: 700; }
 li.is-warm .room-balance-parts span.is-worst { background: color-mix(in srgb, var(--room-warm) 16%, transparent); }
 

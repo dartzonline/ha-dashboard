@@ -16,7 +16,8 @@ import { useDashboardConfig } from './useDashboardConfig'
 import { insightsSlides, rotationInterval } from './insightsSlides'
 import { useAutoRefresh } from './useAutoRefresh'
 import { attentionItems, useHabits } from './useHabits'
-import { AttentionChips, NowPlaying, QuickScenes, RoomCards } from './HomeExtras'
+import { HomeNotices, NowPlaying, QuickScenes, RoomCards } from './HomeExtras'
+import { ReviewTeaser } from './ReviewTeaser'
 import { getSnapshot as pinSnapshot, subscribe as pinSubscribe } from './panelLock'
 import { NightClock } from './NightClock'
 import { IDLE_MS, isNightClockHour, nightOpenings, useIdle, WAKE_MS } from './nightHours'
@@ -38,6 +39,9 @@ import { GUEST_HIDDEN_SECTIONS, useHomeMode } from './useHomeMode'
 import type { ConfigTab } from './ConfigPanel'
 import { effectivePalette, readTheme, repaintTheme, setSunUp, themePalettes } from './theme'
 import { HomeLauncher } from './HomeLauncher'
+import { groupSections } from './navGroups'
+import { useReview } from './useReview'
+import { withFreshWeather } from './freshWeather'
 import { PanelLockButton, PinGate } from './PinGate'
 import { useEventLog } from './useEventLog'
 import { PhotoBackdrop } from './PhotoBackdrop'
@@ -54,7 +58,9 @@ import { formatOnDuration, isHatchLight, longRunningLights } from './longRunning
 import { formatNumber, isThroughputUnit, toMbps } from './units'
 import { clampSlide, parseShellHash, readRotationHold, shellHash, writeRotationHold } from './urlState'
 import { PageFrame } from './ui/PageFrame'
+import { SectionTitle } from './ui/sectionTitle'
 import { PagedGrid } from './ui/PagedGrid'
+import { COMPACT_ROW_PX } from './ui/paging'
 import { TabPager } from './ui/TabPager'
 import { EmptyState, LoadingState } from './ui/StateMessages'
 import { useBackToClose } from './ui/useBackToClose'
@@ -105,6 +111,7 @@ const HouseLogView = lazy(() => import('./HouseLogView').then((module) => ({ def
 const HolidayLightsView = lazy(() => import('./HolidayLightsView').then((module) => ({ default: module.HolidayLightsView })))
 const SystemView = lazy(() => import('./SystemView').then((module) => ({ default: module.SystemView })))
 const RulesView = lazy(() => import('./RulesView').then((module) => ({ default: module.RulesView })))
+const ReviewView = lazy(() => import('./ReviewView').then((module) => ({ default: module.ReviewView })))
 const HabitsView = lazy(() => import('./HabitsView').then((module) => ({ default: module.HabitsView })))
 const AdGuardView = lazy(() => import('./AdGuardView').then((module) => ({ default: module.AdGuardView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
@@ -493,7 +500,7 @@ function EntityTile({ config, entity, onService, onExpand, subtitle, noSparkline
 
   return (
     <article
-      className={`entity-tile glass ${active ? 'is-active' : ''} ${lightOn ? 'is-light-on' : ''} ${hazard ? 'is-hazard' : ''} ${config.kind === 'thermostat' ? 'is-thermostat' : ''} ${subtitle ? 'has-summary' : ''} ${offline ? 'is-unavailable' : ''}`}
+      className={`entity-tile glass ${active ? 'is-active' : ''} ${lightOn ? 'is-light-on' : ''} ${hazard ? 'is-hazard' : ''} ${config.kind === 'thermostat' ? 'is-thermostat' : ''} ${subtitle ? 'has-summary' : ''} is-${config.kind} ${showSparkline ? 'has-reading' : ''} ${offline ? 'is-unavailable' : ''}`}
     >
       {/* The whole tile is one tap/long-press target, but it cannot *be* a button: it holds real
           buttons (toggle, lock, steppers), and nested interactive controls are invalid and
@@ -804,7 +811,7 @@ function EntityDetails({ config, entity, onService, onClose }: { config: TileCon
 
 /** Pages that are mostly figures and lists: the seasonal decorations fade back there so a drifting
  *  sprite never lands on top of a number someone is trying to read. Home and Morning stay lively. */
-const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'habits', 'roborock', 'insights', 'energy'])
+const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'habits', 'review', 'roborock', 'insights', 'energy'])
 
 /** Pages split into tabs instead of scrolling: the rotation steps through each one's tabs in turn,
  *  the way it already does for Morning and Insights. */
@@ -816,7 +823,7 @@ const HOME_LAUNCHER_TILES = new Set([
   'sensor.dashboard_battery_level',
 ])
 
-const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 2, roborock: 2, habits: 2, system: 4, volvo: 2 }
+const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 2, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
 
 /**
  * Home is split into screens instead of scrolling: the launcher, then the house's controls, then
@@ -941,7 +948,10 @@ function App() {
     }, 5_000)
     alertTimers.current.set(alert.id, timer)
   }, [addEvent])
-  const { entities, health, loading, error, callService, runNightMode, connection, lastMessageAt, authFailed } = useHomeAssistant(handleStateChange)
+  const { entities: reported, health, loading, error, callService, runNightMode, connection, lastMessageAt, authFailed } = useHomeAssistant(handleStateChange)
+  // Checked against the minute, so a sensor that dies while the panel is up is noticed too.
+  const minute = Math.floor(now.getTime() / 60_000)
+  const entities = useMemo(() => withFreshWeather(reported, minute * 60_000), [reported, minute])
   useEffect(() => { if (!loading) prefetchViews() }, [loading])
   const autoDimClass = useAutoDim(entities)
   // Auto appearance follows the sun: linen by day, warm charcoal after sunset.
@@ -1021,6 +1031,7 @@ function App() {
       : []),
   ]
   const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || eventLogOpen || connectionOpen || wifiOpen
+  const review = useReview(!guest)
   const habitData = useHabits()
   const attention = useMemo(() => attentionItems(habitData.habits, habitData.batteries), [habitData.habits, habitData.batteries])
   // The night clock: idle in the small hours, never over a sheet or the PIN pad; a tap wakes the
@@ -1333,7 +1344,6 @@ function App() {
   const rotationTitle = !autoRotate
     ? 'Resume automatic page rotation'
     : `Pause automatic page rotation · next ${activeSection in SLIDE_COUNTS ? 'slide' : 'page'} in ${secondsLeft}s`
-  const SectionIcon = sectionIcons[activeSection] ?? Square
 
   const lazyView = (label: string, view: ReactNode) => <Suspense fallback={<LoadingState label={label} />}>{view}</Suspense>
 
@@ -1351,25 +1361,34 @@ function App() {
       </div>
       {sidebarOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
       {sidebarOpen && <NavigationPanel onClose={() => setSidebarOpen(false)} onInteract={keepSidebarOpen}>
-        <div className="brand" title="Home Panel"><span className="brand-mark"><Wind size={22} aria-hidden="true" /></span><span>Home / Control</span><button className="topbar-chip" type="button" aria-label="Close navigation" title="Close navigation" onClick={() => setSidebarOpen(false)}><X size={20} /></button></div>
+        <header className="menu-head">
+          <h2>All sections</h2>
+          {!guest && <button type="button" className="btn" onClick={() => { stopRotation(); setSidebarOpen(false); setEventLogOpen(true) }}><History size={18} aria-hidden="true" />Activity log</button>}
+          {!guest && <button
+            type="button"
+            className="btn"
+            onClick={() => { stopRotation(); setSidebarOpen(false); setConfigTab(undefined); setConfigOpen(true) }}
+            title="Theme, dashboard tiles, and Night Mode lights"
+          >
+            <Wrench size={18} aria-hidden="true" />Settings
+          </button>}
+          <button className="topbar-chip" type="button" aria-label="Close navigation" title="Close navigation" onClick={() => setSidebarOpen(false)}><X size={22} /></button>
+        </header>
         <nav aria-label="Dashboard sections">
-          {dashboardSections.map((item) => {
-            const NavIcon = sectionIcons[item.id] ?? Square
-            return (
-              <button type="button" key={item.id} className={item.id === activeSection ? 'active' : ''} aria-current={item.id === activeSection ? 'page' : undefined} onClick={() => selectSection(item.id)}>
-                <NavIcon size={20} aria-hidden="true" /><span>{item.label}</span>
-              </button>
-            )
-          })}
+          {groupSections(dashboardSections).map((group) => (
+            <section key={group.title} aria-label={group.title}>
+              <h3>{group.title}</h3>
+              {group.sections.map((item) => {
+                const NavIcon = sectionIcons[item.id] ?? Square
+                return (
+                  <button type="button" key={item.id} className={item.id === activeSection ? 'active' : ''} aria-current={item.id === activeSection ? 'page' : undefined} onClick={() => selectSection(item.id)}>
+                    <NavIcon size={20} aria-hidden="true" /><span>{item.label}</span>
+                  </button>
+                )
+              })}
+            </section>
+          ))}
         </nav>
-        {!guest && <button
-          type="button"
-          className="settings-button"
-          onClick={() => { stopRotation(); setSidebarOpen(false); setConfigTab(undefined); setConfigOpen(true) }}
-          title="Theme, dashboard tiles, and Night Mode lights"
-        >
-          <Wrench size={20} aria-hidden="true" /><span>Settings</span>
-        </button>}
       </NavigationPanel>}
       {showRail && (
         <nav className="app-rail" aria-label="Quick navigation" data-dialog-background>
@@ -1412,7 +1431,7 @@ function App() {
                 {modeInfo.icon}<span>{modeInfo.label}</span>
               </button>
             )}
-            <div><h1>{section.label}</h1><p className="date">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}{christmasNote && <span className="holiday-countdown"><Gift size={12} aria-hidden="true" />{christmasNote}</span>}</p></div>
+            <div><h1>{section.label}</h1><p className="date">{activeSection !== 'home' && now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}{activeSection === 'home' && christmasNote && <span className="holiday-countdown"><Gift size={12} aria-hidden="true" />{christmasNote}</span>}</p></div>
           </div>
           {/* A size container, so the banner can drop its logo and route before the callsign is cut. */}
           <div className="flight-slot"><TrackedAircraftBadge entities={entities} onOpenFlights={openFlightsSlide} /></div>
@@ -1442,7 +1461,6 @@ function App() {
                 open={connectionOpen}
                 onOpenChange={(open) => { if (open) stopRotation(); setConnectionOpen(open) }}
               />
-              {!guest && <button type="button" className="topbar-chip" onClick={() => { stopRotation(); setEventLogOpen(true) }} title="View activity log" aria-label="View activity log"><History size={18} aria-hidden="true" /></button>}
               <button
                 type="button"
                 className={`topbar-chip rotation-status ${autoRotate ? 'is-running' : 'is-paused'}`}
@@ -1519,13 +1537,9 @@ function App() {
               energyMeterId={energyMeterId}
               energyRatePerKwh={energyRatePerKwh}
               seasonLabel={seasonLabel}
+              review={guest ? undefined : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
+              notices={<HomeNotices attention={guest ? [] : attention} forecast={forecastHeadsUp} onOpenHabits={() => selectSection('habits')} onOpenForecast={openMorningFor} />}
             />
-            {!guest && <AttentionChips items={attention} onOpen={() => selectSection('habits')} />}
-            {forecastHeadsUp.length > 0 && <div className="forecast-heads-up" role="status" aria-label="Forecast heads-up">
-              {forecastHeadsUp.map((item) => <button type="button" key={item.id} className={`is-${item.severity}`} onClick={() => openMorningFor(item)}>
-                <AlertTriangle size={16} aria-hidden="true" />{item.title}
-              </button>)}
-            </div>}
           </>
         )}
         {activeSection === 'home' && homeTab === 1 && (
@@ -1573,6 +1587,7 @@ function App() {
           </div>
         )}
 
+        <SectionTitle value={section.label}>
         <div className="page-slide" key={activeSection}>
         {activeSection === 'insights' ? (
           lazyView('Preparing insights', <InsightsView entities={entities} series={insights.series} loading={insights.loading} slide={insightsSlide} onSelectSlide={selectInsightsSlide} energyMeterId={energyMeterId} />)
@@ -1592,6 +1607,8 @@ function App() {
           lazyView('Loading photos', <PhotosView />)
         ) : activeSection === 'network' ? (
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
+        ) : activeSection === 'review' ? (
+          lazyView('Opening the house review', <ReviewView review={review} slide={tabSlides.review ?? 0} onSelectSlide={(index) => selectTabSlide('review', index)} />)
         ) : activeSection === 'habits' ? (
           lazyView('Reading the house\'s habits', <HabitsView slide={tabSlides.habits ?? 0} onSelectSlide={(index) => selectTabSlide('habits', index)} />)
         ) : activeSection === 'adguard' ? (
@@ -1615,11 +1632,7 @@ function App() {
         ) : activeSection === 'home' && homeTab < HOME_TABS.length ? null : (
           <PageFrame
             className={`overview has-pane${activeSection === 'climate' && thermostat ? ' has-climate' : ''}`}
-            // Home's tiles are its devices; every other tile page is named for itself (Lights, Security…).
-            title={activeSection === 'home' ? 'Devices' : section.label}
-            icon={<SectionIcon />}
-            meta={loading ? 'Loading entities…' : `${section.tiles.filter((tile) => entities.has(tile.entityId)).length} available`}
-            actions={activeSection === 'home' ? <PresenceRow entities={entities} /> : undefined}
+            title={section.label}
           >
             {activeSection === 'climate' && thermostat && (
               <div className="climate-hero glass">
@@ -1628,12 +1641,13 @@ function App() {
             )}
             <div className="device-toolbar" data-swipe-ignore>
               <label className="device-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label={`Search ${section.label} devices`} placeholder="Search devices" value={searchQuery} onChange={(event) => { stopRotation(); setDeviceSearch({ sectionId: activeSection, query: event.target.value }) }} />{searchQuery && <button type="button" onClick={() => setDeviceSearch({ sectionId: activeSection, query: '' })} aria-label="Clear device search" title="Clear search"><X size={18} /></button>}</label>
-              <span role="status">{visibleTiles.length} {visibleTiles.length === 1 ? 'device' : 'devices'}</span>
+              {activeSection === 'home' && <PresenceRow entities={entities} />}<span role="status">{loading ? 'Loading devices…' : `${visibleTiles.length} ${visibleTiles.length === 1 ? 'device' : 'devices'}`}</span>
             </div>
             {!visibleTiles.length && <EmptyState title={searchQuery ? 'No matching devices' : 'No devices in this section'} />}
             <PagedGrid
               items={visibleTiles}
               page={pageTab - gridOffset}
+              minRow={visibleTiles.some((tile) => tile.kind !== 'toggle') ? undefined : COMPACT_ROW_PX}
               onPageCount={onGridPages}
               className={searchQuery ? 'is-filtered' : ''}
               render={(tile) => {
@@ -1654,6 +1668,7 @@ function App() {
           </PageFrame>
         )}
         </div>
+        </SectionTitle>
         {pagerTabs.length > 1 && (
           <TabPager
             label={`${section.label} screens`}

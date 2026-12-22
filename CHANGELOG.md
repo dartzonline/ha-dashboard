@@ -3,6 +3,28 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.1.0 - 2026-12-22: a house review, a den display and a clearer look
+
+- **House review (new, in the Menu and on Home):** once a week, and on the 1st of each month, the
+  panel compares the latest period with the one before and has Google's Gemini point out what is
+  interesting. Each observation sits beside the figures it rests on. **Right now** reviews the whole
+  house whenever you ask.
+  - To turn it on, put a Gemini API key in `gemini_api_key` on the add-on's Configuration tab and
+    restart. `ai_review_day` and `ai_review_hour` choose when (Sunday 18:00 if left empty).
+  - The panel keeps count of the free daily allowance and switches to another Gemini model when one
+    is used up or busy.
+  - Google receives device names, daily figures and current states. It does not receive names of
+    people, phones, locations, cameras or addresses. On Google's free tier, what is sent may be used
+    to improve its products; on a paid key it is not.
+- **Den display (new):** open `/echo-den` on an Echo Show for the clock, the den and outside
+  temperatures, and one changing card: electricity, the fridge door, the forecast, bins, the review
+  and more. Tap for the next card. It dims at night.
+- **New look:** cool mist by day, petrol-black by night. Amber now only means "on".
+- **Menu:** every section at once, in four groups. The activity log has moved there.
+- **Home** fills the screen, with the latest review and what needs attention at the foot.
+- **Tiles** lead with the device's name, and every light fits on one screen.
+- **Fixed:** the outside temperature no longer sticks when its sensor stops reporting.
+
 ## 2.0.2 - 2026-12-17: clearer contrast by day and night
 
 The Day look was too bright for a wall: paper-white cards on pale stone, faint dials and glossy

@@ -19,7 +19,7 @@
 
 .adguard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
 .adguard-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: var(--r-md); min-width: 0; }
-.adguard-stat > span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+.adguard-stat > span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-weight: 650; text-transform: var(--label-case, none); letter-spacing: var(--tracking-label); }
 .adguard-stat > span svg { color: var(--accent-strong); }
 .adguard-stat strong { color: var(--text); font-size: 1.7rem; line-height: 1.1; font-weight: 750; font-variant-numeric: tabular-nums; }
 .adguard-stat strong small { margin-left: 2px; color: var(--muted); font-size: .9rem; font-weight: 650; }

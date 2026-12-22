@@ -49,8 +49,8 @@
   color: var(--muted);
   font-size: .7rem;
   font-weight: 650;
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--label-case, none);
 }
 
 .city-weather-sheet > header h2 { margin: 3px 0 2px; font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; }

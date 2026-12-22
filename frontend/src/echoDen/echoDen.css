@@ -1,0 +1,67 @@
+/* The den's Echo Show. Everything is sized from the screen (--u), so 960x480 and 1280x800 show the
+   same picture. Plain CSS only: the display's browser may be old (no color-mix, :has or container
+   queries here). */
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../assets/fonts/manrope-latin.woff2') format('woff2');
+}
+:root { --u: min(1vw, 1.9vh); --ink: #e8f0ef; --soft: #abbcbc; --petrol: #86c5c6; --amber: #f4b75c; --line: #2a393c; }
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body { overflow: hidden; background: #0d1415; color: var(--ink); font-family: 'Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.den { height: 100%; padding: calc(var(--u) * 3.6) calc(var(--u) * 4); display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 4); cursor: pointer; }
+
+.den-clock { display: flex; flex-direction: column; min-width: 0; }
+.den-date { color: var(--soft); font-size: calc(var(--u) * 2.5); font-weight: 600; }
+.den-time { margin: auto 0; font-size: calc(var(--u) * 15.5); font-weight: 400; line-height: .95; letter-spacing: -.055em; font-variant-numeric: normal; white-space: nowrap; }
+.den-time small { margin-left: .22em; color: var(--soft); font-size: .2em; font-weight: 600; letter-spacing: 0; }
+.den-air { display: flex; gap: calc(var(--u) * 4.5); }
+.den-air dt { color: var(--soft); font-size: calc(var(--u) * 1.9); font-weight: 600; }
+.den-air dd { font-size: calc(var(--u) * 4.6); font-weight: 500; line-height: 1.15; white-space: nowrap; }
+.den-air dd small { margin-left: .5em; color: var(--soft); font-size: .44em; font-weight: 600; }
+
+.den-card { position: relative; min-width: 0; min-height: 0; padding: calc(var(--u) * 3) calc(var(--u) * 3.4) calc(var(--u) * 4.6); border-radius: calc(var(--u) * 2.6); background: #182224; display: flex; flex-direction: column; overflow: hidden; }
+.den-card article { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: turn .5s ease-out; }
+@keyframes turn { from { opacity: 0; transform: translateY(8px); } }
+.den-card h2 { color: var(--petrol); font-size: calc(var(--u) * 2); font-weight: 650; }
+.is-warn h2, .is-warn .den-value { color: var(--amber); }
+.den-value { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 7.6); font-weight: 500; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: normal; white-space: nowrap; }
+.den-value small { margin-left: .16em; color: var(--soft); font-size: .36em; font-weight: 600; letter-spacing: 0; }
+.den-card article .den-value.is-wide { font-size: calc(var(--u) * 6.6); }
+.den-title { margin-top: calc(var(--u) * .8); font-size: calc(var(--u) * 2.7); font-weight: 650; line-height: 1.22; letter-spacing: -.01em; }
+.den-detail { margin-top: calc(var(--u) * .9); color: var(--soft); font-size: calc(var(--u) * 1.95); font-weight: 500; line-height: 1.4; }
+.bars { position: relative; flex: 0 1 calc(var(--u) * 9); min-height: 0; margin-top: auto; display: flex; align-items: flex-end; gap: calc(var(--u) * .5); }
+.bars span { flex: 1; border-radius: 3px 3px 0 0; background: #3d5154; }
+.bars span.last { background: var(--petrol); }
+.is-warn .bars span.last { background: var(--amber); }
+.bars .usual { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--soft); }
+.den-dots { position: absolute; left: calc(var(--u) * 3.4); bottom: calc(var(--u) * 2.1); display: flex; gap: calc(var(--u) * .8); }
+.den-dots i { width: calc(var(--u) * .75); height: calc(var(--u) * .75); border-radius: 50%; background: #3d5154; }
+.den-dots i.on { background: var(--ink); }
+.den-alerts { margin-bottom: calc(var(--u) * 2); padding-bottom: calc(var(--u) * 1.6); border-bottom: 1px solid var(--line); display: grid; gap: calc(var(--u) * .5); }
+.den-alerts p { display: flex; align-items: center; gap: calc(var(--u) * 1.1); color: var(--amber); font-size: calc(var(--u) * 1.95); font-weight: 650; }
+.den-alerts p::before { content: ''; flex: none; width: calc(var(--u) * 1); height: calc(var(--u) * 1); border-radius: 50%; background: var(--amber); }
+.den-stale { position: absolute; right: calc(var(--u) * 3.4); bottom: calc(var(--u) * 1.6); color: var(--amber); font-size: calc(var(--u) * 1.5); font-weight: 600; }
+
+/* At night: a dim clock and nothing that moves. */
+.is-night { grid-template-columns: 1fr; }
+.is-night .den-clock { align-items: center; opacity: .42; }
+.is-night .den-time { font-size: calc(var(--u) * 22); }
+.is-night .den-card { position: absolute; right: calc(var(--u) * 4); left: calc(var(--u) * 4); bottom: calc(var(--u) * 14.5); padding: 0; border-radius: 0; background: none; opacity: .7; }
+/* A card with no bars sits in the middle of the pane, a little larger. */
+.den-card article.is-plain { justify-content: center; }
+.is-plain:not(.is-long) .den-value { font-size: calc(var(--u) * 9.4); }
+.is-plain:not(.is-long) .den-title { font-size: calc(var(--u) * 3.1); }
+.is-plain:not(.is-long) .den-detail { font-size: calc(var(--u) * 2.2); }
+.is-night .den-alerts { justify-content: center; border: 0; margin: 0; padding: 0; }
+.is-night .den-stale { display: none; }
+
+/* Stood on its side, or opened on a phone. */
+@media (orientation: portrait) {
+  :root { --u: min(1.75vw, 1vh); }
+  .den { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .den-time { margin: calc(var(--u) * 3) 0; }
+}
+@media (prefers-reduced-motion: reduce) { .den-card article { animation: none; } }

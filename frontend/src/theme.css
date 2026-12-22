@@ -18,6 +18,8 @@
   --display-font: var(--mono);
   --label-font: var(--mono);
   --heading-case: uppercase;
+  --label-case: uppercase;
+  --tracking-label: .08em;
   --clock-color: var(--accent);
   --r-sm: 8px;
   --r-md: 16px;

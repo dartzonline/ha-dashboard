@@ -22,6 +22,10 @@ interface HomeLauncherProps {
   energyMeterId: string | null
   energyRatePerKwh: number | null
   seasonLabel?: string | null
+  /** The latest line from the house review; left out in Guest mode. */
+  review?: ReactNode
+  /** What needs attention, beside the review. */
+  notices?: ReactNode
 }
 
 function greeting(hour: number) {
@@ -40,7 +44,7 @@ const deviceClass = (entity: HAEntity) => String(entity.attributes.device_class 
 const isOn = (entity: HAEntity | undefined) => Boolean(entity && ['on', 'open', 'unlocked', 'playing', 'heat', 'cool', 'heat_cool'].includes(entity.state))
 
 /** Home's lead: a greeting and the time, the house's mode, four glances, and its spaces. */
-export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSelect, onInspectSecurity, onOpenClock, energyMeterId, energyRatePerKwh, seasonLabel }: HomeLauncherProps) {
+export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSelect, onInspectSecurity, onOpenClock, energyMeterId, energyRatePerKwh, seasonLabel, review, notices }: HomeLauncherProps) {
   const all = Array.from(entities.values())
   const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const [clock, meridiem] = time.split(/\s(?=[AP]M$)/i)
@@ -143,6 +147,7 @@ export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSele
           })}
         </nav>
       )}
+      {(review || notices) && <div className="home-foot">{review}{notices}</div>}
     </section>
   )
 }

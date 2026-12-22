@@ -11,7 +11,7 @@ export type ThemeStyle = typeof themeStyles[number]
 
 export const themePalettes = {
   /* Residence: the 2.0 default. These are its evening (night) values; by day it uses DAY_TOKENS. */
-  residence: { label: 'Residence', canvas: '#151311', canvas2: '#1c1916', panel: '#211e1a', raised: '#2b2722', strong: '#1a1815', text: '#f2ece3', muted: '#c9bfb1', muted2: '#b3a898', border: '#3b362f', edge: '#6e6458', accent: '#d4ab72', highlight: '#e8cb9e', ink: '#2a1c0c' },
+  residence: { label: 'Residence', canvas: '#0d1415', canvas2: '#121b1d', panel: '#182224', raised: '#223033', strong: '#111a1c', text: '#e8f0ef', muted: '#abbcbc', muted2: '#93a6a6', border: '#2a393c', edge: '#5a6d70', accent: '#86c5c6', highlight: '#b9e2e1', ink: '#08201f' },
   winter: { label: 'Winter', canvas: '#11161c', canvas2: '#1a222b', panel: '#1e2731', raised: '#283340', strong: '#151c23', text: '#eef4f8', muted: '#bfccd8', muted2: '#a6b7c7', border: '#3e4d5e', edge: '#6f849c', accent: '#9bc7e8', highlight: '#c6e0f4', ink: '#10202e' },
   spring: { label: 'Spring', canvas: '#121814', canvas2: '#1a241d', panel: '#1f2a22', raised: '#2a382e', strong: '#161e18', text: '#eff5f0', muted: '#c2d3c6', muted2: '#a8bead', border: '#415646', edge: '#75917c', accent: '#9cd8ac', highlight: '#c5ebd0', ink: '#122618' },
   ugadi: { label: 'Ugadi', canvas: '#131912', canvas2: '#1d261a', panel: '#222d1f', raised: '#2d3b29', strong: '#171f15', text: '#f6f2e6', muted: '#d2ccb8', muted2: '#b9b49e', border: '#4a5a42', edge: '#819474', accent: '#f0c059', highlight: '#fae09a', ink: '#291d06' },
@@ -39,23 +39,24 @@ export const appearances = ['auto', 'day', 'night'] as const
 export type Appearance = typeof appearances[number]
 
 /**
- * The Day surfaces: linen panes on warm stone, ink text and a deep brass accent. Seasonal and
+ * The Day surfaces: pale mist panes on a cooler, deeper mist, ink text and a petrol accent. Neutral
+ * on purpose, so the amber of a lamp that is on is the warmest thing on the page. Seasonal and
  * occasion palettes layer subtle, high-contrast tints over these surfaces via DAY_PALETTES.
  */
 export const DAY_TOKENS = {
-  canvas: '#ebe5dc', 'canvas-2': '#f3eee7',
-  surface: '#fbf8f3', 'surface-solid': '#fbf8f3', 'surface-raised': '#f1ebe2',
-  'glass-bg': '#fbf8f3', 'glass-bg-strong': '#fffdf9', 'glass-border': '#e3dacd',
-  text: '#24201b', 'text-strong': '#15120f', muted: '#5b5349', 'muted-2': '#675e53',
-  border: '#e3dacd', 'border-strong': '#c9bba8',
-  accent: '#8a5d33', 'accent-strong': '#6c4622', 'accent-ink': '#fffaf3',
-  'accent-soft': 'color-mix(in srgb, #8a5d33 11%, transparent)',
-  good: '#2e6a4c', 'good-ink': '#fffaf3', 'good-soft': 'color-mix(in srgb, #2e6a4c 12%, transparent)',
-  warn: '#8b5714', 'warn-ink': '#fffaf3', 'warn-soft': 'color-mix(in srgb, #8b5714 12%, transparent)',
-  danger: '#a43a30', 'danger-ink': '#fffaf3', 'danger-soft': 'color-mix(in srgb, #a43a30 11%, transparent)',
-  'chart-grid': 'color-mix(in srgb, #5b5349 14%, transparent)',
-  'chart-axis': 'color-mix(in srgb, #5b5349 30%, transparent)',
-  'shadow-rgb': '74 52 28',
+  canvas: '#dfe6e6', 'canvas-2': '#eaefef',
+  surface: '#fafcfc', 'surface-solid': '#fafcfc', 'surface-raised': '#e9efef',
+  'glass-bg': '#fafcfc', 'glass-bg-strong': '#ffffff', 'glass-border': '#d3dddd',
+  text: '#16211f', 'text-strong': '#0b1413', muted: '#4c5c5c', 'muted-2': '#586868',
+  border: '#d3dddd', 'border-strong': '#b0bfc0',
+  accent: '#1f6168', 'accent-strong': '#14474d', 'accent-ink': '#f6fcfc',
+  'accent-soft': 'color-mix(in srgb, #1f6168 11%, transparent)',
+  good: '#23694a', 'good-ink': '#f6fcfc', 'good-soft': 'color-mix(in srgb, #23694a 12%, transparent)',
+  warn: '#85530c', 'warn-ink': '#fffaf3', 'warn-soft': 'color-mix(in srgb, #85530c 12%, transparent)',
+  danger: '#a8352e', 'danger-ink': '#fffaf8', 'danger-soft': 'color-mix(in srgb, #a8352e 11%, transparent)',
+  'chart-grid': 'color-mix(in srgb, #4c5c5c 14%, transparent)',
+  'chart-axis': 'color-mix(in srgb, #4c5c5c 30%, transparent)',
+  'shadow-rgb': '24 44 46',
 } as const
 
 export const DAY_PALETTES: Partial<Record<ThemePalette, Partial<Record<keyof typeof DAY_TOKENS, string>>>> = {

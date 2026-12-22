@@ -31,7 +31,7 @@ export interface HomeModeState {
 }
 
 /** Sections a guest does not see: the car, trips, photos and the house's inner workings. */
-export const GUEST_HIDDEN_SECTIONS = new Set(['volvo', 'flights', 'photos', 'network', 'adguard', 'habits', 'health', 'maintenance', 'energy', 'scenes', 'rules'])
+export const GUEST_HIDDEN_SECTIONS = new Set(['volvo', 'flights', 'photos', 'network', 'adguard', 'habits', 'review', 'health', 'maintenance', 'energy', 'scenes', 'rules'])
 
 const POLL_MS = 30_000
 const MODE_IDS = new Set(['home', 'away', 'night', 'guest', 'vacation'])

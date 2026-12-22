@@ -199,6 +199,29 @@ Two panels sit alongside that breakdown:
 
 The price is one number, `energy_rate_per_kwh` (default `0.15`). Set it in the add-on's **Configuration** tab, or as `ENERGY_RATE_PER_KWH` in `backend/.env` for native/Compose runs. You can also edit the $/kWh rate inline on the Energy page itself; that saves through `PUT /api/config` and persists like the rest of the dashboard configuration.
 
+## House review
+
+The panel can have Google's Gemini read the house's figures and point out what is interesting: weekly (this week against last), monthly on the 1st, and on demand from the **House review** page.
+
+**Set up:** create a key in Google AI Studio, put it in `gemini_api_key` on the add-on's **Configuration** tab, and restart the add-on. Elsewhere, set the matching variables:
+
+| Add-on option | Variable | If left empty |
+| --- | --- | --- |
+| `gemini_api_key` | `GEMINI_API_KEY` | The review is off |
+| `gemini_model` | `GEMINI_MODEL` | `gemini-3.8-flash, gemini-helium, gemini-3.7-flash, gemini-3.5-flash`, tried in this order |
+| `gemini_daily_limit` | `GEMINI_DAILY_LIMIT` | `20` requests a day for each model (the free allowance; raise it for a paid key) |
+| `ai_review_day` | `AI_REVIEW_DAY` | `sunday` |
+| `ai_review_hour` | `AI_REVIEW_HOUR` | `18` |
+
+- **What is sent:** device names, daily totals and averages, and current states. People's names, phones, locations, cameras, entity ids and addresses are left out (`backend/app/ai_facts.py`). On Google's free tier, what is sent may be used to improve its products; on a paid key it is not.
+- **Checked figures:** the model must name the facts behind each observation, and one that names none is dropped. The numbers and bars on each card come from Home Assistant; the sentences are Gemini's.
+- **First weeks:** Home Assistant's recorder keeps about 10 days, so the panel saves its own daily totals (`ai-daily.json`). Doors, lights and other on/off devices gain a comparison as that fills; meters and temperatures have one at once.
+- **Limits:** a review normally takes one request. The panel counts requests per model and moves to the next model when one is used up, limited or busy. It keeps the day's last 3 for the schedule and shows what is left on the page. Counts reset at midnight Pacific, when Google's do. Google counts per project, so other apps on the same project also use the allowance.
+
+## Den display (Echo Show)
+
+Open `http://<panel>:8000/echo-den` in the display's browser. It shows the clock, the den's and outside temperatures, anything needing attention, and one card that changes every 14 seconds or with a tap. It dims at night and keeps its last figures if the panel is unreachable. The page is read-only and adjusts to the screen's size.
+
 ## Weather
 
 The hourly panel shows the next 12 hours from right now, rolling past midnight into tomorrow's forecast. It previously compared a local timestamp against a UTC date, so from late afternoon onward the panel emptied out exactly when the evening forecast mattered most.

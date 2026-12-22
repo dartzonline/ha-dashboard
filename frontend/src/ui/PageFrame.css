@@ -1,5 +1,5 @@
-/* The page heading, set like a magazine section opener: a small spaced eyebrow, a serif title,
-   the page's own summary on the right, and one hairline beneath. The canvas is opaque, so the
+/* The page heading, used when a page has something to say beyond its name: a title and the page's
+   own summary on the right. The canvas is opaque, so the
    heading needs no band of its own; on photo-backdrop pages it takes the strong pane. */
 .page-frame { display: flex; flex-direction: column; min-height: 0; gap: var(--gap); }
 .page-frame-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; min-height: 52px; }
@@ -10,13 +10,16 @@
 .page-frame.tone-warn .page-frame-icon { color: var(--warn); background: var(--warn-soft); }
 .page-frame.tone-danger .page-frame-icon { color: var(--danger); background: var(--danger-soft); }
 .page-frame.tone-accent .page-frame-icon { color: var(--accent-strong); background: var(--accent-soft); }
-.page-frame-eyebrow { display: block; margin-bottom: 3px; color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.page-frame-head h2 { margin: 0; font: 400 var(--text-xl)/1.2 var(--display-font); letter-spacing: -.01em; text-transform: var(--heading-case, none); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-frame-eyebrow { display: block; margin-bottom: 3px; color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
+.page-frame-head h2 { margin: 0; font: 650 var(--text-xl)/1.2 var(--display-font); letter-spacing: -.01em; text-transform: var(--heading-case, none); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-frame.tone-danger .page-frame-head h2 { color: var(--danger); }
 .page-frame.tone-warn .page-frame-head h2 { color: var(--warn); }
 .page-frame-side { display: flex; align-items: center; gap: 14px; margin-left: auto; min-width: 0; }
 .page-frame-meta { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .page-frame-actions { display: flex; align-items: center; gap: 6px; }
+
+/* A page named only by the status bar: its summary and controls share one slim line. */
+.page-frame-line { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-height: 2rem; }
 
 /* The tone classes on .page-frame itself are only for the icon/title; the frame is not a pane. */
 .page-frame.tone-accent, .page-frame.tone-good, .page-frame.tone-warn, .page-frame.tone-danger { background: none; border: 0; }
@@ -33,9 +36,8 @@ button.glass-card:not(:disabled):hover { box-shadow: var(--glass-edge), var(--el
 }
 
 .page-frame > .page-frame-head {
-  padding: 4px 2px 10px;
+  padding: 4px 2px 0;
   border: 0;
-  border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
   box-shadow: none;

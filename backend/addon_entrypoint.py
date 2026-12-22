@@ -20,6 +20,11 @@ OPTION_ENV_MAP = {
     "airlabs_key": "AIRLABS_KEY",
     "airlabs_daily_budget": "AIRLABS_DAILY_BUDGET",
     "energy_rate_per_kwh": "ENERGY_RATE_PER_KWH",
+    "gemini_api_key": "GEMINI_API_KEY",
+    "gemini_model": "GEMINI_MODEL",
+    "gemini_daily_limit": "GEMINI_DAILY_LIMIT",
+    "ai_review_day": "AI_REVIEW_DAY",
+    "ai_review_hour": "AI_REVIEW_HOUR",
 }
 
 

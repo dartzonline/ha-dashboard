@@ -7,7 +7,7 @@
 .insight-sheet > header button { width: var(--tap); height: var(--tap); padding: 0; color: var(--muted); display: grid; place-items: center; }
 .insight-headline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); padding: 16px 0 14px; }
 .insight-headline > div { min-width: 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); display: grid; gap: 3px; }
-.insight-headline span { color: var(--muted); font-size: .7rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+.insight-headline span { color: var(--muted); font-size: .7rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .insight-headline strong { font: 750 1.05rem var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .insight-detail-chart { height: 256px; margin-bottom: 14px; padding: 10px 12px 6px; border-radius: var(--r-md); display: flex; flex-direction: column; gap: 6px; }
@@ -24,11 +24,11 @@
 .insight-explainer > span { width: 30px; height: 30px; border-radius: 50%; color: var(--accent-strong); background: var(--accent-soft); display: grid; place-items: center; }
 .insight-explainer h3 { margin: 0 0 3px; font-size: .8rem; font-weight: 700; }
 .insight-explainer p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
-.insight-subheading { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.insight-subheading { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 
 .factor-grid { margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--gap); }
 .factor-grid > div { min-width: 0; min-height: 66px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); display: grid; align-content: center; gap: 2px; }
-.factor-grid span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .66rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.factor-grid span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .66rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .factor-grid strong { font: 750 .86rem var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .factor-grid small { color: var(--muted); font-size: .72rem; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Status rides the icon beside the label plus a tinted edge; the value stays in text ink. */

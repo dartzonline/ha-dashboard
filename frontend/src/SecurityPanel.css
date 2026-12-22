@@ -5,7 +5,7 @@
 .security-group { padding: 12px; border: 1px solid var(--glass-border); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--glass-edge); }
 .security-group.tone-danger { border-color: color-mix(in srgb, var(--danger) 32%, var(--glass-border)); background-color: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
 .security-group.tone-warn { border-color: color-mix(in srgb, var(--warn) 32%, var(--glass-border)); background-color: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
-.security-group h3 { margin: 0 0 10px; padding: 0 2px; display: flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.security-group h3 { margin: 0 0 10px; padding: 0 2px; display: flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .security-group h3 em { margin-left: auto; min-width: 26px; padding: 2px 9px; border-radius: var(--r-pill); font-size: .72rem; font-style: normal; font-weight: 750; text-align: center; }
 .security-group.tone-danger h3 { color: var(--danger); }
 .security-group.tone-danger h3 em { color: var(--danger); background: var(--danger-soft); }
@@ -28,7 +28,7 @@
 .security-rows strong { font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .security-rows small { color: var(--muted); font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .security-rows svg { color: var(--muted); }
-.security-hint { color: var(--warn); font-size: .64rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.security-hint { color: var(--warn); font-size: .64rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .security-clear {
   margin: 16px 0 4px; padding: 28px 16px; border: 1px solid color-mix(in srgb, var(--good) 30%, var(--glass-border));
   border-radius: var(--r-md); color: var(--good); background: color-mix(in srgb, var(--good) 10%, var(--surface));

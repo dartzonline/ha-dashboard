@@ -14,7 +14,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, ORJSONResponse
+from fastapi.responses import FileResponse, JSONResponse, ORJSONResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
@@ -25,13 +25,14 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import fast, habits, house_log, inbox, stable_import
+from . import ai_facts, ai_review, echo_den, fast, habits, house_log, inbox, stable_import
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
 from .entity_registry import RegistrySnapshot
 from .event_bridge import EventBridge
 from .flights import close_http_client, get_http_client
+from .flights import nearby_aircraft
 from .flights import router as flights_router
 from .ha_client import HomeAssistantClient
 from .photos import close_http_client as close_photos_http_client
@@ -225,6 +226,54 @@ hatch_keeper = hatch.HatchKeeper(
 )
 
 
+daily_archive = ai_facts.DailyArchive(data_file("ai-daily.json"))
+
+
+async def archive_finished_days(today: date, zone: Any) -> None:
+    """Saves each finished day's switching before the recorder forgets it (see ai_facts)."""
+    if not daily_archive.needs(today):
+        return
+    states = await ha_client.states()
+    registry = (await registry_snapshot.get())["entities"]
+    picked = ai_facts.pick_switching(states, registry, ai_facts.Redactor(states))
+    ids = list(picked)
+    points: dict[str, list[tuple[float, str]]] = {}
+    for start in range(0, len(ids), 40):
+        batch = ids[start:start + 40]
+        points.update(_points_by_entity(await ha_client.history_many(batch, ai_facts.RECORDER_DAYS * 24), batch))
+    if ids and not any(points.values()):
+        return  # the recorder is still starting: ask again next pass rather than save an empty day
+    daily_archive.merge({entity_id: ai_facts.day_counts(points[entity_id], picked[entity_id]["on"], zone, today) for entity_id in ids}, today)
+
+
+async def gather_review(kind: str, today: date, zone: Any) -> ai_review.Gathered:
+    """Everything one AI review is written from. The names in the notes are cleaned like the facts."""
+    states = await ha_client.states()
+    registry = (await registry_snapshot.get())["entities"]
+    clean = ai_facts.Redactor(states).clean
+    notes = [f"House watch: {stat['label'].lower()}, {stat['value']} this week and {stat['previous']} last week"
+             for stat in weekly.weekly_report(house_watcher.report_journal(), house_watcher.actions, time.time())["stats"] if stat["value"] or stat["previous"]]
+    notes += [f"{clean(item.name)}: {item.detail}" for item in house_watch.findings(states)[:8]]
+    notes += [f"{clean(row['name'])} battery at {row['level']}%" for row in habits.batteries(states, battery_log.load())[:6]]
+    dropping: dict[str, Any] = {}
+    for row in (await _optional(device_dropouts(7, ha_client)) or {}).get("devices", []):
+        name = clean(row["name"])
+        # One device drops with all its settings ("Dyson", "Dyson Night Mode"): keep the first of each.
+        if row.get("kind") == "device" and not any(name.split()[:2] == other.split()[:2] for other in dropping):
+            dropping[name] = row["perDay"]
+    notes += [f"{name} drops offline about {per_day} times a day" for name, per_day in list(dropping.items())[:5]]
+    return await ai_review.gather_facts(
+        kind, today, zone, states=states, registry=registry, meter=load_overrides().get("wholeHomeEnergyEntity"),
+        fetch_statistics=fetch_statistics, archive=daily_archive, notes=notes,
+    )
+
+
+reviewer = ai_review.Reviewer(data_file("ai-reviews.json"), ai_review.Sources(
+    gather=gather_review, archive=archive_finished_days, get_zone=lambda: local_time.home_zone(ha_client.config), get_client=get_http_client,
+    announce=lambda report: inbox.post("system", "Your monthly house review is ready" if report["kind"] == "month" else "Your weekly house review is ready", report["headline"], "info", key=f"ai-review:{report['kind']}"),
+))
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     house_watch.apply_settings(house_watch.settings_from_overrides(load_overrides()))
@@ -235,12 +284,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     hatch_task = asyncio.create_task(hatch_keeper.run()) if settings.configured else None
     discovery_task = asyncio.create_task(device_finder.run()) if settings.configured else None
     log_task = asyncio.create_task(house_log.start(bridge, lambda: local_time.home_zone(ha_client.config))) if settings.configured else None
+    review_task = asyncio.create_task(reviewer.run()) if settings.configured else None
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task):
         if background is None:
             continue
         background.cancel()
@@ -302,6 +352,9 @@ def get_client() -> HomeAssistantClient:
 def require_configuration() -> None:
     if not settings.configured:
         raise HTTPException(503, "Set HA_URL and HA_TOKEN, or run as a Home Assistant add-on")
+
+
+app.include_router(ai_review.build_router(reviewer, [Depends(require_configuration)]))
 
 
 def upstream_error(error: httpx.HTTPError) -> HTTPException:
@@ -1443,6 +1496,14 @@ async def _safe(awaitable: Any) -> Any:
         return None
 
 
+async def _optional(awaitable: Any) -> Any:
+    """Like `_safe`, for an endpoint function that reports trouble as an HTTPException."""
+    try:
+        return await _safe(awaitable)
+    except HTTPException:
+        return None
+
+
 async def garage_health_now(client: HomeAssistantClient, cover_id: str, states: list[dict[str, Any]]) -> dict[str, Any]:
     async def load() -> dict[str, Any]:
         rows = await client.history(cover_id, 14 * 24)
@@ -1975,6 +2036,82 @@ async def history(
         raise upstream_error(error) from error
 
 
+def _outside_temperature(states: dict[str, dict[str, Any]], forecast: dict[str, Any] | None, imperial: bool) -> int | None:
+    """The forecast model's temperature for this hour, else the weather entity's."""
+    hourly = (forecast or {}).get("hourly") or {}
+    here = weather_advice.local_now(forecast).strftime("%Y-%m-%dT%H:00") if forecast else ""
+    if here in (hourly.get("time") or []):
+        celsius = hourly["temperature_2m"][hourly["time"].index(here)]
+        if isinstance(celsius, (int, float)):
+            return round(celsius * 9 / 5 + 32 if imperial else celsius)
+    weather = next((entity for key, entity in states.items() if key.startswith("weather.")), None)
+    value = ((weather or {}).get("attributes") or {}).get("temperature")
+    return round(value) if isinstance(value, (int, float)) else None
+
+
+async def _daily_electricity(states: list[dict[str, Any]], zone: Any) -> list[float]:
+    """kWh for the latest finished days the whole-home meter has reported, oldest first."""
+    meter = ai_facts.whole_home_meter(states, load_overrides().get("wholeHomeEnergyEntity"))
+    if meter is None:
+        return []
+    entity = next(item for item in states if item.get("entity_id") == meter)
+    scale = 0.001 if (entity.get("attributes") or {}).get("unit_of_measurement") == "Wh" else 1.0
+    stats = await slow_cache.cached(f"echo-energy:{meter}", 3600.0, lambda: fetch_statistics([meter], 16))
+    today = datetime.now(zone).date()
+    days = ai_facts.statistic_days(stats.get(meter, []), zone, {"counter": True, "scale": scale, "monthly": True})
+    return [round(days[day], 1) for day in sorted(days) if day < today][-14:]
+
+
+@app.get("/api/echo-den", dependencies=[Depends(require_configuration)])
+async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
+    """Everything the den's desk display shows, in one read-only answer (see echo_den)."""
+    try:
+        states = await client.states()
+    except httpx.HTTPError as error:
+        raise upstream_error(error) from error
+    by_id = {str(entity["entity_id"]): entity for entity in states}
+    zone = await local_time.home_zone(client.config)
+    imperial = await local_time.home_is_imperial(client.config)
+    now = datetime.now(zone)
+    location = home_location(states)
+    guest = mode_keeper.state()["mode"] == "guest"
+
+    async def overhead() -> dict[str, Any] | None:
+        found = await asyncio.wait_for(nearby_aircraft(*location, limit=1), timeout=8)
+        return (found["aircraft"] or [None])[0]
+
+    async def nothing() -> None:
+        return None
+
+    forecast, leave, habit, energy, aircraft, bin_day = await asyncio.gather(
+        _safe(weather_advice.fetch_forecast(get_http_client(), *location)) if location else nothing(),
+        # Guests see the clock, the weather and the sky, not the household's comings and goings.
+        nothing() if guest else _optional(car_departure(client)),
+        nothing() if guest else _optional(house_habits(client)),
+        nothing() if guest else _safe(_daily_electricity(states, zone)),
+        _safe(slow_cache.cached("echo-aircraft", 90.0, overhead)) if location else nothing(),
+        _safe(bins_status_now(client)),
+    )
+    days = weather_advice.week_ahead(forecast, imperial) if forecast else []
+    queries, blocked = (echo_den.number(next((entity for key, entity in by_id.items() if key.endswith(suffix)), None)) for suffix in ("adguard_home_dns_queries", "adguard_home_dns_queries_blocked"))
+    den = by_id.get(home_modes.settings_from_overrides(load_overrides()).pet_sensor)
+    temperature = echo_den.number(den)
+    today = weather_advice.today_summary(forecast, imperial) if forecast else None
+    open_long = [] if guest else [item.as_dict() for item in house_watch.findings(states) if item.rule in ("open_after_dark", "garage_open", "lock_unlocked")]
+    return {
+        "timeZone": getattr(zone, "key", None),
+        "night": mode_keeper.state()["mode"] == "night",
+        "den": None if temperature is None else {"temperature": round(temperature), "unit": (den.get("attributes") or {}).get("unit_of_measurement") or "°"},
+        "outside": {"temperature": _outside_temperature(by_id, forecast, imperial), "sky": echo_den.sky((today or {}).get("weatherCode"))},
+        "alerts": echo_den.alerts(states, open_long),
+        "cards": echo_den.build_cards(
+            now, today=today, tomorrow=days[0] if days else None, leave=leave, fridge=(habit or {}).get("fridge"), energy=energy,
+            ads=(queries, blocked) if queries is not None and blocked is not None and not guest else None, bins=bin_day,
+            report=None if guest else reviewer.latest("week"), aircraft=aircraft, imperial=imperial,
+        ),
+    }
+
+
 @app.websocket("/api/ws")
 async def events(websocket: WebSocket) -> None:
     await websocket.accept()
@@ -1992,4 +2129,13 @@ async def events(websocket: WebSocket) -> None:
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if frontend_dist.is_dir():
+    @app.get("/echo-den", include_in_schema=False)
+    async def echo_den_page() -> FileResponse:
+        """The den's Echo Show: a page of its own, a fraction of the size of the wall panel's."""
+        return FileResponse(frontend_dist / "echo-den.html", headers={"cache-control": fast.REVALIDATE})
+
+    @app.get("/echo-den/", include_in_schema=False)
+    async def echo_den_slash() -> RedirectResponse:
+        return RedirectResponse("../echo-den")  # its assets are relative, so the trailing slash would lose them
+
     app.mount("/", fast.PrecompressedStaticFiles(directory=frontend_dist, html=True), name="frontend")

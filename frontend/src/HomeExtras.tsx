@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, DoorOpen, Lightbulb, Lock, Pause, Play, Thermometer, Tv, Volume1, Volume2, X } from 'lucide-react'
+import { AlertTriangle, Check, CloudAlert, DoorOpen, Lightbulb, Lock, Pause, Play, Thermometer, Tv, Volume1, Volume2, X } from 'lucide-react'
 import { cachedJson, peekCached } from './cachedFetch'
 import type { RegistrySnapshot } from './entityClassifier'
 import { buildRooms, playingMedia, type Room } from './homeData'
@@ -7,6 +7,7 @@ import { friendlyName } from './entityNames'
 import { icons } from './icons'
 import type { DashboardSection, HAEntity } from './types'
 import { useDialog } from './ui/useDialog'
+import type { Advice } from './useMorningBrief'
 import './HomeExtras.css'
 
 type CallService = (domain: string, service: string, data: Record<string, unknown>) => Promise<unknown>
@@ -90,18 +91,36 @@ export function NowPlaying({ entities, onService }: { entities: Map<string, HAEn
   )
 }
 
-// --- Attention chips -----------------------------------------------------------------------
+// --- Notices --------------------------------------------------------------------------------
 
-export function AttentionChips({ items, onOpen }: { items: { id: string; text: string; severity: 'warn' | 'critical' }[]; onOpen: () => void }) {
-  if (!items.length) return null
+interface HomeNoticesProps {
+  attention: { id: string; text: string; severity: 'warn' | 'critical' }[]
+  forecast: Advice[]
+  onOpenHabits: () => void
+  onOpenForecast: (item: Advice) => void
+}
+
+/** What is worth acting on today: the house's own warnings, then the weather's. */
+export function HomeNotices({ attention, forecast, onOpenHabits, onOpenForecast }: HomeNoticesProps) {
   return (
-    <div className="forecast-heads-up attention-chips" role="status" aria-label="Needs attention">
-      {items.map((item) => (
-        <button type="button" key={item.id} className={`is-${item.severity}`} onClick={onOpen}>
-          <AlertTriangle size={16} aria-hidden="true" />{item.text}
-        </button>
-      ))}
-    </div>
+    <section className="home-notices" aria-label="Worth a look">
+      <h2 className="glance-label">Worth a look</h2>
+      {!attention.length && !forecast.length && <p className="home-notices-clear"><Check size={18} aria-hidden="true" />Nothing needs you right now.</p>}
+      {attention.length > 0 && (
+        <div role="status" aria-label="Needs attention">
+          {attention.slice(0, 3 - Math.min(2, forecast.length)).map((item) => (
+            <button type="button" key={item.id} className={`is-${item.severity}`} onClick={onOpenHabits}><AlertTriangle size={17} aria-hidden="true" /><span>{item.text}</span></button>
+          ))}
+        </div>
+      )}
+      {forecast.length > 0 && (
+        <div role="status" aria-label="Forecast heads-up">
+          {forecast.map((item) => (
+            <button type="button" key={item.id} className={`is-${item.severity}`} onClick={() => onOpenForecast(item)}><CloudAlert size={17} aria-hidden="true" /><span>{item.title}</span></button>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 

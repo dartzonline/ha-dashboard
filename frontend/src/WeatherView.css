@@ -53,8 +53,8 @@
   color: var(--muted);
   font-size: .7rem;
   font-weight: 650;
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--label-case, none);
 }
 
 .weather-today-band strong { font-size: .98rem; font-weight: 750; }

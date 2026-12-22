@@ -4,7 +4,7 @@
 .hatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--gap); flex: 1; min-height: 0; overflow-y: auto; }
 .hatch-card { display: flex; flex-direction: column; align-items: stretch; justify-content: space-evenly; gap: var(--space-3); padding: var(--space-5); border: 0; border-radius: var(--r-xl); box-shadow: var(--glass-edge), var(--elev-1); }
 .hatch-card:first-child { background: radial-gradient(90% 70% at 50% 35%, color-mix(in srgb, #b07f86 16%, transparent), transparent 70%), var(--glass-bg); }
-.hatch-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 400 var(--text-xl)/1.2 var(--display-font); }
+.hatch-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 650 var(--text-xl)/1.2 var(--display-font); }
 .hatch-card h3 svg { color: var(--accent); }
 .hatch-card p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
 .hatch-orb { align-self: center; display: grid; place-items: center; width: 9rem; aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--surface-raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--hairline), var(--elev-1); cursor: pointer; }

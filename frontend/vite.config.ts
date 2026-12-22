@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rolldownOptions: {
+      // Two pages: the panel, and the den's Echo Show display at /echo-den.
+      input: ['index.html', 'echo-den.html'],
       output: {
         codeSplitting: {
           // React changes far less often than the panel: in its own file it stays cached across

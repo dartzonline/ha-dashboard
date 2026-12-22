@@ -77,6 +77,12 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **2.0.1:** every page fits the screen. Home is split into Home / Controls / Devices; tile pages, System, Habits and Volvo get screens; long lists page; Morning, Maintenance, Roborock, Weather and Flights tightened.
 - **2.0.2:** contrast pass. `themeTokens()` in `theme.ts` derives every palette's day and night tokens (day: linen panes, deeper canvas, firmer borders and muted text; night: panes and borders lifted off the canvas); `index.css` gives day panes a drawn edge and firmer shadow. `theme.test.ts` checks 4.5:1 text contrast and pane/canvas separation on the derived tokens, so tune colours there, not in the raw palettes alone.
 
+- **2.1.0:** three additions and a redesign.
+  - **House review** (`ai_facts.py`, `ai_review.py`, `ReviewView`, `ReviewTeaser`): weekly, monthly and on-demand reviews by Gemini (Interactions API, `store: false`). `Redactor` strips people, addresses and ids; never send entity ids, trackers or cameras. Observations must cite facts. `ai_quota.py` counts requests per model (reset midnight Pacific) and `ask_any` falls through `gemini_model` in order. Daily totals are kept in `ai-daily.json` because the recorder only holds about 10 days.
+  - **Den display** (`echo_den.py`, `frontend/echo-den.html`, `src/echoDen/`): read-only page at `/echo-den`, its own Vite entry.
+  - **Look:** petrol for navigation, amber only for "on" (see `docs/design-system.md`). Menu groups live in `navGroups.ts`.
+  - `freshWeather.ts` swaps outdoor sensors frozen for over 3 h for the weather entity's values.
+
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.

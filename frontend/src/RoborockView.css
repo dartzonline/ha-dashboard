@@ -13,7 +13,7 @@
    look and behave pressable like the tiles in every other section. */
 .roborock-card { min-width: 0; display: flex; flex-direction: column; gap: 4px; font: inherit; cursor: pointer; }
 .roborock-card:disabled { opacity: .6; cursor: default; }
-.roborock-card-label { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+.roborock-card-label { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 650; text-transform: var(--label-case, none); letter-spacing: var(--tracking-label); }
 .roborock-card strong { font-size: 1.2rem; font-weight: 750; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roborock-card small { color: var(--muted); font-size: .74rem; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A fault has to be unmissable across a room: the pane is tinted and the value takes the tone. */
@@ -115,7 +115,7 @@
 .roborock-totals dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: .8rem; }
 .roborock-dock dl { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .roborock-dock dt,
-.roborock-totals dt { color: var(--muted); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.roborock-totals dt { color: var(--muted); font-size: .72rem; font-weight: 600; text-transform: var(--label-case, none); letter-spacing: var(--tracking-label); }
 .roborock-dock dd,
 .roborock-totals dd { margin: 0; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 

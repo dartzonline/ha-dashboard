@@ -55,8 +55,8 @@
   color: var(--muted);
   font-size: .68rem;
   font-weight: 650;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--label-case, none);
   background: linear-gradient(180deg, var(--surface-solid) 60%, transparent);
 }
 

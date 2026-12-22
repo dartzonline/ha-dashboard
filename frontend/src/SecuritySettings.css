@@ -10,5 +10,5 @@
 /* A disabled fieldset is said in words ("Set a PIN first"), never faded. */
 .security-settings fieldset:disabled .security-check { cursor: default; }
 .security-guest { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r-sm, .6rem); background: var(--surface-raised); color: var(--text); font-size: .85rem; }
-.security-settings legend { font: 400 var(--text-lg)/1.2 var(--display-font); }
+.security-settings legend { font: 650 var(--text-lg)/1.2 var(--display-font); }
 .security-guest { border-radius: var(--r-md); }

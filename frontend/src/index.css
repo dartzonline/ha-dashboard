@@ -21,31 +21,31 @@
 }
 
 /* ============================================================================
-   Residence (2.0): the panel as a well-made house's control system rather than a console.
-   Warm stone and linen by day, warm charcoal in the evening, ink type, a muted brass accent,
-   serif headings over a clean sans, tabular numerals for every reading, soft layered shadows and
-   no blur. These :root values are the evening set; theme.ts paints the palette (and the Day
+   Residence: the panel as a quiet instrument on the wall. Cool mist by day, petrol-black by
+   night, one typeface, tabular figures, matte panes. Petrol marks where you are and what you can
+   press; amber (--glow-warm) is kept for things that are on, so a lit lamp is the warmest thing on
+   the page. These :root values are the night set; theme.ts paints the palette (and the Day
    surfaces, DAY_TOKENS) over them before React mounts. Older styles live in theme.css.
    ============================================================================ */
 :root {
   /* Canvas + ink */
-  --canvas: #151311;
-  --canvas-2: #1c1916;
-  --text: #f2ece3;
-  --text-strong: #f2ece3;
-  --muted: #c9bfb1;
-  --muted-2: #b3a898;
+  --canvas: #0d1415;
+  --canvas-2: #121b1d;
+  --text: #e8f0ef;
+  --text-strong: #e8f0ef;
+  --muted: #abbcbc;
+  --muted-2: #93a6a6;
   --fg: var(--text);
 
   /* Surfaces. The .glass names are kept as the public API; they resolve to matte panes. */
-  --surface: #211e1a;
-  --surface-raised: #2b2722;
-  --surface-solid: #211e1a;
-  --border: #3b362f;
-  --border-strong: #6e6458;
-  --glass-bg: #211e1a;
-  --glass-bg-strong: #1a1815;
-  --glass-border: #3b362f;
+  --surface: #182224;
+  --surface-raised: #223033;
+  --surface-solid: #182224;
+  --border: #2a393c;
+  --border-strong: #5a6d70;
+  --glass-bg: #182224;
+  --glass-bg-strong: #111a1c;
+  --glass-border: #2a393c;
   --glass-blur: 0px;
   --glass-saturate: 100%;
   --glass-highlight: none;
@@ -61,13 +61,14 @@
   --glass-shadow: var(--elev-1);
   --shadow: var(--elev-2);
 
-  /* Accent: muted brass. Selection, current page, primary action only. */
-  --accent: #d4ab72;
-  --accent-strong: #e8cb9e;
-  --accent-soft: rgba(212, 171, 114, .12);
-  --accent-ink: #2a1c0c;
-  /* The warm light a lit lamp throws onto its card. Decorative only, never under text alone. */
-  --glow-warm: #f2b866;
+  /* Accent: petrol. Selection, current page, primary action only. */
+  --accent: #86c5c6;
+  --accent-strong: #b9e2e1;
+  --accent-soft: rgba(134, 197, 198, .13);
+  --accent-ink: #08201f;
+  /* Lamplight: this thing is on. Used for nothing else. --lamp-ink is what sits on it. */
+  --glow-warm: #f4b75c;
+  --lamp-ink: #2a1a04;
 
   /* Status: always paired with an icon or word. */
   --good: #7fd1a8;
@@ -89,8 +90,8 @@
   --chart-5: #d55181;
   --chart-6: #9085e9;
   --chart-line: var(--chart-1);
-  --chart-grid: rgba(201, 191, 177, .10);
-  --chart-axis: rgba(201, 191, 177, .24);
+  --chart-grid: rgba(171, 188, 188, .12);
+  --chart-axis: rgba(171, 188, 188, .26);
   --chart-ink: var(--muted);
 
   /* Rail */
@@ -102,9 +103,9 @@
   /* Radius scale */
   --r-xs: 6px;
   --r-sm: 12px;
-  --r-md: 18px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
   --r-pill: 999px;
 
   /* Spacing scale (4px rhythm) */
@@ -128,7 +129,7 @@
   --text-2xl: 1.8rem;
   --text-3xl: 2.5rem;
   --text-display: 4.2rem;
-  --tracking-label: .12em;
+  --tracking-label: 0;
 
   /* Motion: transform and opacity only. */
   --dur-fast: 120ms;
@@ -141,17 +142,16 @@
   --focus: var(--accent);
   --focus-ring: 0 0 0 3px var(--canvas), 0 0 0 5px var(--focus);
 
-  /* Faces. Serif headings come from the system (Iowan / Palatino / Noto Serif / Georgia) so
-     nothing is fetched; Manrope is self-hosted. Readings use tabular figures everywhere. */
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+  /* Faces. Manrope is self-hosted, so nothing is fetched. */
   --sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --code: ui-monospace, 'SF Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   /* `--mono` was the retro readings face; Residence reads numbers in the sans with tabular
      figures. Retro and Retro / Modern put Space Mono back (theme.css). */
   --mono: var(--sans);
-  --display-font: var(--serif);
+  --display-font: var(--sans);
   --label-font: var(--sans);
   --heading-case: none;
+  --label-case: none;
   --clock-color: var(--text-strong);
   font-family: var(--sans);
   font-variant-numeric: tabular-nums;
@@ -170,20 +170,15 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100svh;
-  /* A soft wash of light from the upper left, like a room lit from a window. No pattern. */
-  background:
-    radial-gradient(120% 80% at 12% -10%, var(--canvas-2), transparent 60%),
-    var(--canvas);
-  background-attachment: fixed;
+  background: var(--canvas);
 }
 button, input, select, textarea { font: inherit; }
 /* A wall panel has no pointer, so a scrollbar track only reads as a stray edge on the screen. */
 html { scrollbar-width: none; }
 ::-webkit-scrollbar { width: 0; height: 0; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-/* Refined icon weight: Lucide's default 2px stroke reads heavy beside serif headings. */
-svg.lucide { stroke-width: 1.7; }
-h1, h2, h3 { font-weight: 500; }
+svg.lucide { stroke-width: 1.8; }
+h1, h2, h3 { font-weight: 650; }
 /* Touch-first: no double-tap zoom delay on controls, and pressed-state feedback replaces hover. */
 button, [role='button'], select, label, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
@@ -220,8 +215,8 @@ button, [role='button'] { transition: transform var(--dur-fast) var(--ease), bac
 /* Chips: small rounded labels and filters. */
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 2rem; padding: 0 var(--space-3); border-radius: var(--r-pill); color: var(--muted); background: var(--surface-raised); font-size: var(--text-xs); font-weight: 650; }
 .chip.is-active, .chip[aria-pressed='true'] { color: var(--accent-ink); background: var(--accent); }
-/* An editorial label: small spaced capitals above a heading or a figure. */
-.eyebrow { color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
+/* A quiet label above a heading or a figure. */
+.eyebrow { color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 /* Readings: tabular figures and a firm weight. */
 .reading { font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -.01em; }
 /* Disabled is said with colour, not opacity: a faded button on a wall panel reads as broken text
@@ -246,10 +241,8 @@ button:disabled:not(.toggle) {
   --glass-edge: inset 0 0 0 1px var(--glass-border);
   --elev-1: 0 1px 2px rgb(var(--shadow-rgb) / .12), 0 3px 10px rgb(var(--shadow-rgb) / .08);
   --elev-2: 0 1px 2px rgb(var(--shadow-rgb) / .12), 0 6px 18px rgb(var(--shadow-rgb) / .11), 0 18px 36px rgb(var(--shadow-rgb) / .07);
-  --space-sheen: 9%;
-  --space-glow: 18%;
   --hero-glow: 5%;
-  --glow-warm: #e9a64c;
+  --glow-warm: #f0a93c;
 }
 /* Night: panes get a faint drawn edge too, so they do not melt into the canvas. */
 :root[data-appearance='night'] {

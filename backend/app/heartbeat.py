@@ -16,6 +16,7 @@ EXPECTED_EVERY_S: dict[str, float] = {
     "holiday_lights": 60,
     "notifier": 60,
     "discovery": 300,
+    "ai_review": 300,
 }
 
 LABELS: dict[str, str] = {
@@ -25,6 +26,7 @@ LABELS: dict[str, str] = {
     "holiday_lights": "Holiday lights",
     "notifier": "Phone alerts",
     "discovery": "New-device check",
+    "ai_review": "AI review",
 }
 
 _beats: dict[str, float] = {}

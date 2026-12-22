@@ -11,5 +11,5 @@
 
 /* Residence: a welcome card like a note left on the hall table. */
 .guest-welcome { padding: 1.2rem 1.5rem; border: 0; border-radius: var(--r-lg); background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--glass-bg); box-shadow: var(--glass-edge), var(--elev-1); }
-.guest-welcome h2 { font: 400 var(--text-2xl)/1.15 var(--display-font); }
+.guest-welcome h2 { font: 650 var(--text-2xl)/1.15 var(--display-font); }
 .guest-welcome-qr { border-radius: var(--r-md); box-shadow: var(--elev-1); }

@@ -55,4 +55,4 @@
 .house-log-row:hover { box-shadow: var(--glass-edge), var(--elev-2); }
 .house-log-row.selected { box-shadow: inset 0 0 0 1px var(--accent), var(--elev-1); }
 .house-log-icon { background: var(--surface-raised); }
-.house-log-group > h3 { margin: 4px 0 8px; color: var(--text-strong); font: 400 var(--text-lg)/1.2 var(--display-font); letter-spacing: 0; text-transform: none; }
+.house-log-group > h3 { margin: 4px 0 8px; color: var(--text-strong); font: 650 var(--text-lg)/1.2 var(--display-font); letter-spacing: 0; text-transform: none; }

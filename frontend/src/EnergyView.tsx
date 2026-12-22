@@ -235,7 +235,7 @@ export function EnergyView({ entities, ratePerKwh, onSaveRate, fixedMonthly = 0,
   if (isEmpty) {
     return (
       <section className="energy-view" aria-label="Energy usage">
-        <PageFrame icon={<Zap />} title="Energy usage" meta="No sensors found" />
+        <PageFrame icon={<Zap />} title="Energy" meta="No sensors found" />
         <EmptyState
           icon={<Plug />}
           title="No energy sensors found yet"
@@ -251,7 +251,7 @@ export function EnergyView({ entities, ratePerKwh, onSaveRate, fixedMonthly = 0,
     <section className="energy-view" aria-label="Energy usage">
       <PageFrame
         icon={<Zap />}
-        title="Energy usage"
+        title="Energy"
         meta={`${devices.length} device${devices.length === 1 ? '' : 's'} tracked`}
       />
 

@@ -1,6 +1,6 @@
 .morning-view { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
 .morning-panel { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.morning-view h3 { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.morning-view h3 { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 
 .morning-sky { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; padding: 18px 22px; border-radius: var(--r-lg); color: var(--accent-strong); }
 .morning-temps { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: .82rem; }
@@ -55,11 +55,6 @@
 .morning-week-stat small { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--muted); font-size: .72rem; }
 
 /* ---- Forecast heads-up on the Home page ---- */
-.forecast-heads-up { display: flex; flex-wrap: wrap; gap: 8px; }
-.forecast-heads-up button { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 6px 14px; border-radius: var(--r-pill); border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--glass-bg)); color: var(--text); font-size: .8rem; font-weight: 650; text-align: left; }
-.forecast-heads-up button.is-critical { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, var(--glass-bg)); }
-.forecast-heads-up button svg { flex-shrink: 0; color: var(--warn); }
-.forecast-heads-up button.is-critical svg { color: var(--danger); }
 
 /* The day and its advice side by side; the week's figures in one row and its list in columns. */
 .morning-today, .morning-today-day, .morning-today-advice { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

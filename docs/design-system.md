@@ -1,29 +1,34 @@
 # Design system: Residence (2.0)
 
-Home Panel 2.0 is drawn as the control system of a well-made house, not a console. It is warm,
-architectural and editorial: stone and linen by day, warm charcoal in the evening, ink type, a
-muted brass accent, serif headings over a clean sans, tabular numerals for every reading, generous
-spacing and soft layered shadows. There is no blur and no glow on text. Everything below lives in
+Home Panel is drawn as a quiet instrument on the wall: cool mist by day, petrol-black by night, one
+typeface (Manrope) at every size, tabular numerals for readings and matte panes with soft shadows.
+Two colours carry meaning. **Petrol** (`--accent`) marks where you are and what you can press.
+**Amber** (`--glow-warm`, ink `--lamp-ink`) means a thing is on, and is used for nothing else.
+Labels are in sentence case (`--label-case`); only the retro styles capitalise them.
+There is no blur and no glow on text. Everything below lives in
 `frontend/src/index.css` (tokens, primitives), `frontend/src/theme.ts` (palettes, Day surfaces,
 preferences), `frontend/src/theme.css` (the older styles), `frontend/src/App.css` (the shell) and
 `frontend/src/ui/` (shared components).
 
 ## Building a new page
 
-Use `PageFrame` for the heading, `GlassCard` (or any element with `.glass`) for cards, and the
+Use `PageFrame` for the heading (a title equal to the section's name is not drawn twice: the status bar already
+shows it, so only the meta and actions appear, on one slim line), `GlassCard` (or any element with `.glass`) for cards, and the
 tokens below for everything else. Plain `<input>`, `<select>` and `<textarea>` already get the
 field look. Use `.btn` / `.btn-primary` / `.btn-danger` for buttons, `.chip` for small labels and
-filters, `.eyebrow` for a spaced capital label, and `.reading` on a number. A page built this way
+filters, `.eyebrow` for a small label, and `.reading` on a number. A page built this way
 picks up Day, evening and the older styles with no extra CSS.
 
 ## Shell
 
 - **Left rail** (`.app-rail`, `aria-label="Quick navigation"`): Home, Lights, Climate, Security,
   Hatch, Energy and Weather as icon-over-label keys (`RAIL_SECTIONS` in `App.tsx`), with More at
-  the foot. More opens the drawer of every section and Settings beside the rail. On a phone the rail
-  becomes a bottom dock with the first three and More.
-- **Status bar** (`.topbar`): share, the home mode chip (`.mode-chip`), page title (serif) and date
-  on the left; the flight banner centred; then the **status tray**, connection, activity log,
+  the foot. It is off by default. On a phone it becomes a bottom dock with the first three and More.
+- **Menu** (`.sidebar`): every section at once in the four groups of `navGroups.ts`, with the
+  activity log and Settings in its header. Add a new section to a group there; one that is missing
+  joins the last column.
+- **Status bar** (`.topbar`): share, the home mode chip (`.mode-chip`), page title and date
+  on the left; the flight banner centred; then the **status tray**, connection,
   rotation ring and clock on the right. Home hides the status-bar clock because its launcher shows
   the time large.
 - **Status tray** (`<div className="status-tray">` in `App.tsx`, inside `.clock-block`): the slot
@@ -32,8 +37,12 @@ picks up Day, evening and the older styles with no extra CSS.
   Buttons inside it get the round icon-key look automatically (also `.inbox-button`). Put a count
   in `.inbox-badge` or `.tray-badge`. The tray takes no space when it is empty.
 - **Home launcher** (`HomeLauncher.tsx`): greeting, large time and the home mode; four glance cards
-  (weather, security, energy this month, who's home); then the house's spaces as room cards; then
-  quick actions (Night Mode, thermostat) beside the status strip; then the device tiles.
+  (weather, security, energy this month, who's home); then the house's spaces; then the house review
+  beside what needs attention. It fills the screen; Controls and Devices are its other two screens.
+- **Tiles**: switches, locks and doors lead with the device's name; numeric sensors with the
+  reading. A section that fits one screen may use rows up to twice the usual height (`is-roomy`).
+- **Den display** (`src/echoDen/`): a separate small page for an Echo Show with its own stylesheet,
+  sized from the screen. Avoid `color-mix`, `:has` and container queries there.
 
 ## Theme settings
 
@@ -52,12 +61,12 @@ once: its effects, seasons and keep-awake carry over, and style and palette star
 
 | Role | Day | Evening |
 |---|---|---|
-| Canvas | Warm stone `#ebe5dc` | Warm charcoal `#151311` |
-| Panes | Linen `#fbf8f3` | `#211e1a` |
-| Raised | `#f1ebe2` | `#2b2722` |
-| Text | Ink `#24201b` | `#f2ece3` |
-| Muted | `#5b5349` | `#c9bfb1` |
-| Accent | Brass `#8a5d33` | Brass `#d4ab72` |
+| Canvas | `#dfe6e6` | `#0d1415` |
+| Panes | `#fafcfc` | `#182224` |
+| Raised | `#e9efef` | `#223033` |
+| Text | `#16211f` | `#e8f0ef` |
+| Muted | `#4c5c5c` | `#abbcbc` |
+| Accent | `#1f6168` | `#86c5c6` |
 | Lamplight (decorative) | `#f2b866` | `#f2b866` |
 
 ## Readability comes first

@@ -2,6 +2,8 @@
 
 /** A tile is never drawn shorter than this on a wall panel (matches `.entity-tile` min-height). */
 export const MIN_TILE_ROW_PX = 136
+/** A page of nothing but switches has one line per tile, so its rows can be closer. */
+export const COMPACT_ROW_PX = 76
 
 /**
  * How many tiles fit on one screen: whole rows of `minRow` in the height the grid was given,

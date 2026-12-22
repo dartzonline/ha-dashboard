@@ -19,7 +19,7 @@
    and behave pressable like the tiles in every other section. */
 .volvo-hero-card { min-width: 0; display: flex; flex-direction: column; gap: 4px; font: inherit; cursor: pointer; }
 .volvo-hero-card:disabled { opacity: .6; cursor: default; }
-.volvo-hero-label { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.volvo-hero-label { color: var(--muted); display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .volvo-hero-card strong { font-size: 1.25rem; font-weight: 750; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .volvo-hero-card small { color: var(--muted); font-size: .74rem; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Status is carried by the tinted pane; the value alone takes the tone colour so it reads from across a room. */
@@ -39,7 +39,7 @@
 .volvo-closure-group + .volvo-closure-group { margin-top: 10px; }
 .volvo-closure-group h4,
 .volvo-chip-block h4,
-.volvo-trip-column h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .7rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.volvo-trip-column h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .7rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .volvo-closure-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
 
 /* Anything open or unlocked is the point of this panel, so it gets colour and

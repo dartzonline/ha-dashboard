@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
+import { SectionTitle } from './sectionTitle'
 import './PageFrame.css'
 
 export type Tone = 'neutral' | 'accent' | 'good' | 'warn' | 'danger'
@@ -23,9 +24,25 @@ interface PageFrameProps {
  * the panel reads as one product when it rotates from page to page.
  *
  * The topbar already shows the section name in large type, so this is the *sub*-heading line: it
- * carries what the page is saying about itself right now (status, counts), not the page name.
+ * carries what the page is saying about itself right now (status, counts), not the page name. A
+ * title that only repeats the name is kept for screen readers and takes no room on screen.
  */
 export function PageFrame({ eyebrow, title, icon, meta, actions, tone = 'neutral', className = '', children }: PageFrameProps) {
+  const section = useContext(SectionTitle)
+  if (typeof title === 'string' && title === section) {
+    return (
+      <section className={`page-frame tone-${tone} ${className}`.trim()}>
+        <h2 className="sr-only">{title}</h2>
+        {(meta || actions) && (
+          <header className="page-frame-line">
+            {meta && <p className="page-frame-meta">{meta}</p>}
+            {actions && <div className="page-frame-actions">{actions}</div>}
+          </header>
+        )}
+        {children}
+      </section>
+    )
+  }
   return (
     <section className={`page-frame tone-${tone} ${className}`.trim()}>
       <header className="page-frame-head">

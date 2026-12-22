@@ -1,5 +1,5 @@
 name: Home Panel
-version: 2.0.2
+version: 2.1.0
 slug: home_command_center
 description: Information-rich Home Assistant dashboard with secure ingress and guarded home controls
 arch:
@@ -26,6 +26,11 @@ options:
   airlabs_key: ""
   airlabs_daily_budget: 30
   energy_rate_per_kwh: 0.15
+  gemini_api_key: ""
+  gemini_model: gemini-3.8-flash, gemini-helium, gemini-3.7-flash, gemini-3.5-flash
+  gemini_daily_limit: 20
+  ai_review_day: sunday
+  ai_review_hour: 18
 schema:
   opensky_client_id: str?
   opensky_client_secret: password?
@@ -34,3 +39,10 @@ schema:
   # keep working past the cap on the keyless sources, so lowering it costs detail, never the board.
   airlabs_daily_budget: int(0,)?
   energy_rate_per_kwh: float?
+  # The AI review page: a key from aistudio.google.com. Without one the page explains itself and
+  # nothing is sent to Google.
+  gemini_api_key: password?
+  gemini_model: str?
+  gemini_daily_limit: int(1,10000)?
+  ai_review_day: list(monday|tuesday|wednesday|thursday|friday|saturday|sunday)?
+  ai_review_hour: int(0,23)?

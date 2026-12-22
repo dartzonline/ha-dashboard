@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Baby, Battery, Sunrise, BedDouble, Bot, BriefcaseBusiness, Car, ChartNoAxesCombined, CircleDot, CloudSun,
-  DoorOpen, Droplets, Filter, Gauge, Globe2, Home, Image, Lamp, Lightbulb, Lock, Moon, Plane, Projector, Refrigerator,
+  DoorOpen, Droplets, Filter, Gauge, Globe2, Home, Image, Lamp, Lightbulb, Lock, Moon, NotebookText, Plane, Projector, Refrigerator,
   RotateCw, ScanLine, ScrollText, Server, Shield, ShieldCheck, Stethoscope, Sparkles, Sprout, Thermometer, Tv, Warehouse, WashingMachine, Waves, Wifi, Wind, Workflow, Wrench, Zap,
 } from 'lucide-react'
 
@@ -26,6 +26,7 @@ export const sectionIcons: Record<string, LucideIcon> = {
   network: Wifi,
   adguard: ShieldCheck,
   habits: Refrigerator,
+  review: NotebookText,
   energy: Zap,
   volvo: Car,
   weather: CloudSun,
