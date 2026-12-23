@@ -4,6 +4,9 @@
 .device-stage.light-good { --stage-light: var(--good); }
 .device-stage.light-warn { --stage-light: var(--warn); }
 .device-stage.light-danger { --stage-light: var(--danger); }
+.device-stage.light-heat { --stage-light: #ff8a3d; }
+.device-stage.light-lamp { --stage-light: var(--glow-warm); }
+.device-stage.light-cool { --stage-light: #4aa8ff; }
 .device-stage-scene { position: relative; z-index: -1; min-width: 0; min-height: 200px; display: grid; place-items: center; }
 .device-stage-scene img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 12px 24px 16px 0; object-fit: contain; object-position: center; user-select: none; }
 .device-stage-placeholder { color: var(--muted); opacity: .35; }
@@ -21,7 +24,9 @@
 /* A plain photo has its own background, so it fades into the card instead of standing on the floor. */
 .device-stage.is-photo .device-stage-scene img { padding: 0; object-fit: cover; object-position: center; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); }
 .device-stage.is-photo { box-shadow: var(--glass-edge), var(--elev-1), inset 0 0 0 2px color-mix(in srgb, var(--stage-light) 60%, transparent); }
-.device-stage.is-asleep .device-stage-scene img { opacity: .5; filter: grayscale(.5); }
+.device-stage-placeholder.is-drawn { position: absolute; inset: 14px 20px 14px 0; opacity: 1; }
+.device-stage-placeholder.is-drawn svg { width: 100%; height: 100%; }
+.device-stage.is-asleep .is-drawn, .device-stage.is-asleep .device-stage-scene img { opacity: .5; filter: grayscale(.5); }
 
 .device-stage-copy { min-width: 0; padding: var(--space-5); display: flex; flex-direction: column; justify-content: center; }
 .device-stage-add { position: absolute; right: 12px; bottom: 12px; min-height: var(--tap); padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); color: var(--text); background: var(--surface-raised); font: 650 var(--text-sm)/1 inherit; font-family: inherit; }
@@ -33,3 +38,27 @@
   .device-stage-copy { grid-row: 1; grid-column: 1; }
   .device-stage-scene { grid-row: 1; grid-column: 2; }
 }
+
+/* Beside a grid of tiles: picture above, words below, the light centred behind the picture. */
+.device-stage.is-column { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) auto; min-height: 0; }
+.is-column > .device-stage-scene { grid-area: 1 / 1; min-height: 120px; }
+.is-column > .device-stage-copy { grid-area: 2 / 1; padding: 0 var(--space-4) var(--space-4); }
+.is-column .device-stage-placeholder.is-drawn { inset: 18px 16px 6px; }
+.is-column .device-stage-scene img { padding: 18px 16px 6px; }
+.is-column .device-stage-light { inset: -20% -10% -60%; background: radial-gradient(56% 38% at 50% 39%, color-mix(in srgb, var(--stage-light) 62%, transparent), color-mix(in srgb, var(--stage-light) 20%, transparent) 58%, transparent 100%); }
+.device-stage.is-column.light-off .device-stage-light { background: none; }
+.is-column.is-photo .device-stage-scene img { padding: 0; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.is-column > .device-stage-add { inset: 6px 6px auto auto; }
+
+.stage-story { position: relative; display: grid; gap: 4px; width: 100%; min-height: var(--tap); margin: 0; padding: 0 28px 0 0; border: 0; color: var(--text); background: none; font: inherit; text-align: left; align-content: center; }
+.stage-story strong { color: var(--text-strong); font: 650 var(--text-xl)/1.2 var(--display-font); }
+.stage-story span { color: var(--muted); font-size: var(--text-sm); line-height: 1.35; }
+.stage-story > svg { position: absolute; right: 0; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: var(--muted); }
+.stage-story.is-danger strong { color: var(--danger); }
+.stage-story.is-warn strong { color: var(--warn); }
+.stage-machines { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; min-height: var(--tap); padding: 0; border: 0; color: var(--text); background: none; font: inherit; text-align: center; }
+.stage-machines > span { min-width: 0; display: grid; gap: 3px; align-content: start; }
+.stage-machines strong { color: var(--text-strong); font: 650 var(--text-md)/1.2 var(--display-font); }
+.stage-machines small { color: var(--muted); font-size: var(--text-sm); line-height: 1.3; }
+.stage-machines .is-waiting strong { color: var(--good); }
+.stage-machines .is-late strong { color: var(--warn); }

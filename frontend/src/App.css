@@ -343,8 +343,7 @@ main > .tab-pager { margin-top: var(--gap); }
 .overview { padding-top: var(--space-5); }
 .overview .page-frame-side, .overview .page-frame-actions { min-width: 0; }
 .overview .page-frame-actions { flex: 0 1 auto; overflow: hidden; }
-.climate-hero { display: grid; justify-items: center; padding: 12px 0 8px; border: 0; border-radius: var(--r-xl); background: var(--glass-bg); box-shadow: var(--glass-edge), var(--elev-1); }
-.climate-hero .thermo-knob.size-large { width: 240px; }
+.has-stage .thermo-knob.size-large { justify-self: center; align-self: center; width: 220px; }
 
 .entity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .entity-grid:empty { display: none; }
@@ -594,7 +593,7 @@ main:has(.photo-backdrop) > .topbar, main:has(.photo-backdrop) .page-frame-head 
   .tile-heading h3 { font-size: .7rem; }
   .tile-heading p { font-size: 1rem; }
   .vacuum-actions { justify-content: space-between; }
-  .climate-hero .thermo-knob.size-large { width: 180px; }
+  .has-stage .thermo-knob.size-large { width: 180px; }
 
   .detail-backdrop { padding: 0; place-items: end center; }
   .detail-sheet { position: absolute; inset: auto 0 0; width: 100%; max-height: min(86dvh, 720px); padding: 6px 16px calc(18px + env(safe-area-inset-bottom)); border-bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
@@ -661,14 +660,14 @@ main:has(.photo-backdrop) > .topbar, main:has(.photo-backdrop) .page-frame-head 
   .entity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* Climate: the thermostat sits beside the room tiles instead of above them, so the page needs no
+/* A page's picture (ui/DeviceStage) sits beside its tiles instead of above them, so the page needs no
    scrolling on a tablet. */
 @media (min-width: 761px) {
-  .overview.has-climate { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--gap); row-gap: 8px; overflow: hidden; }
-  .overview.has-climate > .page-frame-head { grid-column: 1 / -1; }
-  .overview.has-climate > .climate-hero { grid-column: 1; grid-row: 2 / 4; align-content: center; padding: 18px 0; }
-  .overview.has-climate > .device-toolbar { grid-column: 2; grid-row: 2; }
-  .overview.has-climate > .entity-grid { grid-column: 2; grid-row: 3; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(96px, 1fr); }
+  .overview.has-stage { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--gap); row-gap: 8px; overflow: hidden; }
+  .overview.has-stage > .page-frame-head { grid-column: 1 / -1; }
+  .overview.has-stage > .device-stage { grid-column: 1; grid-row: 2 / 4; }
+  .overview.has-stage > .device-toolbar { grid-column: 2; grid-row: 2; }
+  .overview.has-stage > .entity-grid { grid-column: 2; grid-row: 3; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(96px, 1fr); }
 }
 
 /* The PIN padlock carries its minutes left, so it is a pill rather than a round key. */

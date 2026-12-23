@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiUrl, timeoutSignal } from '../api'
+import { HatchArt, HouseArt, LaundryArt, VacuumArt, type HouseArtProps, type MachineState } from '../ui/DeviceArt'
 
 export interface DenCard {
   id: string
@@ -11,6 +12,17 @@ export interface DenCard {
   tone: 'plain' | 'warn'
   bars: number[] | null
   usual: number | null
+  meter?: { percent: number; target: number | null } | null
+  scene?: DenScene | null
+}
+
+/** The picture on a card and the light behind it (see backend/app/den_scenes.py). */
+export interface DenScene {
+  art: string
+  light: 'good' | 'warn' | 'danger' | 'heat' | 'cool' | 'off'
+  active: boolean
+  shown: { washer?: MachineState; dryer?: MachineState; cleaning?: boolean; glow?: string; entity?: string } & HouseArtProps
+  picture: { slot: string; version: number; cutout: boolean } | null
 }
 
 export interface DenReport {
@@ -73,6 +85,27 @@ function Bars({ card }: { card: DenCard }) {
   )
 }
 
+function Drawing({ scene }: { scene: DenScene }) {
+  const { shown } = scene
+  if (scene.art === 'house') return <HouseArt garage={shown.garage} door={shown.door} windows={shown.windows} yard={shown.yard} />
+  if (scene.art === 'laundry') return <LaundryArt washer={shown.washer ?? 'idle'} dryer={shown.dryer ?? 'idle'} />
+  if (scene.art === 'vacuum') return <VacuumArt cleaning={Boolean(shown.cleaning)} docked={false} />
+  if (scene.art === 'hatch') return <HatchArt glow={shown.glow ?? null} />
+  return null
+}
+
+function Scene({ scene, title }: { scene: DenScene; title: string }) {
+  const { picture, shown } = scene
+  // The title in the address makes a new song a new picture.
+  const source = picture ? apiUrl(`pictures/${picture.slot}?v=${picture.version}`) : scene.art === 'cover' ? apiUrl(`entity-picture/${shown.entity}?t=${encodeURIComponent(title)}`) : null
+  return (
+    <div className={`den-scene light-${scene.light}${scene.active ? ' is-active' : ''}`} aria-hidden="true">
+      {shown.glow && !picture ? <span className="den-glow" style={{ background: `radial-gradient(closest-side, ${shown.glow}88, transparent)` }} /> : <span className="den-glow" />}
+      {source ? <img className={picture?.cutout ? '' : 'is-photo'} src={source} alt="" /> : <Drawing scene={scene} />}
+    </div>
+  )
+}
+
 /** The den's desk display: the time always, and one thing worth knowing that changes every few seconds. */
 export function EchoDen() {
   const now = useNow()
@@ -106,10 +139,13 @@ export function EchoDen() {
   const stale = now - answeredAt > STALE_MS
   const outside = report?.outside.temperature
 
+  const alerts = report && report.alerts.length > 0 && <div className="den-alerts" role="alert">{report.alerts.slice(0, 2).map((text) => <p key={text}>{text}</p>)}</div>
+
   return (
     <main className={`den${night ? ' is-night' : ''}`} onClick={advance}>
       <section className="den-clock" aria-label="Clock">
         <p className="den-date">{date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', timeZone: zone })}</p>
+        {alerts}
         <p className="den-time">{clock}{meridiem && <small>{meridiem}</small>}</p>
         <dl className="den-air">
           {report?.den && <div><dt>Den</dt><dd>{Math.round(report.den.temperature)}°</dd></div>}
@@ -118,13 +154,16 @@ export function EchoDen() {
       </section>
 
       <section className="den-card" aria-label="Around the house">
-        {report && report.alerts.length > 0 && <div className="den-alerts" role="alert">{report.alerts.slice(0, 2).map((text) => <p key={text}>{text}</p>)}</div>}
         {card && !night && (
-          <article key={`${card.id}-${turn}`} className={`${card.tone === 'warn' ? 'is-warn' : ''} ${(card.bars?.length ?? 0) < 3 ? 'is-plain' : ''} ${card.detail.length > 90 ? 'is-long' : ''}`.trim()}>
+          <article key={`${card.id}-${turn}`} className={`${card.tone === 'warn' ? 'is-warn' : ''} ${(card.bars?.length ?? 0) < 3 ? 'is-plain' : ''} ${card.detail.length > 90 ? 'is-long' : ''} ${card.scene ? 'has-scene' : ''}`.trim()}>
             <h2>{card.topic}</h2>
-            {card.value !== null && <p className={`den-value${card.value.length > 6 ? ' is-wide' : ''}`}>{card.value}{card.unit && <small>{card.unit}</small>}</p>}
-            <p className="den-title">{card.title}</p>
-            {card.detail && <p className="den-detail">{card.detail}</p>}
+            {card.scene && <Scene scene={card.scene} title={card.title} />}
+            <div className="den-words">
+              {card.value !== null && <p className={`den-value${card.value.length > 6 ? ' is-wide' : ''}`}>{card.value}{card.unit && <small>{card.unit}</small>}</p>}
+              <div><p className="den-title">{card.title}</p>
+              {card.detail && <p className="den-detail">{card.detail}</p>}</div>
+            </div>
+            {card.meter && <div className="den-meter" aria-hidden="true"><i style={{ width: `${card.meter.percent}%` }} className={card.scene?.active ? 'is-charging' : ''} />{card.meter.target && card.meter.target < 100 ? <b style={{ left: `${card.meter.target}%` }} /> : null}</div>}
             <Bars card={card} />
           </article>
         )}

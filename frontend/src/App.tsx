@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, Battery, BellRing, Bot, Ellipsis, Home, Menu, QrCode, Trash2, ChartNoAxesCombined, ChevronDown, CloudSun, Gift,
+  AlertTriangle, ArrowDown, ArrowUp, Battery, BellRing, Bot, Ellipsis, Home, Menu, QrCode, ChartNoAxesCombined, ChevronDown, CloudSun, Gift,
   History, Info, KeyRound, Lightbulb, Lock, LockOpen, MonitorSmartphone, Moon, Pause, Play,
   RotateCw, Send, Shield, SkipBack, SkipForward, Square, SunMedium, Thermometer, Volume2, Wifi, WifiOff, Wind,
   Search, Wrench, X,
@@ -31,6 +31,8 @@ import { useReminders } from './useReminders'
 import { HouseCheckCard } from './HouseCheckCard'
 import { LaundrySheet } from './LaundrySheet'
 import { laundryNotice, laundryRunning } from './laundryWords'
+import { BinArt } from './ui/DeviceArt'
+import { ClimateStage, LaundryStage, SecurityStage } from './SectionStage'
 import { StormPrepCard, StormPrepSheet } from './StormPrepCard'
 import { lastHeardWords, useHouseChecks, type SilentDevice } from './useHouseChecks'
 import { MorningRunCard, useMorningRun } from './MorningRunCard'
@@ -1355,6 +1357,15 @@ function App() {
   const activePaletteId = themePref.autoSeason === false ? null : effectivePalette(themePref, now)
   const seasonLabel = activePaletteId && activePaletteId !== 'residence' ? themePalettes[activePaletteId].label : null
   const thermostat = entities.get('climate.mainfoor_thermostat')
+  const stage = activeSection === 'climate' && thermostat ? (
+    <ClimateStage thermostat={thermostat}>
+      <ThermostatKnob entity={thermostat} pending={false} size="large" onSet={(value) => void callService('climate', 'set_temperature', { entity_id: 'climate.mainfoor_thermostat', temperature: value })} />
+    </ClimateStage>
+  ) : activeSection === 'security' ? (
+    <SecurityStage entities={entities} silent={checks.silent} onInspect={() => { stopRotation(); setSecurityOpen(true) }} />
+  ) : activeSection === 'appliances' && washing.length ? (
+    <LaundryStage machines={washing} onOpen={() => { stopRotation(); setLaundryOpen(true) }} />
+  ) : null
   const minutesSinceData = lastMessageAt === null ? null : Math.max(0, Math.floor((now.getTime() - lastMessageAt) / 60_000))
   const showConfigHint = health !== null && health.home_assistant.configured === false
   const showError = Boolean(error) && !loading && !authFailed && connection !== 'stale'
@@ -1506,7 +1517,7 @@ function App() {
           <div className="shell-banners" ref={bannersRef}>
             {binReminder && (
               <div className="status-banner glass-strong tone-warn bin-banner" role="status">
-                <Trash2 size={20} aria-hidden="true" />
+                <BinArt kinds={binReminder.kinds} />
                 <span><strong>{binReminder.title}</strong> {binMessage ?? binReminder.message}</span>
                 <button type="button" className="detail-action primary" onClick={() => {
                   reminders.markBinsOut(binReminder.pickupDate).catch((markError: unknown) => setBinMessage(markError instanceof Error ? markError.message : 'Could not save'))
@@ -1655,14 +1666,10 @@ function App() {
           lazyView('Preparing Volvo', <VolvoView entities={entities} onExpand={expandTile} onService={callService} slide={tabSlides.volvo ?? 0} onSelectSlide={(index) => selectTabSlide('volvo', index)} />)
         ) : activeSection === 'home' && homeTab < HOME_TABS.length ? null : (
           <PageFrame
-            className={`overview has-pane${activeSection === 'climate' && thermostat ? ' has-climate' : ''}`}
+            className={`overview has-pane${stage ? ' has-stage' : ''}`}
             title={section.label}
           >
-            {activeSection === 'climate' && thermostat && (
-              <div className="climate-hero glass">
-                <ThermostatKnob entity={thermostat} pending={false} size="large" onSet={(value) => void callService('climate', 'set_temperature', { entity_id: 'climate.mainfoor_thermostat', temperature: value })} />
-              </div>
-            )}
+            {stage}
             <div className="device-toolbar" data-swipe-ignore>
               <label className="device-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label={`Search ${section.label} devices`} placeholder="Search devices" value={searchQuery} onChange={(event) => { stopRotation(); setDeviceSearch({ sectionId: activeSection, query: event.target.value }) }} />{searchQuery && <button type="button" onClick={() => setDeviceSearch({ sectionId: activeSection, query: '' })} aria-label="Clear device search" title="Clear search"><X size={18} /></button>}</label>
               {activeSection === 'home' && <PresenceRow entities={entities} />}<span role="status">{loading ? 'Loading devices…' : `${visibleTiles.length} ${visibleTiles.length === 1 ? 'device' : 'devices'}`}</span>

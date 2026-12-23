@@ -1,15 +1,17 @@
-/* Hatch: the nursery's light, sounds and schedule as three calm cards. The orb is the light itself;
-   it glows in the lamp's own colour when on. */
+/* Hatch: the nursery's light, sounds and schedule as three calm cards. The drawn Hatch is
+   the light itself and glows in the lamp's own colour when on. */
 .hatch-view { display: flex; flex-direction: column; min-height: 0; }
 .hatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--gap); flex: 1; min-height: 0; overflow-y: auto; }
 .hatch-card { display: flex; flex-direction: column; align-items: stretch; justify-content: space-evenly; gap: var(--space-3); padding: var(--space-5); border: 0; border-radius: var(--r-xl); box-shadow: var(--glass-edge), var(--elev-1); }
-.hatch-card:first-child { background: radial-gradient(90% 70% at 50% 35%, color-mix(in srgb, #b07f86 16%, transparent), transparent 70%), var(--glass-bg); }
+.hatch-card:first-child { overflow: hidden; }
 .hatch-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 650 var(--text-xl)/1.2 var(--display-font); }
 .hatch-card h3 svg { color: var(--accent); }
 .hatch-card p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
-.hatch-orb { align-self: center; display: grid; place-items: center; width: 9rem; aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--surface-raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--hairline), var(--elev-1); cursor: pointer; }
-.hatch-orb svg { width: 3.2rem; height: 3.2rem; }
-.hatch-orb.is-on { color: var(--text-strong); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--hatch-glow) 22%, var(--glass-bg-strong)), var(--glass-bg-strong) 70%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hatch-glow) 70%, transparent), 0 0 3rem color-mix(in srgb, var(--hatch-glow) 45%, transparent); }
+/* The Hatch itself is the switch; its lamp lights the card in the colour it really is. */
+.hatch-orb { position: relative; isolation: isolate; align-self: center; flex: 1 1 0; display: grid; place-items: center; width: 100%; min-height: 9rem; max-height: 22rem; padding: 8px; border: 0; border-radius: var(--r-lg); background: none; cursor: pointer; }
+.hatch-orb > svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
+.hatch-orb.is-on::before { content: ''; position: absolute; inset: -12% -14%; z-index: -1; background: radial-gradient(52% 56% at 50% 46%, color-mix(in srgb, var(--hatch-glow) 58%, transparent), color-mix(in srgb, var(--hatch-glow) 18%, transparent) 58%, transparent 100%); }
+.hatch-says { text-align: center; }
 .hatch-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-2); }
 .hatch-row > span { min-width: 3rem; text-align: center; font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; }
 .hatch-swatch { width: var(--tap); height: var(--tap); border-radius: 50%; border: 3px solid var(--glass-bg); box-shadow: 0 0 0 1px var(--border), var(--elev-1); cursor: pointer; }

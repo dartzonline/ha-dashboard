@@ -133,6 +133,17 @@ Lucide icons are drawn at a 1.7 stroke (`svg.lucide`) to sit with the serif.
 - `chartTheme.ts` and `chartKit.tsx` hold the chart presets. Use them for every new chart.
 - `tablist.ts` `tabListKeyHandler` gives any `role="tablist"` arrow-key navigation.
 
+### Pictures that show state
+
+`DeviceStage` holds a picture, a light behind it and the words beside it. The drawings in `DeviceArt`
+stand in until the household adds its own photo.
+
+- No light means nothing to report. Red: open or faulty. Amber: check it. Green: working or ready.
+  Blue: running or cooling. Orange: heating. `lamp` is for lights that are on.
+- The words always say what the light says. A light on its own is never the message.
+- Something under way breathes (`active`); a device that is not reporting is dimmed (`asleep`).
+- `layout="column"` puts the picture beside a tile grid. Use it with `has-stage` on the page.
+
 ## URL state
 
 Phones have three primary destinations and a More control in the bottom dock; wall panels have the left rail. More opens all configured sections

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Baby, Clock, Moon, Pause, Play, Volume2 } from 'lucide-react'
+import { Baby, Clock, Pause, Play, Volume2 } from 'lucide-react'
 import { apiUrl, responseError, timeoutSignal } from './api'
 import type { HAEntity } from './types'
 import { EmptyState, InlineError } from './ui/StateMessages'
 import { PageFrame } from './ui/PageFrame'
+import { HatchArt } from './ui/DeviceArt'
 import './HatchView.css'
 
 interface HatchViewProps {
@@ -93,6 +94,8 @@ export function HatchView({ entities, onService }: HatchViewProps) {
   const sound = entities.get(soundId)
   const lit = light?.state === 'on'
   const rgb = light?.attributes.rgb_color as number[] | null | undefined
+  // The white channel alone reports no colour; it is a warm white.
+  const glow = lit ? (rgb ? `rgb(${rgb.join(',')})` : '#ffe3b0') : null
   const percent = lit ? Math.round((Number(light?.attributes.brightness ?? 0) / 255) * 100) : 0
   const volume = Math.round(Number(speaker?.attributes.volume_level ?? 0) * 100)
   const playing = speaker?.state === 'playing'
@@ -116,13 +119,14 @@ export function HatchView({ entities, onService }: HatchViewProps) {
           <button
             type="button"
             className={`hatch-orb${lit ? ' is-on' : ''}`}
-            style={lit && rgb ? { ['--hatch-glow' as string]: `rgb(${rgb.join(',')})` } : undefined}
+            style={glow ? { ['--hatch-glow' as string]: glow } : undefined}
             aria-pressed={lit}
             aria-label={lit ? 'Turn night light off' : 'Turn night light on'}
             onClick={() => call('light', lit ? 'turn_off' : 'turn_on', { entity_id: lightId })}
           >
-            <Moon aria-hidden="true" />
+            <HatchArt glow={glow} />
           </button>
+          <p className="hatch-says">{light?.state === 'unavailable' ? 'Not reporting' : lit ? `Light on · ${percent}%` : 'Light off · tap to turn on'}</p>
           <div className="hatch-row">
             {COLOURS.map((colour) => (
               <button key={colour.name} type="button" className="hatch-swatch" style={{ background: colour.css }} aria-label={colour.name} title={colour.name} onClick={() => call('light', 'turn_on', { entity_id: lightId, rgbw_color: colour.rgbw })} />

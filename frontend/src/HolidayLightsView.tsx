@@ -7,6 +7,8 @@ import {
 import { holidaySuggestions, useHolidayLights } from './useHolidayLights'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { GlassCard, PageFrame } from './ui/PageFrame'
+import { DeviceStage } from './ui/DeviceStage'
+import { HouseArt } from './ui/DeviceArt'
 import './HolidayLightsView.css'
 
 interface HolidayLightsViewProps {
@@ -243,11 +245,14 @@ export function HolidayLightsView({ onService }: HolidayLightsViewProps) {
           onCancel={() => setEditing(false)}
           onSave={(draft) => void save(toPayload(draft)).then((next) => { if (next) setEditing(false) })}
         />
-      ) : report.members.length ? (
+      ) : report.members.length ? (<>
+        <DeviceStage slot="house" alt="Front of the house" drawn light={totals.on ? 'lamp' : 'off'} placeholder={<HouseArt festive={totals.on > 0} windows={totals.on ? 'lit' : 'dark'} />}>
+          <p className="holiday-story"><strong>{totals.on ? `${totals.on} of ${report.members.length} lit` : 'All dark'}</strong><span>{hoursLabel(totals.hoursTonight)} tonight · {moneyLabel(totals.costTonight)}</span><span>{moneyLabel(totals.costSeason)} this season</span></p>
+        </DeviceStage>
         <div className="holiday-grid">
           {report.members.map((member) => <MemberCard key={member.entityId} member={member} busy={busy} onToggle={() => void toggle(member)} />)}
         </div>
-      ) : (
+      </>) : (
         <EmptyState icon={<Sparkles />} title="No holiday lights yet" hint="Tap Edit to add the tree, the lawn lights or anything festive." />
       )}
     </section>

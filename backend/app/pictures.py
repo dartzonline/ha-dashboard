@@ -19,8 +19,10 @@ from . import panel_lock
 from .photos import ALLOWED_CONTENT_TYPES, MAX_PHOTO_BYTES, MAX_PHOTO_PIXELS
 from .storage import data_file
 
-SLOTS = ("car",)
+SLOTS = ("car", "house", "climate", "laundry", "vacuum")
 BOX = (1600, 1000)
+# Shown until the household adds its own; removing its own brings this back.
+DEFAULTS = Path(__file__).parent / "default_pictures"
 
 router = APIRouter(prefix="/api/pictures")
 
@@ -29,6 +31,12 @@ def _path(slot: str) -> Path:
     if slot not in SLOTS:
         raise HTTPException(404, "There is no picture with that name")
     return Path(data_file("pictures")) / f"{slot}.webp"
+
+
+def _shown(slot: str) -> Path:
+    """The household's own picture, else the one the panel comes with, if any."""
+    own = _path(slot)
+    return own if own.is_file() else DEFAULTS / f"{slot}.webp"
 
 
 def process(data: bytes) -> bytes:
@@ -78,12 +86,12 @@ def _store(path: Path, data: bytes) -> dict[str, Any] | None:
 
 @router.get("")
 def listing() -> dict[str, Any]:
-    return {slot: _describe(_path(slot)) for slot in SLOTS}
+    return {slot: _describe(_shown(slot)) for slot in SLOTS}
 
 
 @router.get("/{slot}")
 def picture(slot: str) -> FileResponse:
-    path = _path(slot)
+    path = _shown(slot)
     if not path.is_file():
         raise HTTPException(404, "No picture yet")
     # The address carries the version, so a stored copy is never out of date.

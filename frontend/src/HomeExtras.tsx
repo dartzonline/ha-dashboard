@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, CloudAlert, DoorOpen, Lightbulb, Lock, Pause, Play, Thermometer, Tv, Volume1, Volume2, WashingMachine, X } from 'lucide-react'
+import { apiUrl } from './api'
 import { cachedJson, peekCached } from './cachedFetch'
 import type { RegistrySnapshot } from './entityClassifier'
 import { buildRooms, playingMedia, type Room } from './homeData'
@@ -68,10 +69,13 @@ export function NowPlaying({ entities, onService }: { entities: Map<string, HAEn
         const playing = player.state === 'playing'
         const volume = typeof attributes.volume_level === 'number' ? Math.round(attributes.volume_level * 100) : null
         const send = (service: string) => void onService('media_player', service, { entity_id: player.entity_id }).catch(() => undefined)
+        // Home Assistant's own picture path needs its token, so the panel fetches it; the title makes a new track a new address.
+        const cover = attributes.entity_picture ? apiUrl(`entity-picture/${player.entity_id}?t=${encodeURIComponent(title)}`) : null
         return (
           <article key={player.entity_id} className={`now-playing glass-card glass${playing ? ' is-playing' : ''}`}>
+            {playing && cover && <img className="now-playing-glow" src={cover} alt="" aria-hidden="true" />}
             <span className="now-playing-art" aria-hidden="true">
-              {typeof attributes.entity_picture === 'string' ? <img src={attributes.entity_picture} alt="" loading="lazy" /> : <Tv size={26} />}
+              {cover ? <img src={cover} alt="" loading="lazy" /> : <Tv size={26} />}
             </span>
             <span className="now-playing-copy">
               <small>{friendlyName(player)}{playing ? '' : ' · paused'}</small>

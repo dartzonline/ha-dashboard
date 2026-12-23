@@ -58,3 +58,9 @@
 .holiday-figures dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .holiday-editor-group, .holiday-editor-add, .holiday-editor-list li { border: 0; border-radius: var(--r-lg); box-shadow: var(--glass-edge), var(--elev-1); }
 .holiday-garland { border-top-color: var(--border-strong); }
+
+.holiday-view > .device-stage { flex: 1 1 0; min-height: 200px; max-height: 400px; }
+.holiday-story { margin: 0; display: grid; gap: 6px; }
+.holiday-story strong { color: var(--text-strong); font: 650 var(--text-2xl, 1.9rem)/1.15 var(--display-font); }
+.holiday-story span { color: var(--muted); font-size: var(--text-md); }
+.holiday-view > .device-stage + .holiday-grid { flex: 0 1 auto; }

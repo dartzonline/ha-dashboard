@@ -161,3 +161,12 @@
   .glance-value { font-size: 1.85rem; }
   .glance-word { font-size: 1.15rem; }
 }
+
+/* A banner takes a row's height from a short wall panel: the clock and the notices give it back. */
+@media (min-width: 761px) and (max-height: 850px) {
+  .shell-banners ~ .home-launcher .home-hero { padding-block: var(--space-3); }
+  .shell-banners ~ .home-launcher .home-greeting { margin-top: 0; font-size: var(--text-xl); }
+  .shell-banners ~ .home-launcher .home-time .reading { font-size: 3.6rem; }
+  .shell-banners ~ .home-launcher .home-notices { padding-block: var(--space-2); gap: 0; }
+  .shell-banners ~ .home-launcher .home-notices button { min-height: 1.75rem; }
+}

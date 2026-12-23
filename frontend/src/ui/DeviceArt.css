@@ -1,0 +1,83 @@
+/* Drawings built from the theme's own ink and surface, so each palette and both lights suit them. */
+.device-art { --art-wall: color-mix(in srgb, var(--text) 26%, var(--surface-raised)); --art-dark: color-mix(in srgb, var(--text) 15%, var(--surface-raised)); display: block; width: 100%; height: 100%; }
+.art-wall { fill: var(--art-wall); }
+.art-wall-dark { fill: var(--art-dark); }
+.art-roof-dark { fill: color-mix(in srgb, var(--text) 38%, var(--surface-raised)); }
+.art-lid { fill: color-mix(in srgb, var(--text) 34%, var(--surface-raised)); }
+.art-line { fill: none; stroke: color-mix(in srgb, var(--text) 18%, var(--surface-raised)); stroke-width: 2; }
+.art-ground { fill: rgb(0 0 0 / .2); }
+.art-glass, .art-garage-inside, .art-doorway, .art-hollow, .art-drum { fill: #16262a; }
+.windows-lit .art-glass, .windows-warm .art-glass { fill: var(--glow-warm); }
+.windows-cool .art-glass { fill: #6fb7ea; }
+.art-garage-inside.is-open, .art-doorway { fill: color-mix(in srgb, var(--danger) 55%, #16262a); }
+.art-unsure { fill: none; stroke: var(--warn); stroke-width: 3; stroke-dasharray: 8 6; }
+.art-bulbs circle { animation: art-twinkle 3.6s ease-in-out infinite; }
+.art-bulbs circle:nth-of-type(3n) { animation-delay: -1.2s; }
+.art-bulbs circle:nth-of-type(3n + 1) { animation-delay: -2.4s; }
+@keyframes art-twinkle { 50% { opacity: .5; } }
+
+/* The house keeps its own materials in every theme: brown-grey brick, pale stone, black trim. */
+.house-mortar { fill: #b9b1a8; } .house-brick-a { fill: #8a7d76; } .house-brick-b { fill: #a39890; } .house-brick-c { fill: #75675f; }
+.house-joint { fill: #b3a68d; } .house-stone-a { fill: #ded3b9; } .house-stone-b { fill: #cfc3a8; } .house-stone-sand { fill: #c9a878; } .house-stone-rust { fill: #b0704a; }
+.house-roof { fill: #50525b; }
+.house-render { fill: #6b6966; }
+.house-trim { fill: #57534f; }
+.house-trim-line { fill: none; stroke: #57534f; stroke-width: 9; stroke-linejoin: miter; }
+.house-dark { fill: #1d2230; }
+.house-metal { fill: #4f4840; }
+.house-metal-line { fill: none; stroke: #6d655b; stroke-width: 1.6; }
+.house-muntin { fill: none; stroke: #b8ad9d; stroke-width: 2; }
+.house-muntin.is-wide { stroke-width: 5; }
+.house-garage { fill: #85766c; }
+.house-garage-line { fill: none; stroke: #6b5e55; stroke-width: 2; }
+.house-shade { fill: rgb(20 18 20 / .38); }
+.house-door { fill: #171b26; }
+.house-door.is-ajar { fill: #2a3042; }
+.house-door-line { fill: none; stroke: #343b4e; stroke-width: 1.6; }
+.house-handle { fill: #c9bfa9; }
+.house-step { fill: #8f8a84; }
+.house-cap { fill: #e6dcc6; }
+.house-lawn { fill: #4d6b43; }
+.house-gravel { fill: #3b3f47; }
+.house-paver { fill: #d5ccba; }
+.house-bush { fill: #45633f; }
+.house-tree { fill: #35573a; }
+.house-trunk { fill: none; stroke: #5b4636; stroke-width: 4; }
+.house-lantern { fill: #14171f; }
+.house-lantern.is-lit { fill: var(--glow-warm); stroke: color-mix(in srgb, var(--glow-warm) 40%, transparent); stroke-width: 9; paint-order: stroke; }
+.house-lamp { fill: #ffe0a0; }
+.house-lamp-pool { fill: color-mix(in srgb, var(--glow-warm) 55%, transparent); }
+
+.art-screen { fill: #16262a; }
+.art-ring { fill: var(--art-dark); stroke: color-mix(in srgb, var(--text) 42%, var(--surface-raised)); stroke-width: 7; }
+.art-tumble { transform-box: view-box; transform-origin: 85px 150px; opacity: .3; }
+.art-cloth-1 { fill: #7fb2c9; }
+.art-cloth-2 { fill: #e9c08a; }
+.art-water { fill: rgb(74 168 255 / .5); }
+.art-shine { fill: none; stroke: rgb(255 255 255 / .35); stroke-width: 6; stroke-linecap: round; }
+.art-machine.is-running .art-ring { stroke: #4aa8ff; }
+.art-machine.is-running .art-screen { fill: #4aa8ff; }
+.art-machine.is-running .art-tumble { opacity: 1; animation: art-spin 3.4s linear infinite; }
+.art-machine.is-waiting .art-ring { stroke: var(--good); }
+.art-machine.is-waiting .art-screen { fill: var(--good); }
+.art-machine.is-waiting .art-tumble { opacity: 1; }
+@keyframes art-spin { to { transform: rotate(360deg); } }
+
+.art-led { fill: var(--accent); }
+.vacuum-art.is-cleaning .art-led { fill: var(--good); }
+.art-trail { fill: none; stroke: color-mix(in srgb, var(--good) 60%, transparent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 26 16; animation: art-trail 1.1s linear infinite; }
+@keyframes art-trail { to { stroke-dashoffset: 42; } }
+
+.art-shell { fill: color-mix(in srgb, var(--text) 20%, var(--surface-raised)); }
+.hatch-art.is-lit .art-shell { fill: url(#hatch-lamp); }
+.hatch-lamp-core { stop-color: color-mix(in srgb, var(--hatch-glow, #fff) 55%, #fff); }
+.hatch-lamp-edge { stop-color: color-mix(in srgb, var(--hatch-glow, #fff) 88%, #000); }
+.art-hole { fill: color-mix(in srgb, var(--text) 60%, var(--surface-raised)); }
+
+.bin-art { width: auto; height: 38px; flex: none; }
+.bin-art .is-trash { fill: #7d8f95; }
+.bin-art .is-recycling { fill: #4a9ee8; }
+.bin-wheel { fill: #2b3639; }
+.bin-rib { fill: none; stroke: rgb(255 255 255 / .45); stroke-width: 1.6; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: reduce) { .art-bulbs circle, .art-machine .art-tumble, .art-trail { animation: none !important; } }

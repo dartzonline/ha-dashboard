@@ -10,6 +10,8 @@ import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { PageFrame } from './ui/PageFrame'
 import { TabPager } from './ui/TabPager'
 import type { Tone } from './ui/PageFrame'
+import { DeviceStage } from './ui/DeviceStage'
+import { VacuumArt } from './ui/DeviceArt'
 import './RoborockView.css'
 
 interface RoborockViewProps {
@@ -307,6 +309,37 @@ export function RoborockView({ entities, onService, onExpand, slide = 0, onSelec
       ? `${problems.length} to fix`
       : lastClean ? `Last clean ${lastClean}` : undefined
 
+  const stuck = ERROR_SENSORS.some((sensor) => problems.some((problem) => problem.entityId === sensor.entityId))
+  const cardButton = (card: (typeof cards)[number], inStage: boolean) => {
+    const linked = entities.has(card.entityId)
+    return (
+      <button
+        key={card.label}
+        type="button"
+        className={`roborock-card${inStage ? '' : ' glass glass-card'}${card.tone ? ` tone-${card.tone}` : ''}`}
+        onClick={linked ? () => expand(card.entityId, card.label, card.icon, card.kind) : undefined}
+        disabled={!linked}
+        title={linked ? `Open ${card.label} history` : `${card.label} is unavailable`}
+      >
+        <span className="roborock-card-label">{card.glyph} {card.label}</span>
+        <strong>{card.value}</strong>
+        {card.meter !== undefined && (
+          <span
+            className="roborock-meter glass-inset"
+            role="meter"
+            aria-label="Battery charge"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(card.meter)}
+          >
+            <i style={{ width: `${card.meter}%` }} />
+          </span>
+        )}
+        <small>{card.detail}</small>
+      </button>
+    )
+  }
+
   return (
     <PageFrame
       className="roborock-view"
@@ -323,36 +356,11 @@ export function RoborockView({ entities, onService, onExpand, slide = 0, onSelec
       <div className="roborock-page" id="roborock-panel" role="tabpanel" aria-labelledby={`roborock-tab-${activeTab}`}>
         {activeTab === 'vacuum' ? (
           <>
-      <div className="roborock-cards">
-        {cards.map((card) => {
-          const linked = entities.has(card.entityId)
-          return (
-            <button
-              key={card.label}
-              type="button"
-              className={`roborock-card glass glass-card${card.tone ? ` tone-${card.tone}` : ''}`}
-              onClick={linked ? () => expand(card.entityId, card.label, card.icon, card.kind) : undefined}
-              disabled={!linked}
-              title={linked ? `Open ${card.label} history` : `${card.label} is unavailable`}
-            >
-              <span className="roborock-card-label">{card.glyph} {card.label}</span>
-              <strong>{card.value}</strong>
-              {card.meter !== undefined && (
-                <span
-                  className="roborock-meter glass-inset"
-                  role="meter"
-                  aria-label="Battery charge"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(card.meter)}
-                >
-                  <i style={{ width: `${card.meter}%` }} />
-                </span>
-              )}
-              <small>{card.detail}</small>
-            </button>
-          )
-        })}
+      <div className="roborock-top">
+      <DeviceStage slot="vacuum" alt="Robot vacuum" drawn light={stuck ? 'danger' : cleaning ? 'good' : 'off'} active={cleaning && !stuck} asleep={offline} placeholder={<VacuumArt cleaning={cleaning} docked={!offline && !cleaning} />}>
+        {cards.slice(0, 2).map((card) => cardButton(card, true))}
+      </DeviceStage>
+      <div className="roborock-cards">{cards.slice(2).map((card) => cardButton(card, false))}</div>
       </div>
 
       <div className="roborock-controls" role="group" aria-label="Vacuum controls">
@@ -421,6 +429,7 @@ export function RoborockView({ entities, onService, onExpand, slide = 0, onSelec
               })}
             </ul>
           )}
+          <p className="roborock-note">Percentages are the share of each part’s service interval left.</p>
         </section>
 
         <section className="roborock-totals glass glass-card" aria-label="Lifetime">
@@ -440,11 +449,6 @@ export function RoborockView({ entities, onService, onExpand, slide = 0, onSelec
               ? new Date(lastEnd.state).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
               : '—'}</dd>
           </dl>
-          {/* Here rather than under the bars: the Lifetime card has the room, so the consumables fit. */}
-          <p className="roborock-note">
-            Percentages are the hours remaining against each part’s service interval:
-            {' '}150h filter, 300h main brush, 200h side brush, 30h sensors.
-          </p>
         </section>
             </div>
           </>

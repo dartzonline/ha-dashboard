@@ -45,3 +45,21 @@ it('shows only the clock and alerts at night', async () => {
   expect(screen.getByRole('alert').textContent).toContain('Laundry: water found')
   expect(screen.queryByText('Less than usual')).toBeNull()
 })
+
+it('shows the car lit by its charge, with the words and the level beside it', async () => {
+  const car = { ...card('car', 'Charging · 2 h left'), topic: 'Car', value: '44', unit: '%', meter: { percent: 44, target: 90 }, scene: { art: 'car', light: 'good' as const, active: true, shown: {}, picture: { slot: 'car', version: 7, cutout: true } } }
+  answer = report({ cards: [car] })
+  const { container } = render(<EchoDen />)
+  await settle()
+  expect(container.querySelector('.den-scene')?.className).toContain('light-good is-active')
+  expect(container.querySelector('.den-scene img')?.getAttribute('src')).toContain('pictures/car?v=7')
+  expect(screen.getByText('Charging · 2 h left')).toBeTruthy()
+  expect((container.querySelector('.den-meter i') as HTMLElement).style.width).toBe('44%')
+})
+
+it('draws the house with its garage open when there is no picture of it', async () => {
+  answer = report({ cards: [{ ...card('house', '1 open'), scene: { art: 'house', light: 'danger', active: false, shown: { garage: 'open' }, picture: null } }] })
+  const { container } = render(<EchoDen />)
+  await settle()
+  expect(container.querySelector('.den-scene .art-garage-inside.is-open')).toBeTruthy()
+})

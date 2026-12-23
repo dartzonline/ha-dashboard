@@ -7,7 +7,7 @@
   font-display: swap;
   src: url('../assets/fonts/manrope-latin.woff2') format('woff2');
 }
-:root { --u: min(1vw, 1.9vh); --ink: #e8f0ef; --soft: #abbcbc; --petrol: #86c5c6; --amber: #f4b75c; --line: #2a393c; }
+:root { --u: min(1vw, 1.9vh); --ink: #e8f0ef; --soft: #abbcbc; --petrol: #86c5c6; --amber: #f4b75c; }
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
 body { overflow: hidden; background: #0d1415; color: var(--ink); font-family: 'Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
@@ -40,23 +40,65 @@ body { overflow: hidden; background: #0d1415; color: var(--ink); font-family: 'M
 .den-dots { position: absolute; left: calc(var(--u) * 3.4); bottom: calc(var(--u) * 2.1); display: flex; gap: calc(var(--u) * .8); }
 .den-dots i { width: calc(var(--u) * .75); height: calc(var(--u) * .75); border-radius: 50%; background: #3d5154; }
 .den-dots i.on { background: var(--ink); }
-.den-alerts { margin-bottom: calc(var(--u) * 2); padding-bottom: calc(var(--u) * 1.6); border-bottom: 1px solid var(--line); display: grid; gap: calc(var(--u) * .5); }
+.den-alerts { margin-top: calc(var(--u) * 1.4); display: grid; gap: calc(var(--u) * .5); }
 .den-alerts p { display: flex; align-items: center; gap: calc(var(--u) * 1.1); color: var(--amber); font-size: calc(var(--u) * 1.95); font-weight: 650; }
 .den-alerts p::before { content: ''; flex: none; width: calc(var(--u) * 1); height: calc(var(--u) * 1); border-radius: 50%; background: var(--amber); }
 .den-stale { position: absolute; right: calc(var(--u) * 3.4); bottom: calc(var(--u) * 1.6); color: var(--amber); font-size: calc(var(--u) * 1.5); font-weight: 600; }
 
 /* At night: a dim clock and nothing that moves. */
 .is-night { grid-template-columns: 1fr; }
-.is-night .den-clock { align-items: center; opacity: .42; }
+.is-night .den-clock { align-items: center; }
+.is-night .den-date, .is-night .den-time, .is-night .den-air { opacity: .42; }
+.is-night .den-alerts { opacity: .7; }
 .is-night .den-time { font-size: calc(var(--u) * 22); }
-.is-night .den-card { position: absolute; right: calc(var(--u) * 4); left: calc(var(--u) * 4); bottom: calc(var(--u) * 14.5); padding: 0; border-radius: 0; background: none; opacity: .7; }
+.is-night .den-card { display: none; }
 /* A card with no bars sits in the middle of the pane, a little larger. */
 .den-card article.is-plain { justify-content: center; }
 .is-plain:not(.is-long) .den-value { font-size: calc(var(--u) * 9.4); }
 .is-plain:not(.is-long) .den-title { font-size: calc(var(--u) * 3.1); }
 .is-plain:not(.is-long) .den-detail { font-size: calc(var(--u) * 2.2); }
-.is-night .den-alerts { justify-content: center; border: 0; margin: 0; padding: 0; }
-.is-night .den-stale { display: none; }
+
+/* A picture card: the thing itself, lit by what it is doing, with its words underneath. */
+.den-card article.has-scene { justify-content: flex-end; }
+.has-scene .den-scene { position: relative; flex: 1 1 0; min-height: 0; margin: 0 0 calc(var(--u) * 1.2); }
+.den-scene > img, .den-scene > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.den-scene > img { object-fit: contain; }
+.den-scene > img.is-photo { border-radius: calc(var(--u) * 1.6); }
+.den-glow { position: absolute; top: -22%; right: -14%; bottom: -26%; left: -14%; }
+.light-good .den-glow { background: radial-gradient(closest-side, rgba(110, 214, 150, .62), rgba(110, 214, 150, .2) 60%, transparent); }
+.light-warn .den-glow { background: radial-gradient(closest-side, rgba(244, 183, 92, .5), rgba(244, 183, 92, .16) 60%, transparent); }
+.light-danger .den-glow { background: radial-gradient(closest-side, rgba(255, 120, 115, .55), rgba(255, 120, 115, .18) 60%, transparent); }
+.light-heat .den-glow { background: radial-gradient(closest-side, rgba(255, 138, 61, .58), rgba(255, 138, 61, .18) 60%, transparent); }
+.light-cool .den-glow { background: radial-gradient(closest-side, rgba(74, 168, 255, .55), rgba(74, 168, 255, .18) 60%, transparent); }
+.den-scene.is-active .den-glow { animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; } }
+.has-scene h2 { position: relative; z-index: 1; margin-bottom: calc(var(--u) * -2); }
+.has-scene .den-words { position: relative; display: flex; align-items: center; gap: calc(var(--u) * 1.8); min-height: calc(var(--u) * 6); }
+.has-scene .den-words > div { min-width: 0; }
+.den-card .has-scene .den-value, .den-card .has-scene.is-plain:not(.is-long) .den-value { margin-top: 0; font-size: calc(var(--u) * 6.4); }
+.den-card .has-scene .den-title, .den-card .has-scene.is-plain:not(.is-long) .den-title { margin-top: 0; font-size: calc(var(--u) * 2.5); }
+.den-card .has-scene .den-detail, .den-card .has-scene.is-plain:not(.is-long) .den-detail { margin-top: calc(var(--u) * .3); font-size: calc(var(--u) * 1.9); }
+.den-meter { position: relative; flex: none; height: calc(var(--u) * 1); margin-top: calc(var(--u) * 1.2); border-radius: 99px; background: #2f4043; }
+.den-meter i { display: block; height: 100%; border-radius: inherit; background: var(--petrol); }
+.den-meter i.is-charging { background: #6ed696; }
+.is-warn .den-meter i { background: var(--amber); }
+.den-meter b { position: absolute; top: -20%; width: 2px; height: 140%; background: var(--ink); }
+
+/* The drawings' theme colours, spelled out: ui/DeviceArt.css mixes them with color-mix. */
+.den { --good: #6ed696; --warn: #f4b75c; --danger: #ff8f8a; --accent: #86c5c6; --glow-warm: #f4b75c; }
+.den .device-art { --art-wall: #56646a; --art-dark: #37454a; }
+.den .art-roof-dark, .den .art-lid { fill: #6b7a80; }
+.den .art-line { stroke: #2b373b; }
+.den .art-ring { fill: #37454a; stroke: #7d8b90; }
+.den .art-machine.is-running .art-ring { stroke: #4aa8ff; }
+.den .art-machine.is-waiting .art-ring { stroke: #6ed696; }
+.den .art-garage-inside.is-open, .den .art-doorway { fill: #a45a57; }
+.den .art-trail { stroke: #4f9a6d; }
+.den .art-shell { fill: #56646a; }
+.den .hatch-art.is-lit .art-shell { fill: var(--hatch-glow); }
+.den .art-hole { fill: #a9b6ba; }
+.den .house-lantern.is-lit { stroke: rgba(244, 183, 92, .4); }
+.den .house-lamp-pool { fill: rgba(244, 183, 92, .55); }
 
 /* Stood on its side, or opened on a phone. */
 @media (orientation: portrait) {
@@ -64,4 +106,4 @@ body { overflow: hidden; background: #0d1415; color: var(--ink); font-family: 'M
   .den { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .den-time { margin: calc(var(--u) * 3) 0; }
 }
-@media (prefers-reduced-motion: reduce) { .den-card article { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .den-scene.is-active .den-glow, .den-card article { animation: none; } }

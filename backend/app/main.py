@@ -26,7 +26,7 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import ai_facts, ai_review, echo_den, fast, habits, house_log, inbox, stable_import
+from . import ai_facts, ai_review, den_scenes, echo_den, fast, habits, house_log, inbox, stable_import
 from . import comfort, household, laundry, pictures, silence, storm, suggestions, wear
 from .storage import data_file
 from .config import load_settings
@@ -2198,17 +2198,22 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
     temperature = echo_den.number(den)
     today = weather_advice.today_summary(forecast, imperial) if forecast else None
     open_long = [] if guest else [item.as_dict() for item in house_watch.findings(states) if item.rule in ("open_after_dark", "garage_open", "lock_unlocked")]
+    words = echo_den.build_cards(
+        now, today=today, tomorrow=days[0] if days else None, leave=leave, fridge=(habit or {}).get("fridge"), energy=energy,
+        ads=(queries, blocked) if queries is not None and blocked is not None and not guest else None, bins=bin_day,
+        report=None if guest else reviewer.latest("week"), aircraft=aircraft, imperial=imperial,
+    )
+    scenes = [den_scenes.climate_card(by_id), den_scenes.media_card(by_id)] if guest else [
+        *den_scenes.laundry_scenes(echo_den.laundry_cards(washing), washing), den_scenes.car_card(by_id, imperial), den_scenes.climate_card(by_id),
+        den_scenes.vacuum_card(by_id), den_scenes.media_card(by_id), den_scenes.house_card(by_id, (silent or {}).get("items")), den_scenes.night_light_card(by_id),
+    ]
     return {
         "timeZone": getattr(zone, "key", None),
         "night": mode_keeper.state()["mode"] == "night",
         "den": None if temperature is None else {"temperature": round(temperature), "unit": (den.get("attributes") or {}).get("unit_of_measurement") or "°"},
         "outside": {"temperature": _outside_temperature(by_id, forecast, imperial), "sky": echo_den.sky((today or {}).get("weatherCode"))},
         "alerts": echo_den.alerts(states, open_long, (silent or {}).get("items")),
-        "cards": echo_den.leaving_card(morning) + echo_den.storm_card(prep) + echo_den.laundry_cards(washing) + echo_den.build_cards(
-            now, today=today, tomorrow=days[0] if days else None, leave=leave, fridge=(habit or {}).get("fridge"), energy=energy,
-            ads=(queries, blocked) if queries is not None and blocked is not None and not guest else None, bins=bin_day,
-            report=None if guest else reviewer.latest("week"), aircraft=aircraft, imperial=imperial,
-        ),
+        "cards": den_scenes.in_turn(echo_den.leaving_card(morning) + echo_den.storm_card(prep), den_scenes.with_pictures(scenes, pictures.listing()), words),
     }
 
 

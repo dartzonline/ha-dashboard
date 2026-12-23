@@ -3,6 +3,25 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.4.0 - 2026-12-22: pictures that show what is happening
+
+- **The house (Security, Climate and Holiday lights):** a drawing of the front of the house. Its
+  garage and front door open when the real ones do, the windows and garden lamps light up, and fairy
+  lights hang on it while the holiday lights are on. Red means something is open or unlocked, amber
+  means a lock is not reporting, orange is heating and blue is cooling.
+- **Washer and dryer (Appliances), the robot (Roborock) and the Hatch** are drawn too: blue while a
+  machine runs, green when a load is waiting or the robot is cleaning, and the Hatch glows in the
+  colour its lamp really is.
+- **Your own pictures:** the button in the corner of a picture replaces the drawing with a photo,
+  kept on Home Assistant only. The light behind it still follows the state. The Volvo page and the
+  den display now come with a picture of the car.
+- **Den display:** the car with its charge, range and time left, the thermostat, the house, and
+  whatever is running (laundry, vacuum, music, night light) now appear as picture cards, taking
+  turns with the others. Alerts moved under the date.
+- **Now playing** takes its colour from the cover, and covers from Home Assistant now load.
+- **Bin night** shows which bins to take out. Home, Controls and Roborock no longer lose lines at the
+  bottom of a small panel when that banner is up.
+
 ## 2.3.0 - 2026-12-22: storm prep, laundry and a picture of your car
 
 - **Your car, lit by what it is doing (Volvo page):** add a picture with **Add a picture**. It glows

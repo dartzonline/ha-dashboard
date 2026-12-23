@@ -92,9 +92,15 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 - **2.3.0:**
   - `laundry.py`: LG machines report `end` for 30 s and then `power_off`, so a finish is worked out from the last phase seen. State is kept in `laundry.json`.
   - `laundry_time.py`: past loads are grouped by the machine's opening estimate; seeded from ten days of recorder history.
-  - `pictures.py` and `ui/DeviceStage`: one household picture per slot in `/data/pictures`, lit by state. To light another page, add its slot to `SLOTS`. Never commit the pictures.
+  - `pictures.py` and `ui/DeviceStage`: one household picture per slot in `/data/pictures`, lit by state. To light another page, add its slot to `SLOTS`. Never commit the household's pictures; the owner asked for one exception, the car in `default_pictures`.
   - `storm.py`: checklist built on `weather_advice`; ticks and sent notes are kept in `storm-prep.json` for 36 h.
   - Frontend: `LaundrySheet`, `laundryWords.ts`, `StormPrepCard`; both are read by `useHouseChecks.ts`.
+
+- **2.4.0:**
+  - `ui/DeviceArt.tsx`: drawings (house, laundry, vacuum, Hatch, bins) that move with the real thing. The house is modelled on the owner's; never add its number or commit a photo of it.
+  - `SectionStage.tsx` places them on Security, Climate and Appliances; `houseStage.ts` works out the light and the words. Inside doors and the car do not light the house.
+  - `den_scenes.py` makes the den display's picture cards; its page spells out the drawings' colours in `echoDen.css` because the display's browser may lack `color-mix`. The house rules there mirror `houseStage.ts`: change both.
+  - `/api/entity-picture/{id}` is the only way to show a media cover; Home Assistant's own path needs its token.
 
 ## Still to do (known gaps and follow-ups)
 
