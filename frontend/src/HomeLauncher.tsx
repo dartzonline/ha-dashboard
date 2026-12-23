@@ -3,11 +3,14 @@ import { ChevronRight, CloudMoon, CloudSun, Shield, ShieldAlert, Users, Zap } fr
 import { findWholeHomeMeter } from './energyMeter'
 import { friendlyName } from './entityNames'
 import { sectionIcons } from './icons'
+import type { SilentDevice } from './useHouseChecks'
 import type { DashboardSection, HAEntity } from './types'
 import './HomeLauncher.css'
 
 /** The rooms and systems shown as spaces on Home, in this order, when the household has them. */
 const SPACE_IDS = ['lights', 'climate', 'security', 'hatch', 'appliances', 'scenes']
+
+const NOTHING_SILENT: ReadonlyMap<string, SilentDevice> = new Map()
 
 interface HomeLauncherProps {
   entities: Map<string, HAEntity>
@@ -24,6 +27,8 @@ interface HomeLauncherProps {
   seasonLabel?: string | null
   /** The latest line from the house review; left out in Guest mode. */
   review?: ReactNode
+  /** Devices that stopped reporting, whose shown state is not to be trusted. */
+  silent?: ReadonlyMap<string, SilentDevice>
   /** What needs attention, beside the review. */
   notices?: ReactNode
 }
@@ -44,7 +49,7 @@ const deviceClass = (entity: HAEntity) => String(entity.attributes.device_class 
 const isOn = (entity: HAEntity | undefined) => Boolean(entity && ['on', 'open', 'unlocked', 'playing', 'heat', 'cool', 'heat_cool'].includes(entity.state))
 
 /** Home's lead: a greeting and the time, the house's mode, four glances, and its spaces. */
-export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSelect, onInspectSecurity, onOpenClock, energyMeterId, energyRatePerKwh, seasonLabel, review, notices }: HomeLauncherProps) {
+export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSelect, onInspectSecurity, onOpenClock, energyMeterId, energyRatePerKwh, seasonLabel, review, notices, silent = NOTHING_SILENT }: HomeLauncherProps) {
   const all = Array.from(entities.values())
   const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const [clock, meridiem] = time.split(/\s(?=[AP]M$)/i)
@@ -66,8 +71,12 @@ export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSele
   const openDoors = Math.max(reportedDoors, doors.filter((entity) => entity.state === 'on').length)
   const leaks = all.filter((entity) => entity.entity_id.startsWith('binary_sensor.') && deviceClass(entity) === 'moisture' && entity.state === 'on')
   const issues = unlocked.length + openDoors + leaks.length
-  const securityTitle = issues === 0 ? (locks.length ? 'All locked' : 'Secure') : unlocked.length ? `${unlocked.length} unlocked` : openDoors ? `${openDoors} door${openDoors === 1 ? '' : 's'} open` : 'Leak detected'
-  const securityDetail = issues === 0
+  // A lock that stopped reporting still reads "locked": say so instead of calling the house locked.
+  const unsure = Array.from(silent.values()).filter((item) => ['lock', 'garage', 'door'].includes(item.kind))
+  const securityTitle = issues === 0 && unsure.length ? `Check ${unsure.length} door${unsure.length === 1 ? '' : 's'}` : issues === 0 ? (locks.length ? 'All locked' : 'Secure') : unlocked.length ? `${unlocked.length} unlocked` : openDoors ? `${openDoors} door${openDoors === 1 ? '' : 's'} open` : 'Leak detected'
+  const securityDetail = unsure.length && !unlocked.length && !leaks.length
+    ? `${unsure.map((item) => item.name).slice(0, 2).join(', ')} not reporting`
+    : issues === 0
     ? `${locks.length} lock${locks.length === 1 ? '' : 's'} · no leaks`
     : unlocked.length ? unlocked.map((entity) => friendlyName(entity)).slice(0, 2).join(', ') : leaks.length ? friendlyName(leaks[0]) : 'Tap to see which'
 
@@ -91,7 +100,7 @@ export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSele
   const spaces = SPACE_IDS
     .map((id) => sections.find((section) => section.id === id))
     .filter((section): section is DashboardSection => Boolean(section))
-    .map((section) => describeSpace(section, entities))
+    .map((section) => describeSpace(section, entities, silent))
 
   return (
     <section className="home-launcher" aria-label="Home at a glance">
@@ -116,8 +125,8 @@ export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSele
           <strong className="glance-value reading" aria-label={outside !== null ? `${Math.round(outside)} ${unit}` : 'No reading'}>{outside !== null ? `${Math.round(outside)}°` : '--'}</strong>
           <span className="glance-detail">{[condition && condition.charAt(0).toUpperCase() + condition.slice(1), humidity !== null ? `${Math.round(humidity)}% humidity` : '', wind !== null ? `${Math.round(wind)} mph` : ''].filter(Boolean).join(' · ') || 'Waiting for weather'}</span>
         </button>
-        <button type="button" className={`glance-card${issues ? ' is-alert' : ''}`} onClick={onInspectSecurity}>
-          <span className="glance-label">{issues ? <ShieldAlert size={18} aria-hidden="true" /> : <Shield size={18} aria-hidden="true" />}Security</span>
+        <button type="button" className={`glance-card${issues ? ' is-alert' : unsure.length ? ' is-unsure' : ''}`} onClick={onInspectSecurity}>
+          <span className="glance-label">{issues || unsure.length ? <ShieldAlert size={18} aria-hidden="true" /> : <Shield size={18} aria-hidden="true" />}Security</span>
           <strong className="glance-value glance-word">{securityTitle}</strong>
           <span className="glance-detail">{securityDetail}</span>
         </button>
@@ -153,7 +162,7 @@ export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSele
 }
 
 /** One line on what a space is doing now, and whether it is "lit" (warmed on the card). */
-function describeSpace(section: DashboardSection, entities: Map<string, HAEntity>) {
+function describeSpace(section: DashboardSection, entities: Map<string, HAEntity>, silent: ReadonlyMap<string, SilentDevice>) {
   const tiles = section.tiles.map((tile) => entities.get(tile.entityId)).filter((entity): entity is HAEntity => Boolean(entity))
   if (section.id === 'lights') {
     const on = tiles.filter((entity) => entity.state === 'on').length
@@ -170,7 +179,8 @@ function describeSpace(section: DashboardSection, entities: Map<string, HAEntity
   }
   if (section.id === 'security') {
     const open = tiles.filter((entity) => ['unlocked', 'open', 'on', 'opening'].includes(entity.state)).length
-    return { section, summary: open ? `${open} need a look` : 'All closed', lit: false }
+    const unsure = section.tiles.filter((tile) => silent.has(tile.entityId)).length
+    return { section, summary: open ? `${open} need a look` : unsure ? `${unsure} not reporting` : 'All closed', lit: false }
   }
   if (section.id === 'hatch') {
     const light = Array.from(entities.values()).find((entity) => /^light\.\w*hatch\w*_night_light$/.test(entity.entity_id))

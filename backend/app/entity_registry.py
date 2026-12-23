@@ -24,6 +24,8 @@ class RegistrySnapshot:
         self._cached_at = 0.0
         self._entities: dict[str, dict[str, Any]] = {}
         self._areas: dict[str, str] = {}
+        # Which integration each entity comes from (its config entry), for spotting a silent hub.
+        self.origins: dict[str, str] = {}
         # Every browser tab asks for the registry on load, and on a cold start they all arrive
         # together with an empty cache. Without this each one would fire its own three registry
         # requests at Home Assistant instead of sharing the first refresh.
@@ -72,12 +74,16 @@ class RegistrySnapshot:
                 device_areas[device_id] = area_id if isinstance(area_id, str) else None
 
         entities: dict[str, dict[str, Any]] = {}
+        origins: dict[str, str] = {}
         for row in entity_rows if isinstance(entity_rows, list) else []:
             if not isinstance(row, dict):
                 continue
             entity_id = row.get("entity_id")
             if not isinstance(entity_id, str):
                 continue
+            origin = row.get("config_entry_id")
+            if isinstance(origin, str):
+                origins[entity_id] = origin
             device_id = row.get("device_id")
             area_id = row.get("area_id")
             if not isinstance(area_id, str) and isinstance(device_id, str):
@@ -91,4 +97,5 @@ class RegistrySnapshot:
             }
 
         self._entities = entities
+        self.origins = origins
         self._areas = areas

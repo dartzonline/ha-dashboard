@@ -90,6 +90,10 @@
 .glance-card.is-alert { background: color-mix(in srgb, var(--danger) 10%, var(--glass-bg)); box-shadow: inset 3px 0 0 var(--danger), var(--elev-1); }
 .glance-card.is-alert .glance-label svg, .glance-card.is-alert .glance-word { color: var(--danger); }
 
+/* Not known to be open, not known to be shut. */
+.glance-card.is-unsure { box-shadow: inset 3px 0 0 var(--warn), var(--elev-1); }
+.glance-card.is-unsure .glance-label svg { color: var(--warn); }
+
 /* ---------- Spaces -------------------------------------------------------- */
 /* One pane each: icon, name, what it is doing. Amber appears only when something in it is on. */
 .home-spaces { grid-area: spaces; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--gap); }

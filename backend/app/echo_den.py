@@ -40,7 +40,7 @@ def sky(code: Any) -> str:
     return ""
 
 
-def alerts(states: list[dict[str, Any]], open_long: list[dict[str, Any]]) -> list[str]:
+def alerts(states: list[dict[str, Any]], open_long: list[dict[str, Any]], silent: list[dict[str, Any]] | None = None) -> list[str]:
     """What should not wait its turn: water, an unlocked door, something left open."""
     found = []
     for entity in states:
@@ -49,7 +49,17 @@ def alerts(states: list[dict[str, Any]], open_long: list[dict[str, Any]]) -> lis
         if entity_id.startswith("binary_sensor.") and entity.get("state") == "on" and attributes.get("device_class") in ("moisture", "smoke", "gas"):
             found.append(f"{name}: {'water found' if attributes['device_class'] == 'moisture' else 'alarm'}")
     found += [f"{item['name']} open for {duration(item['seconds'])}" for item in open_long]
+    found += [f"{item['name']} lock not reporting" for item in silent or [] if item["kind"] == "lock"]
     return found[:3]
+
+
+def leaving_card(morning: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """What is still to do before the usual weekday departure; nothing at any other time."""
+    if not morning or not morning.get("show"):
+        return []
+    waiting = [str(item["label"]) for item in morning["rows"] if item["status"] != "ok"]
+    weather = next((str(item["detail"]) for item in morning["rows"] if item["id"] == "weather"), "")
+    return [card("leaving", "Before you leave", waiting[0] if waiting else "Ready to go", detail=" · ".join([*waiting[1:3], weather]).strip(" ·"), tone="warn" if waiting else "plain")]
 
 
 def duration(seconds: float) -> str:

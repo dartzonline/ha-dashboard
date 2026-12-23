@@ -28,6 +28,8 @@ import { MorningView, MORNING_SLIDES } from './MorningView'
 import { nextRotationSection } from './morningRotation'
 import { headsUp, preferredUnits, useMorningBrief, type Advice } from './useMorningBrief'
 import { useReminders } from './useReminders'
+import { HouseCheckCard } from './HouseCheckCard'
+import { lastHeardWords, useHouseChecks, type SilentDevice } from './useHouseChecks'
 import { MorningRunCard, useMorningRun } from './MorningRunCard'
 import { DepartureCard } from './DepartureCard'
 import { DiscoveryPrompt } from './DiscoveryPrompt'
@@ -112,6 +114,7 @@ const HolidayLightsView = lazy(() => import('./HolidayLightsView').then((module)
 const SystemView = lazy(() => import('./SystemView').then((module) => ({ default: module.SystemView })))
 const RulesView = lazy(() => import('./RulesView').then((module) => ({ default: module.RulesView })))
 const ReviewView = lazy(() => import('./ReviewView').then((module) => ({ default: module.ReviewView })))
+const ComfortView = lazy(() => import('./ComfortView').then((module) => ({ default: module.ComfortView })))
 const HabitsView = lazy(() => import('./HabitsView').then((module) => ({ default: module.HabitsView })))
 const AdGuardView = lazy(() => import('./AdGuardView').then((module) => ({ default: module.AdGuardView })))
 const RoborockView = lazy(() => import('./RoborockView').then((module) => ({ default: module.RoborockView })))
@@ -422,13 +425,15 @@ interface TileProps {
   onExpand: () => void
   subtitle?: string
   noSparkline?: boolean
+  /** Set when the device stopped reporting, so its state is old. */
+  silent?: SilentDevice
 }
 
 /** A press that travels further than this is a swipe or a scroll, not a long-press. */
 const LONG_PRESS_SLOP_PX = 8
 const LONG_PRESS_MS = 550
 
-function EntityTile({ config, entity, onService, onExpand, subtitle, noSparkline }: TileProps) {
+function EntityTile({ config, entity, onService, onExpand, subtitle, noSparkline, silent }: TileProps) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const Icon = icons[config.icon] ?? Square
@@ -500,7 +505,7 @@ function EntityTile({ config, entity, onService, onExpand, subtitle, noSparkline
 
   return (
     <article
-      className={`entity-tile glass ${active ? 'is-active' : ''} ${lightOn ? 'is-light-on' : ''} ${hazard ? 'is-hazard' : ''} ${config.kind === 'thermostat' ? 'is-thermostat' : ''} ${subtitle ? 'has-summary' : ''} is-${config.kind} ${showSparkline ? 'has-reading' : ''} ${offline ? 'is-unavailable' : ''}`}
+      className={`entity-tile glass ${active ? 'is-active' : ''} ${lightOn ? 'is-light-on' : ''} ${hazard ? 'is-hazard' : ''} ${config.kind === 'thermostat' ? 'is-thermostat' : ''} ${subtitle ? 'has-summary' : ''} is-${config.kind} ${showSparkline ? 'has-reading' : ''} ${offline ? 'is-unavailable' : ''} ${silent ? 'is-silent' : ''}`}
     >
       {/* The whole tile is one tap/long-press target, but it cannot *be* a button: it holds real
           buttons (toggle, lock, steppers), and nested interactive controls are invalid and
@@ -520,7 +525,7 @@ function EntityTile({ config, entity, onService, onExpand, subtitle, noSparkline
       />
       <div className="tile-heading">
         <span className="tile-icon"><Icon size={24} aria-hidden="true" /></span>
-        <div><h3>{config.label}</h3><p>{subtitle ?? displayState(entity)}</p></div>
+        <div><h3>{config.label}</h3><p>{silent && silent.reason !== 'unavailable' ? `Not reporting · ${lastHeardWords(silent.lastHeard)}` : subtitle ?? displayState(entity)}</p></div>
       </div>
 
       {showSparkline && <Sparkline points={sparkPoints} />}
@@ -811,7 +816,7 @@ function EntityDetails({ config, entity, onService, onClose }: { config: TileCon
 
 /** Pages that are mostly figures and lists: the seasonal decorations fade back there so a drifting
  *  sprite never lands on top of a number someone is trying to read. Home and Morning stay lively. */
-const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'habits', 'review', 'roborock', 'insights', 'energy'])
+const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'habits', 'comfort', 'review', 'roborock', 'insights', 'energy'])
 
 /** Pages split into tabs instead of scrolling: the rotation steps through each one's tabs in turn,
  *  the way it already does for Morning and Insights. */
@@ -823,7 +828,7 @@ const HOME_LAUNCHER_TILES = new Set([
   'sensor.dashboard_battery_level',
 ])
 
-const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 2, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
+const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 3, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
 
 /**
  * Home is split into screens instead of scrolling: the launcher, then the house's controls, then
@@ -1013,7 +1018,7 @@ function App() {
     .filter((tile) => !(activeSection === 'climate' && tile.entityId === 'climate.mainfoor_thermostat'))
     .filter((tile) => !(activeSection === 'home' && !searchQuery.trim() && HOME_LAUNCHER_TILES.has(tile.entityId)))
     .filter((tile) => `${tile.label} ${tile.entityId}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
-  const isTilePage = !(activeSection in TAB_SECTION_COUNTS) && !['insights', 'world', 'weather', 'flights', 'morning', 'photos', 'adguard', 'hatch', 'log', 'holiday', 'rules', 'energy'].includes(activeSection)
+  const isTilePage = !(activeSection in TAB_SECTION_COUNTS) && !['insights', 'world', 'weather', 'flights', 'morning', 'photos', 'adguard', 'comfort', 'hatch', 'log', 'holiday', 'rules', 'energy'].includes(activeSection)
   const pageTab = tabSlides[activeSection] ?? 0
   const homeTab = activeSection === 'home' ? pageTab : 0
   const gridOffset = activeSection === 'home' ? HOME_TABS.length : 0
@@ -1033,6 +1038,7 @@ function App() {
   const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || eventLogOpen || connectionOpen || wifiOpen
   const review = useReview(!guest)
   const habitData = useHabits()
+  const checks = useHouseChecks(guest)
   const attention = useMemo(() => attentionItems(habitData.habits, habitData.batteries), [habitData.habits, habitData.batteries])
   // The night clock: idle in the small hours, never over a sheet or the PIN pad; a tap wakes the
   // dashboard for WAKE_MS.
@@ -1537,7 +1543,10 @@ function App() {
               energyMeterId={energyMeterId}
               energyRatePerKwh={energyRatePerKwh}
               seasonLabel={seasonLabel}
-              review={guest ? undefined : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
+              silent={checks.silent}
+              review={guest ? undefined : checks.leaving?.show || checks.evening?.show ? (
+                <HouseCheckCard kind={checks.leaving?.show ? 'leaving' : 'bedtime'} evening={checks.evening} leaving={checks.leaving} onChanged={(next) => next ? checks.setEvening(next) : void checks.reload()} />
+              ) : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
               notices={<HomeNotices attention={guest ? [] : attention} forecast={forecastHeadsUp} onOpenHabits={() => selectSection('habits')} onOpenForecast={openMorningFor} />}
             />
           </>
@@ -1609,6 +1618,8 @@ function App() {
           lazyView('Preparing network', <NetworkView entities={entities} onService={callService} onExpand={expandTile} slide={tabSlides.network ?? 0} onSelectSlide={(index) => selectTabSlide('network', index)} />)
         ) : activeSection === 'review' ? (
           lazyView('Opening the house review', <ReviewView review={review} slide={tabSlides.review ?? 0} onSelectSlide={(index) => selectTabSlide('review', index)} />)
+        ) : activeSection === 'comfort' ? (
+          lazyView('Comparing the rooms', <ComfortView />)
         ) : activeSection === 'habits' ? (
           lazyView('Reading the house\'s habits', <HabitsView slide={tabSlides.habits ?? 0} onSelectSlide={(index) => selectTabSlide('habits', index)} />)
         ) : activeSection === 'adguard' ? (
@@ -1660,6 +1671,7 @@ function App() {
                     onService={callService}
                     onExpand={() => expandTile(tile)}
                     subtitle={isDoorCount ? openDoorSummary(entities) : undefined}
+                    silent={checks.silent.get(tile.entityId)}
                     noSparkline={isDoorCount}
                   />
                 )
@@ -1686,6 +1698,7 @@ function App() {
           onOpenSection={() => { setSecurityOpen(false); selectSection('security') }}
           onClose={() => setSecurityOpen(false)}
           now={now}
+          silent={checks.silent}
         /></Suspense>
       )}
       {expandedTile && <EntityDetails config={expandedTile} entity={entities.get(expandedTile.entityId)} onService={callService} onClose={() => setExpandedTile(null)} />}

@@ -4,6 +4,7 @@ import type { HAEntity } from './types'
 import { EntityList, RuleEditor } from './RuleEditor'
 import { emptyDraft, ranWords, ruleSentence, type Rule, type RuleDraft } from './ruleSentence'
 import { useRules, type RuleTemplate } from './useRules'
+import { RuleSuggestions } from './RuleSuggestions'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { PageFrame } from './ui/PageFrame'
 import './RulesView.css'
@@ -77,7 +78,7 @@ export function RulesView({ entities }: RulesViewProps) {
   const rules = useRules()
   const now = useNow()
   const [editing, setEditing] = useState<{ rule: Rule | null } | null>(null)
-  const [tab, setTab] = useState<'activity' | 'presence' | 'templates'>('activity')
+  const [tab, setTab] = useState<'suggested' | 'activity' | 'presence' | 'templates'>('suggested')
   const [failure, setFailure] = useState<string | null>(null)
   const active = rules.rules.filter((rule) => rule.enabled).length
   const broken = rules.rules.filter((rule) => rule.broken).length
@@ -139,11 +140,13 @@ export function RulesView({ entities }: RulesViewProps) {
         </section>
         <section className="rules-side glass" aria-label="Activity and templates">
           <div className="rule-choice rules-tabs" role="tablist" aria-label="Show">
+            <button type="button" role="tab" aria-selected={tab === 'suggested'} aria-pressed={tab === 'suggested'} onClick={() => setTab('suggested')}>Suggested</button>
             <button type="button" role="tab" aria-selected={tab === 'activity'} aria-pressed={tab === 'activity'} onClick={() => setTab('activity')}>Recent</button>
-            <button type="button" role="tab" aria-selected={tab === 'presence'} aria-pressed={tab === 'presence'} onClick={() => setTab('presence')}>Comings &amp; goings</button>
+            <button type="button" role="tab" aria-selected={tab === 'presence'} aria-pressed={tab === 'presence'} onClick={() => setTab('presence')}>People</button>
             <button type="button" role="tab" aria-selected={tab === 'templates'} aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>Ready-made</button>
           </div>
           <div className="rules-side-body" role="tabpanel">
+            {tab === 'suggested' && <RuleSuggestions onAdded={() => void rules.reload()} />}
             {tab === 'activity' && (
               rules.activity.length === 0
                 ? <EmptyState size="compact" title="No rule has run yet" />

@@ -84,6 +84,11 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
   - **Look:** petrol for navigation, amber only for "on" (see `docs/design-system.md`). Menu groups live in `navGroups.ts`.
   - `freshWeather.ts` swaps outdoor sensors frozen for over 3 h for the weather entity's values.
 
+- **2.2.0:** `household.py` (router and `Household`) ties together:
+  - `silence.py` (a silent device never counts as locked or closed), `bedtime.py`, `leaving.py`, `suggestions.py`, `comfort.py` and `wear.py`.
+  - Frontend: `useHouseChecks.ts`, `HouseCheckCard`, `ComfortView`, `WearPanel`, `RuleSuggestions`.
+  - `silence._SAME` pairs a "main" or "entry" door sensor with the front lock.
+
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.

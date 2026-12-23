@@ -1,0 +1,16 @@
+/* The time-of-day card on Home, and its sheet. The icon's shape carries the meaning, not only its colour. */
+.house-check-chips { display: flex; flex-wrap: wrap; gap: 4px var(--space-4); max-height: 2.9rem; overflow: hidden; color: var(--text); font-size: var(--text-xs); font-weight: 600; }
+.house-check-chips > span { display: inline-flex; align-items: center; gap: 6px; }
+.house-check-chips .is-ok { color: var(--muted); }
+.house-check .is-ok svg, .house-check-list .is-ok svg { color: var(--good); }
+.house-check .is-todo svg, .house-check-list .is-todo svg { color: var(--danger); }
+.house-check .is-unsure svg, .house-check-list .is-unsure svg { color: var(--warn); }
+.detail-sheet.house-check-sheet { width: min(560px, 100%); }
+.house-check-list { display: grid; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.house-check-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); min-height: 3.4rem; }
+.house-check-list li + li { border-top: 1px solid var(--border); }
+.house-check-list span { display: grid; }
+.house-check-list strong { color: var(--text-strong); font-size: var(--text-base, 1rem); font-weight: 650; }
+.house-check-list small { color: var(--muted); font-size: var(--text-sm); }
+.house-check-note { margin: var(--space-2) 0 0; color: var(--text); font-size: var(--text-sm); }
+.detail-action.house-check-fix { width: 100%; margin-top: var(--space-4); }

@@ -27,6 +27,7 @@
 .security-rows button > div { min-width: 0; display: grid; gap: 2px; }
 .security-rows strong { font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .security-rows small { color: var(--muted); font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.security-rows .security-note { white-space: normal; }
 .security-rows svg { color: var(--muted); }
 .security-hint { color: var(--warn); font-size: .64rem; font-weight: 650; letter-spacing: var(--tracking-label); text-transform: var(--label-case, none); }
 .security-clear {

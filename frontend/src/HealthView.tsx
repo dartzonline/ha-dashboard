@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, HeartPulse, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, HeartPulse, Hourglass, Trash2 } from 'lucide-react'
 import { cachedJson, isAbortError } from './cachedFetch'
 import { CATEGORY_ICON, CATEGORY_LABEL } from './houseWatchLabels'
+import { WearPanel } from './WearPanel'
 import { LeftOnAction } from './LeftOnAction'
 import { BackupCard } from './HouseCards'
 import type { BackupStatus } from './useMorningBrief'
@@ -46,7 +47,7 @@ interface HealthViewProps {
   onSelectSlide?: (index: number) => void
 }
 
-const HEALTH_TABS = ['attention', 'registry'] as const
+const HEALTH_TABS = ['attention', 'wear', 'registry'] as const
 type HealthTab = typeof HEALTH_TABS[number]
 
 const HEALTH_PATH = 'insights/health'
@@ -161,6 +162,8 @@ export function HealthView({ onExpand, slide = 0, onSelectSlide = () => {} }: He
 
                 </div>
               </div>
+            ) : activeTab === 'wear' ? (
+              <div className="health-columns is-single"><div className="health-col"><WearPanel /></div></div>
             ) : (
               <div className="health-columns is-single">
       {registry && (
@@ -232,6 +235,7 @@ export function HealthView({ onExpand, slide = 0, onSelectSlide = () => {} }: He
             onChange={(id) => onSelectSlide(HEALTH_TABS.indexOf(id as HealthTab))}
             tabs={[
               { id: 'attention', label: 'Attention', icon: <AlertTriangle size={15} aria-hidden="true" />, badge: counts ? counts.critical + counts.warning : 0, tone: counts && counts.critical > 0 ? 'danger' : 'warn' },
+              { id: 'wear', label: 'Wearing out', icon: <Hourglass size={15} aria-hidden="true" /> },
               { id: 'registry', label: 'Entity registry', icon: <Trash2 size={15} aria-hidden="true" /> },
             ]}
           />

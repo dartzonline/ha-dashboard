@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import logging
 import math
 import os
 import re
@@ -26,6 +27,7 @@ from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
 from . import ai_facts, ai_review, echo_den, fast, habits, house_log, inbox, stable_import
+from . import comfort, household, silence, suggestions, wear
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -38,6 +40,7 @@ from .ha_client import HomeAssistantClient
 from .photos import close_http_client as close_photos_http_client
 from .photos import router as photos_router
 
+logger = logging.getLogger(__name__)
 settings = load_settings()
 bridge = EventBridge(settings)
 ha_client = HomeAssistantClient(settings)
@@ -60,6 +63,10 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
     house_watch.set_scheduled_ids(member["entityId"] for member in holiday_keeper.group().get("members") or [])
     await mode_keeper.tick(states, datetime.fromtimestamp(moment, zone_now), moment, home_modes.settings_from_overrides(overrides))
     heartbeat.beat("modes")
+    try:
+        await silence_watch.tick(states, await entity_origins(), mode_keeper.state()["mode"], moment)
+    except Exception:  # noqa: BLE001 - a check that fails must not stop the rules below
+        logger.warning("The silent-device check failed", exc_info=True)
     await rule_engine.tick(states, datetime.fromtimestamp(moment, zone_now), moment)
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
@@ -208,6 +215,12 @@ async def notify_household(title: str, message: str) -> None:
         await phone_notifier.send(notifier.Message(key="pet", title=title, message=message, tag="pet-care", critical=True), targets)
 
 
+async def notify_house_check(title: str, message: str) -> None:
+    targets = await household_phones()
+    if not targets or not await phone_notifier.send(notifier.Message(key="house-check", title=title, message=message, tag="house-check"), targets):
+        raise RuntimeError("No phone took the alert")
+
+
 mode_keeper = home_modes.ModeKeeper(data_file("modes.json"), ha_client.call_service, lambda: night_routine(ha_client), notify=notify_household)
 panel_lock.configure(mode=lambda: mode_keeper.state()["mode"], state=ha_client.state)
 rule_engine = house_rules.RuleEngine(
@@ -218,12 +231,38 @@ rule_engine = house_rules.RuleEngine(
 )
 
 
+async def entity_origins() -> dict[str, str]:
+    """Entity to integration; empty until the registry can be read, which only skips the silent-hub check."""
+    with contextlib.suppress(ConnectionError, RuntimeError, asyncio.TimeoutError):
+        await registry_snapshot.get()
+    return registry_snapshot.origins
+
+
+silence_watch = silence.SilenceWatch(notify=notify_house_check)
+wear_notes = wear.NoteLog(data_file("wear-note.json"))
+
+
 hatch_keeper = hatch.HatchKeeper(
     get_states=ha_client.states,
     call_service=ha_client.call_service,
     get_zone=lambda: local_time.home_zone(ha_client.config),
     get_overrides=load_overrides,
 )
+
+
+async def weekly_wear_note() -> None:
+    """One Sunday note on what is slowly failing, into the inbox."""
+    while True:
+        try:
+            local = datetime.now(await local_time.home_zone(ha_client.config))
+            if wear_notes.due(local):
+                written = wear.note(await home_checks.wearing())
+                if written:
+                    inbox.post("system", *written, "info", key="wear-week", occurrence=local.date().isoformat())
+                wear_notes.sent(local.date())
+        except Exception:  # noqa: BLE001 - tried again next pass
+            logger.warning("The weekly wear note failed", exc_info=True)
+        await asyncio.sleep(30 * 60)
 
 
 daily_archive = ai_facts.DailyArchive(data_file("ai-daily.json"))
@@ -285,12 +324,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     discovery_task = asyncio.create_task(device_finder.run()) if settings.configured else None
     log_task = asyncio.create_task(house_log.start(bridge, lambda: local_time.home_zone(ha_client.config))) if settings.configured else None
     review_task = asyncio.create_task(reviewer.run()) if settings.configured else None
+    wear_task = asyncio.create_task(weekly_wear_note()) if settings.configured else None
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task, wear_task):
         if background is None:
             continue
         background.cancel()
@@ -355,6 +395,43 @@ def require_configuration() -> None:
 
 
 app.include_router(ai_review.build_router(reviewer, [Depends(require_configuration)]))
+
+
+async def _run_calls(calls: dict[tuple[str, str], list[str]]) -> list[dict[str, str]]:
+    failures: list[dict[str, str]] = []
+    for (domain, service), entity_ids in calls.items():
+        await run_group(ha_client, domain, service, entity_ids, [], failures)
+    return failures
+
+
+async def _forecast_for(states: list[dict[str, Any]]) -> Any:
+    location = home_location(states)
+    return await _safe(weather_advice.fetch_forecast(get_http_client(), *location)) if location else None
+
+
+async def _garage_wear(states: list[dict[str, Any]]) -> Any:
+    door = next((str(entity["entity_id"]) for entity in states if silence.kind_of(entity) == "garage"), None)
+    return await _optional(garage_health_now(ha_client, door, states)) if door else None
+
+
+async def _history_points_for(ids: list[str], hours: int) -> dict[str, list[tuple[float, str]]]:
+    found: dict[str, list[tuple[float, str]]] = {}
+    for start in range(0, len(ids), 40):
+        batch = ids[start:start + 40]
+        found.update(_points_by_entity(await ha_client.history_many(batch, hours), batch))
+    return found
+
+
+home_checks = household.Household(household.Sources(
+    get_states=lambda: ha_client.states(), get_origins=entity_origins, get_history=_history_points_for,
+    get_statistics=lambda ids, days: fetch_statistics(ids, days), get_zone=lambda: local_time.home_zone(ha_client.config),
+    get_imperial=lambda: local_time.home_is_imperial(ha_client.config), get_bins=lambda: bins_status_now(ha_client),
+    get_night_start=lambda: home_modes.settings_from_overrides(load_overrides()).night_start,
+    get_departure=lambda: _optional(car_departure(ha_client)), get_forecast=_forecast_for,
+    get_rooms=lambda: room_balance_insight(7, ha_client), get_dropouts=lambda: _optional(device_dropouts(7, ha_client)),
+    get_fridge=lambda: _optional(fridge_insight(ha_client)), get_garage=_garage_wear, run_calls=_run_calls,
+), silence_watch, rule_engine, suggestions.Dismissed(data_file("rule-suggestions.json")), comfort.ChangeLog(data_file("comfort-log.json")))
+app.include_router(household.build_router(home_checks, [Depends(require_configuration)]))
 
 
 def upstream_error(error: httpx.HTTPError) -> HTTPException:
@@ -2083,7 +2160,7 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
     async def nothing() -> None:
         return None
 
-    forecast, leave, habit, energy, aircraft, bin_day = await asyncio.gather(
+    forecast, leave, habit, energy, aircraft, bin_day, silent, morning = await asyncio.gather(
         _safe(weather_advice.fetch_forecast(get_http_client(), *location)) if location else nothing(),
         # Guests see the clock, the weather and the sky, not the household's comings and goings.
         nothing() if guest else _optional(car_departure(client)),
@@ -2091,6 +2168,8 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
         nothing() if guest else _safe(_daily_electricity(states, zone)),
         _safe(slow_cache.cached("echo-aircraft", 90.0, overhead)) if location else nothing(),
         _safe(bins_status_now(client)),
+        nothing() if guest else _safe(home_checks.silent()),
+        nothing() if guest else _safe(home_checks.morning()),
     )
     days = weather_advice.week_ahead(forecast, imperial) if forecast else []
     queries, blocked = (echo_den.number(next((entity for key, entity in by_id.items() if key.endswith(suffix)), None)) for suffix in ("adguard_home_dns_queries", "adguard_home_dns_queries_blocked"))
@@ -2103,8 +2182,8 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
         "night": mode_keeper.state()["mode"] == "night",
         "den": None if temperature is None else {"temperature": round(temperature), "unit": (den.get("attributes") or {}).get("unit_of_measurement") or "°"},
         "outside": {"temperature": _outside_temperature(by_id, forecast, imperial), "sky": echo_den.sky((today or {}).get("weatherCode"))},
-        "alerts": echo_den.alerts(states, open_long),
-        "cards": echo_den.build_cards(
+        "alerts": echo_den.alerts(states, open_long, (silent or {}).get("items")),
+        "cards": echo_den.leaving_card(morning) + echo_den.build_cards(
             now, today=today, tomorrow=days[0] if days else None, leave=leave, fridge=(habit or {}).get("fridge"), energy=energy,
             ads=(queries, blocked) if queries is not None and blocked is not None and not guest else None, bins=bin_day,
             report=None if guest else reviewer.latest("week"), aircraft=aircraft, imperial=imperial,

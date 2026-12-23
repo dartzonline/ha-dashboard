@@ -1,0 +1,51 @@
+/* Comfort: every room's four weeks on the left, the chosen room on the right. Warm is the warning hue,
+   cool is the accent; the side of the line says the same thing without colour. */
+.comfort-view { display: flex; flex-direction: column; gap: var(--gap); }
+.comfort-warning { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-md); color: var(--text); background: var(--warn-soft); font-size: var(--text-sm); font-weight: 600; }
+.comfort-warning svg { flex: none; color: var(--warn); }
+.comfort-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(17rem, 1fr); gap: var(--gap); }
+.comfort-rooms { display: grid; margin: 0; padding: var(--space-2); border-radius: var(--r-lg); list-style: none; }
+.comfort-rooms li { display: grid; min-height: 0; }
+.comfort-rooms button { width: 100%; min-height: 3.4rem; padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--r-md); color: var(--text); background: none; display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3.2rem; align-items: center; gap: var(--space-4); text-align: left; }
+.comfort-rooms button[aria-pressed='true'] { background: var(--surface-raised); box-shadow: inset 3px 0 0 var(--accent); }
+.comfort-room-name { display: grid; }
+.comfort-room-name strong { overflow: hidden; color: var(--text-strong); font-size: var(--text-lg); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.comfort-room-name small { color: var(--muted); font-size: var(--text-xs); font-weight: 550; }
+.comfort-now { color: var(--text-strong); font-size: var(--text-xl); text-align: right; }
+.comfort-bars { position: relative; display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 2px; height: 100%; min-height: 2.6rem; max-height: 5rem; }
+.comfort-bars::after { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--border-strong); }
+.comfort-bars > span { position: relative; }
+.comfort-bars i { position: absolute; left: 0; right: 0; }
+.comfort-bars .is-warm { bottom: 50%; border-radius: 3px 3px 0 0; background: var(--warn); }
+.comfort-bars .is-cool { top: 50%; border-radius: 0 0 3px 3px; background: var(--accent); }
+.comfort-bars .is-missing { top: calc(50% - 1px); left: 50%; right: auto; width: 3px; height: 3px; margin-left: -1px; border-radius: 50%; background: var(--muted); }
+.comfort-detail { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--r-lg); }
+.comfort-detail h3 { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 650; }
+.comfort-gap { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); color: var(--text-strong); font: 650 var(--text-xl)/1.2 var(--display-font); }
+.comfort-gap svg { flex: none; color: var(--accent); }
+.comfort-detail header p, .comfort-hint { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
+.comfort-parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin: 0; }
+.comfort-parts div { padding: var(--space-2); border-radius: var(--r-md); background: var(--surface-raised); text-align: center; }
+.comfort-parts dt { color: var(--muted); font-size: var(--text-2xs); font-weight: 600; }
+.comfort-parts dd { margin: 0; color: var(--text-strong); font-size: var(--text-lg); }
+.comfort-changes { display: grid; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.comfort-changes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.comfort-changes h4 { margin: 0; color: var(--text-strong); font-size: var(--text-sm); font-weight: 650; }
+.comfort-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.comfort-changes ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.comfort-changes li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 3.2rem; }
+.comfort-changes li span { display: grid; font-size: var(--text-sm); }
+.comfort-changes li small { color: var(--muted); font-size: var(--text-xs); }
+.comfort-changes li button { width: 2.75rem; height: 2.75rem; border: 0; color: var(--muted); background: none; display: grid; place-items: center; }
+.comfort-changes .is-better svg:first-child { color: var(--good); }
+.comfort-changes .is-worse svg:first-child { color: var(--danger); }
+@media (min-width: 761px) {
+  .comfort-layout { flex: 1 1 0; min-height: 0; }
+  .comfort-rooms, .comfort-detail { min-height: 0; overflow: hidden; }
+  .comfort-rooms { grid-auto-rows: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .comfort-layout { grid-template-columns: minmax(0, 1fr); }
+  .comfort-rooms button { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .comfort-rooms .comfort-bars { grid-column: 1 / -1; grid-row: 2; }
+}

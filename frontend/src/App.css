@@ -413,6 +413,8 @@ main:has(.photo-backdrop) .entity-tile { --tile-bg: var(--glass-bg-strong); }
 .entity-tile.is-active .tile-icon { color: var(--accent-ink); background: var(--accent); }
 .entity-tile.is-light-on .tile-icon, .entity-tile.is-toggle.is-active .tile-icon { color: var(--lamp-ink); background: var(--glow-warm); }
 .entity-tile.is-hazard { box-shadow: inset 3px 0 0 var(--danger), var(--elev-1); }
+.entity-tile.is-silent { box-shadow: inset 3px 0 0 var(--warn), var(--elev-1); }
+.entity-tile.is-silent .tile-heading p { color: var(--warn); white-space: normal; }
 .entity-tile.is-hazard .tile-icon { color: var(--danger-ink); background: var(--danger); }
 .entity-tile.is-hazard .tile-heading p { color: var(--danger); }
 /* Unavailable is said with colour and a dashed edge only. */

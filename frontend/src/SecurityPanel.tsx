@@ -1,7 +1,8 @@
-import { ArrowRight, DoorOpen, Droplets, Lock, ShieldCheck, Warehouse, Wrench, X } from 'lucide-react'
+import { ArrowRight, CircleHelp, DoorOpen, Droplets, Lock, ShieldCheck, Warehouse, Wrench, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { HAEntity, TileConfig } from './types'
 import { friendlyName } from './entityNames'
+import { lastHeardWords, type SilentDevice } from './useHouseChecks'
 import { useDialog } from './ui/useDialog'
 import './SecurityPanel.css'
 
@@ -11,6 +12,8 @@ interface SecurityPanelProps {
   onOpenSection: () => void
   onClose: () => void
   now: Date
+  /** Devices that stopped reporting: their shown state is not to be trusted. */
+  silent?: ReadonlyMap<string, SilentDevice>
 }
 
 interface SecurityItem {
@@ -19,6 +22,8 @@ interface SecurityItem {
   state: string
   since: string
   icon: string
+  /** Why it is listed, when the state alone does not say. */
+  note?: string
   inspectable?: boolean
 }
 
@@ -29,6 +34,8 @@ interface SecurityGroup {
   tone: 'danger' | 'warn'
   items: SecurityItem[]
 }
+
+const NONE: ReadonlyMap<string, SilentDevice> = new Map()
 
 const openDoorClasses = ['door', 'garage_door', 'window', 'opening']
 
@@ -60,7 +67,7 @@ function toItem(entity: HAEntity, icon: string, state: string, now: Date, inspec
   return { entityId: entity.entity_id, name: friendlyName(entity), state, since: elapsed(entity, now), icon, inspectable }
 }
 
-export function SecurityPanel({ entities, onInspect, onOpenSection, onClose, now }: SecurityPanelProps) {
+export function SecurityPanel({ entities, onInspect, onOpenSection, onClose, now, silent = NONE }: SecurityPanelProps) {
   const ref = useDialog<HTMLElement>({ onClose })
   const all = Array.from(entities.values())
   const openDoorCountEntity = entities.get('sensor.doors_open_count')
@@ -94,7 +101,12 @@ export function SecurityPanel({ entities, onInspect, onOpenSection, onClose, now
     .filter((entity) => entity.entity_id.startsWith('binary_sensor.') && deviceClass(entity) === 'problem' && entity.state === 'on')
     .map((entity) => toItem(entity, 'shield', 'Reporting a problem', now))
 
+  const notReporting = Array.from(silent.values()).map((item): SecurityItem => ({
+    entityId: item.entityId, name: item.name, icon: item.kind === 'lock' ? 'lock' : 'door-open', state: 'Not reporting', since: lastHeardWords(item.lastHeard, now.getTime()), note: item.detail, inspectable: entities.has(item.entityId),
+  }))
+
   const groups: SecurityGroup[] = ([
+    { id: 'silent', title: "Not reporting: check these by hand", icon: CircleHelp, tone: 'warn', items: notReporting },
     { id: 'doors', title: 'Open doors and windows', icon: DoorOpen, tone: 'danger', items: openDoors },
     { id: 'covers', title: 'Open covers and garage', icon: Warehouse, tone: 'danger', items: openCovers },
     { id: 'locks', title: 'Unlocked locks', icon: Lock, tone: 'danger', items: unlockedLocks },
@@ -139,7 +151,7 @@ export function SecurityPanel({ entities, onInspect, onOpenSection, onClose, now
                         aria-label={`Open ${item.name} details`}
                         disabled={item.inspectable === false}
                       >
-                        <div><strong>{item.name}</strong><small>{item.state} · {item.since}</small></div>
+                        <div><strong>{item.name}</strong><small>{item.state} · {item.since}</small>{item.note && <small className="security-note">{item.note}</small>}</div>
                         {item.inspectable === false ? <span className="security-hint">Check HA sensors</span> : <ArrowRight size={16} aria-hidden="true" />}
                       </button>
                     ))}

@@ -122,3 +122,11 @@
 .rule-step h3 span { font-family: var(--sans); font-weight: 700; }
 .rule-item { background: var(--glass-bg); box-shadow: var(--elev-1); }
 .rules-tabs button { min-width: 0; padding-inline: .7rem; font-size: var(--text-sm); line-height: 1.2; white-space: nowrap; }
+
+/* Suggested rules: what was noticed, then yes or no. */
+.rules-suggestions { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.rules-suggestions li { padding: .85rem 1rem; border-radius: var(--r-md); background: var(--surface-raised); }
+.rules-suggestions strong { color: var(--text-strong); font-weight: 650; }
+.rules-suggestions p { margin: .25rem 0 .7rem; color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+.rules-suggestions div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rules-tabs button { min-width: 0; padding-inline: .4rem; font-size: var(--text-xs); }

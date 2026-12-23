@@ -3,6 +3,22 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.2.0 - 2026-12-22: checks that tell you when they can't tell
+
+- **Not reporting:** a lock, door or sensor that has gone quiet now says so on Home, Security and the
+  den display, instead of showing its last known state. The inbox gets an alert, and Away, Night and
+  Vacation say which doors can't be confirmed when they start.
+- **Before bed (Home, in the evening):** doors, garage, lights and tomorrow's bins, with one button
+  to lock up and turn off what was left on.
+- **Before you leave (Home and the den display, weekday mornings):** the weather, the car's charge,
+  the bins and anything still open.
+- **Suggested rules (Rules page):** rules worked out from how the house is used, each with a yes and
+  a no. They never unlock a door or open the garage.
+- **Comfort (new, in the Menu):** every room against the thermostat over four weeks. Note a change,
+  such as a closed vent, and it later says whether it helped.
+- **Wearing out (Health page):** weak batteries, devices that keep dropping off the network, the
+  fridge and the garage door, with one note in the inbox each Sunday.
+
 ## 2.1.1 - 2026-12-22: no built-in phones
 
 - **Household phones are no longer built in.** They come only from the mode sheet (the mode chip on
