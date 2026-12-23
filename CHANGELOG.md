@@ -3,6 +3,23 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.3.0 - 2026-12-22: storm prep, laundry and a picture of your car
+
+- **Your car, lit by what it is doing (Volvo page):** add a picture with **Add a picture**. It glows
+  green while charging, amber when low and unplugged, red when unlocked or open, and stays dark
+  otherwise. A PNG with a transparent background looks best. Pictures stay on Home Assistant.
+- **Storm prep (Home and the den display):** when strong wind, a freeze, snow, ice, storms or heavy
+  rain are due by tomorrow night, a short checklist appears. The panel checks the garage, outside
+  doors, heating and car itself; tick off the rest by hand. The inbox gets one note, and phones too
+  for damaging wind, ice, snow or a hard freeze.
+- **Laundry done:** phones and the inbox hear when the washer or dryer finishes, and once more if a
+  washer load is still there after 90 minutes. Starting the dryer, or tapping **I emptied it**,
+  clears it. Phones stay quiet in Night, Away and Vacation mode. The Appliances button on Home shows
+  the time left while a machine runs.
+- **Dryer time you can trust:** an automatic cycle always claims the same time and then runs over, so
+  the time left is learned from past loads on the same setting. It improves with every load.
+- **Fixed:** the old laundry reminder never fired for machines that say "finished" only briefly.
+
 ## 2.2.0 - 2026-12-22: checks that tell you when they can't tell
 
 - **Not reporting:** a lock, door or sensor that has gone quiet now says so on Home, Security and the

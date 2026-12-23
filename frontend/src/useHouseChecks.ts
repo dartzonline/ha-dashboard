@@ -16,6 +16,11 @@ export interface CheckRow { id: string; status: 'ok' | 'todo' | 'unsure'; label:
 export interface Evening { show: boolean; rows: CheckRow[]; canFix: boolean }
 export interface Leaving { show: boolean; usual: string | null; rows: CheckRow[] }
 
+export interface PrepRow extends CheckRow { byHand: boolean }
+/** What to do before the weather in the forecast (see backend/app/storm.py). */
+export interface StormPrep { show: boolean; weather: { id: string; kind: string; title: string; severity: string }[]; rows: PrepRow[] }
+export interface LaundryMachine { id: string; kind: 'washer' | 'dryer'; name: string; status: 'running' | 'waiting' | 'idle'; detail: string; minutesLeft: number | null; late: boolean }
+
 const POLL_MS = 60_000
 const NONE: ReadonlyMap<string, SilentDevice> = new Map()
 
@@ -36,22 +41,29 @@ export async function sendHouse<T>(path: string, method: 'POST' | 'DELETE', body
   return response.json() as Promise<T>
 }
 
-/** Silent devices, and the bedtime and leaving cards when it is time for them. Read once a minute. */
+/** Silent devices, laundry, storm prep, and the bedtime and leaving cards when it is time for them. Read once a minute. */
 export function useHouseChecks(guest: boolean) {
   const [silent, setSilent] = useState<ReadonlyMap<string, SilentDevice>>(NONE)
   const [evening, setEvening] = useState<Evening | null>(null)
   const [leaving, setLeaving] = useState<Leaving | null>(null)
 
+  const [storm, setStorm] = useState<StormPrep | null>(null)
+  const [laundry, setLaundry] = useState<LaundryMachine[]>([])
+
   const load = useCallback(async () => {
-    const [devices, night, morning] = await Promise.allSettled([
+    const [devices, night, morning, weather, machines] = await Promise.allSettled([
       readHouse<{ items: SilentDevice[] }>('silent'),
       guest ? Promise.resolve(null) : readHouse<Evening>('bedtime'),
       guest ? Promise.resolve(null) : readHouse<Leaving>('leaving'),
+      guest ? Promise.resolve(null) : readHouse<StormPrep>('storm'),
+      guest ? Promise.resolve(null) : readHouse<{ machines: LaundryMachine[] }>('laundry'),
     ])
     // A failed read keeps the last answer: a warning must not vanish because one request did.
     if (devices.status === 'fulfilled') setSilent(new Map((devices.value.items ?? []).map((item) => [item.entityId, item])))
     if (night.status === 'fulfilled') setEvening(night.value)
     if (morning.status === 'fulfilled') setLeaving(morning.value)
+    if (weather.status === 'fulfilled') setStorm(weather.value)
+    if (machines.status === 'fulfilled') setLaundry(machines.value?.machines ?? [])
   }, [guest])
 
   useEffect(() => {
@@ -60,7 +72,7 @@ export function useHouseChecks(guest: boolean) {
     return () => { window.clearTimeout(first); window.clearInterval(timer) }
   }, [load])
 
-  return { silent, evening, leaving, reload: load, setEvening }
+  return { silent, evening, leaving, storm, laundry, reload: load, setEvening, setStorm, setLaundry }
 }
 
 /** "since Dec 14", or how long ago when it is recent. */

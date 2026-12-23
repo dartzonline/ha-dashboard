@@ -131,6 +131,7 @@
 .home-notices button { min-height: 2.2rem; padding: 0; border: 0; color: var(--text); background: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); font-size: var(--text-sm); font-weight: 600; text-align: left; }
 .home-notices button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-notices button svg { color: var(--warn); }
+.home-notices button.is-info svg { color: var(--accent); }
 .home-notices button.is-critical svg { color: var(--danger); }
 .home-notices-clear { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-sm); font-weight: 600; }
 .home-notices-clear svg { color: var(--good); }

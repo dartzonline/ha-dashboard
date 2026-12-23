@@ -27,6 +27,8 @@ interface HomeLauncherProps {
   seasonLabel?: string | null
   /** The latest line from the house review; left out in Guest mode. */
   review?: ReactNode
+  /** A machine that is running, said on the Appliances button instead of a count. */
+  laundry?: string | null
   /** Devices that stopped reporting, whose shown state is not to be trusted. */
   silent?: ReadonlyMap<string, SilentDevice>
   /** What needs attention, beside the review. */
@@ -49,7 +51,7 @@ const deviceClass = (entity: HAEntity) => String(entity.attributes.device_class 
 const isOn = (entity: HAEntity | undefined) => Boolean(entity && ['on', 'open', 'unlocked', 'playing', 'heat', 'cool', 'heat_cool'].includes(entity.state))
 
 /** Home's lead: a greeting and the time, the house's mode, four glances, and its spaces. */
-export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSelect, onInspectSecurity, onOpenClock, energyMeterId, energyRatePerKwh, seasonLabel, review, notices, silent = NOTHING_SILENT }: HomeLauncherProps) {
+export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSelect, onInspectSecurity, onOpenClock, energyMeterId, energyRatePerKwh, seasonLabel, review, notices, laundry, silent = NOTHING_SILENT }: HomeLauncherProps) {
   const all = Array.from(entities.values())
   const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const [clock, meridiem] = time.split(/\s(?=[AP]M$)/i)
@@ -101,6 +103,7 @@ export function HomeLauncher({ entities, sections, now, mode, onOpenMode, onSele
     .map((id) => sections.find((section) => section.id === id))
     .filter((section): section is DashboardSection => Boolean(section))
     .map((section) => describeSpace(section, entities, silent))
+    .map((space) => space.section.id === 'appliances' && laundry ? { ...space, summary: laundry } : space)
 
   return (
     <section className="home-launcher" aria-label="Home at a glance">

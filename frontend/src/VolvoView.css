@@ -182,7 +182,7 @@
   .volvo-mid .volvo-stat { min-height: 30px; }
   .volvo-mid .car-week-note { font-size: .72rem; }
 
-  .volvo-hero-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .volvo-hero-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .volvo-hero-row .volvo-hero-card { padding: 8px 12px; gap: 2px; }
   .volvo-hero-card strong { font-size: 1.1rem; }
   .volvo-hero-label { font-size: .66rem; }
@@ -231,3 +231,27 @@
 @media (min-width: 761px) {
   .volvo-view > .volvo-dock { margin-top: auto; }
 }
+
+/* The car itself, lit green while it charges, with the charge beside it. */
+.volvo-stage-charge, .volvo-stage-level { display: grid; justify-items: start; gap: 6px; width: 100%; padding: 0; border: 0; color: var(--text); background: none; font: inherit; text-align: left; }
+.volvo-stage-state { display: inline-flex; align-items: center; gap: 10px; color: var(--text-strong); font: 650 var(--text-lg)/1.2 var(--display-font); }
+.volvo-stage-state.is-good { color: var(--good); }
+.volvo-stage-state.is-warn { color: var(--warn); }
+.volvo-stage-state.is-danger { color: var(--danger); }
+.volvo-stage-charge small, .volvo-stage-level > small { color: var(--muted); font-size: var(--text-sm); }
+.volvo-stage-level { margin-top: var(--space-4); }
+.volvo-stage-level strong { color: var(--text-strong); font-size: clamp(3rem, 7vh, 4.6rem); font-weight: 350; line-height: 1; letter-spacing: -.03em; }
+.volvo-stage-level strong small { margin-left: 4px; color: var(--muted); font-size: .4em; font-weight: 500; }
+.volvo-stage-level .volvo-meter { width: 100%; height: 10px; }
+.volvo-meter i.is-charging { background: var(--good); }
+@media (min-width: 761px) { .volvo-view > .device-stage { flex: 1 1 0; min-height: 230px; } }
+.volvo-stage-open { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 2.2rem; margin-top: var(--space-2); padding: 0; border: 0; color: var(--danger); background: none; font: inherit; font-size: var(--text-sm); font-weight: 650; }
+@media (min-width: 761px) {
+  .volvo-view .device-stage-copy { padding-block: var(--space-3); }
+  /* The stage already shows the charge as a bar; the leaving card keeps to its words here. */
+  .volvo-view .departure-card { gap: 4px; padding-block: 8px; }
+  .volvo-view .departure-bar { display: none; }
+  .volvo-view .departure-levels strong { font-size: 1.1rem; }
+  .volvo-view .departure-climate { padding-top: 4px; }
+}
+.volvo-stage-level .volvo-meter i:not(.is-charging) { background: var(--accent); }

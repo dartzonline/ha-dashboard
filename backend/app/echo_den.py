@@ -62,6 +62,19 @@ def leaving_card(morning: dict[str, Any] | None) -> list[dict[str, Any]]:
     return [card("leaving", "Before you leave", waiting[0] if waiting else "Ready to go", detail=" · ".join([*waiting[1:3], weather]).strip(" ·"), tone="warn" if waiting else "plain")]
 
 
+def storm_card(prep: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not prep or not prep.get("show"):
+        return []
+    waiting = [str(row["label"]) for row in prep["rows"] if row["status"] != "ok"]
+    return [card("storm", "Storm prep", prep["weather"][0]["title"], detail=" · ".join(waiting[:2]) if waiting else "Everything on the list is done", tone="warn" if waiting else "plain")]
+
+
+def laundry_cards(washing: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """A machine that is running or waiting to be emptied; nothing while both are off."""
+    return [card(f"laundry-{index}", "Laundry", f"{item['name']} is done" if item["status"] == "waiting" else f"{item['name']} is running", detail=item["detail"], tone="warn" if item["late"] else "plain")
+            for index, item in enumerate((washing or {}).get("machines", [])) if item["status"] != "idle"]
+
+
 def duration(seconds: float) -> str:
     hours = seconds / 3600
     if hours >= 36:

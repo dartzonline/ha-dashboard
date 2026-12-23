@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   BatteryCharging, Car, ChevronUp, CircleAlert, CircleCheck, CircleGauge, Disc3, DoorOpen, Fuel, Gauge,
-  Lock, LockOpen, MapPinned, Moon, Plug, Route, ShieldAlert, Wrench,
+  Lock, LockOpen, Moon, Plug, Route, ShieldAlert, Wrench,
 } from 'lucide-react'
 import { isAbortError } from './cachedFetch'
 import { CarWeekPanel } from './CarWeek'
@@ -17,6 +17,7 @@ import type { HAEntity, TileConfig, TileKind } from './types'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { PageFrame } from './ui/PageFrame'
 import type { Tone } from './ui/PageFrame'
+import { DeviceStage, type StageLight } from './ui/DeviceStage'
 import { TabPager } from './ui/TabPager'
 import { useVolvo } from './useVolvo'
 import './VolvoView.css'
@@ -131,6 +132,9 @@ const TRIPS = [
 
 /** Bulb-outage sensors, matched against real entity keys rather than a hardcoded list of twenty. */
 const BULB_PATTERN = /(light|beam|indication)/
+
+/** Below this an unplugged car is worth an amber light: about one short trip left. */
+const LOW_BATTERY = 20
 
 const DEAD_STATES = new Set(['unavailable', 'unknown', 'none', ''])
 
@@ -355,8 +359,6 @@ export function VolvoView({ entities, onExpand, onService, slide, onSelectSlide 
   const connection = get(ID.connection)
   // `available` means the car is reachable now; anything else means the figures below are last-known.
   const reachable = live(connection)?.state === 'available'
-  const electricRange = numberOf(get(ID.rangeBattery))
-  const fuelRange = numberOf(get(ID.rangeTank))
 
   const closureItems = CLOSURES.flatMap((section) => section.items)
   const openClosures = closureItems.filter((item) => openness(get(item.entityId)) === 'open')
@@ -389,49 +391,12 @@ export function VolvoView({ entities, onExpand, onService, slide, onSelectSlide 
     meter?: { percent: number; label: string; target?: number | null }
   }[] = [
     {
-      entityId: ID.battery,
-      label: 'Battery',
-      icon: 'battery',
-      glyph: <BatteryCharging size={15} />,
-      value: measure(battery, 0) ?? '--',
-      detail: [measure(get(ID.batteryCapacity), 1), measure(get(ID.targetCharge), 0) ? `target ${measure(get(ID.targetCharge), 0)}` : null]
-        .filter(Boolean).join(' · ') || 'No reading',
-      meter: batteryPercent === null ? undefined : { percent: clampPercent(batteryPercent), label: 'Battery charge', target: targetPercent },
-    },
-    {
-      entityId: ID.rangeBattery,
-      label: 'Electric range',
-      icon: 'gauge',
-      glyph: <MapPinned size={15} />,
-      value: measure(get(ID.rangeBattery), 0) ?? '--',
-      detail: measure(get(ID.rangeTank), 0) ? `${measure(get(ID.rangeTank), 0)} on fuel` : 'Fuel range unknown',
-      // The range sensors have no stated maximum, so the bar shows the electric share of the
-      // combined range: the one proportion the car's own figures fully define.
-      meter: electricRange !== null && fuelRange !== null && electricRange + fuelRange > 0
-        ? { percent: clampPercent((electricRange / (electricRange + fuelRange)) * 100), label: 'Electric share of total range' }
-        : undefined,
-    },
-    {
       entityId: ID.rangeTank,
       label: 'Fuel',
       icon: 'droplets',
       glyph: <Fuel size={15} />,
       value: measure(get(ID.fuelAmount), 1) ?? '--',
       detail: measure(get(ID.rangeTank), 0) ? `${measure(get(ID.rangeTank), 0)} range` : 'No reading',
-    },
-    {
-      entityId: ID.chargingStatus,
-      label: 'Charging',
-      icon: 'battery',
-      tone: chargingNow ? 'good' : undefined,
-      glyph: <Plug size={15} />,
-      value: enumLabel(chargingStatus) ?? '--',
-      detail: [
-        plugged ? 'Plugged in' : live(get(ID.chargingConnection)) ? 'Unplugged' : null,
-        chargePower !== null && chargePower > 0 ? measure(get(ID.chargingPower), 0) : null,
-        eta ? `${eta} left` : null,
-        enumLabel(get(ID.chargingType)) && plugged ? `${live(get(ID.chargingType))?.state.toUpperCase()}` : null,
-      ].filter(Boolean).join(' · ') || 'Not charging',
     },
     {
       entityId: ID.odometer,
@@ -454,6 +419,21 @@ export function VolvoView({ entities, onExpand, onService, slide, onSelectSlide 
         : unreadClosures.length === closureItems.length ? 'Closures not reported' : 'All closed',
     },
   ]
+
+  // The light behind the car: green only while it charges, so a dark car is simply parked.
+  const chargeState = live(chargingStatus)?.state
+  const chargeFault = chargeState === 'error' || live(get(ID.chargingConnection))?.state === 'fault'
+  const exposed = locked === false || openClosures.length > 0
+  const low = batteryPercent !== null && batteryPercent < LOW_BATTERY && !plugged
+  const light: StageLight = chargeFault ? 'danger' : chargingNow ? 'good' : exposed ? 'danger' : low ? 'warn' : 'off'
+  const chargeTitle = chargeFault ? 'Charging problem' : chargingNow ? 'Charging'
+    : chargeState === 'done' ? 'Charged' : chargeState === 'scheduled' ? 'Charging later'
+      : plugged ? 'Plugged in, not charging' : live(get(ID.chargingConnection)) ? 'Not plugged in' : 'No reading from the car'
+  const chargeDetail = [
+    chargingNow && eta ? `${eta} left` : null,
+    chargingNow && chargePower !== null && chargePower > 0 ? measure(get(ID.chargingPower), 0) : null,
+    targetPercent !== null && targetPercent < 100 ? `to ${Math.round(targetPercent)}%` : null,
+  ].filter(Boolean).join(' · ')
 
   // The catch-all grid keeps this page zero-config: a sensor the integration adds
   // tomorrow still surfaces, without duplicating anything shown explicitly above.
@@ -594,9 +574,6 @@ export function VolvoView({ entities, onExpand, onService, slide, onSelectSlide 
       meta={`Updated ${lastUpdated}${relativeAge(car.updatedAt) ? ` · ${relativeAge(car.updatedAt)}` : ''} · ${car.metrics.length + car.binaries.length} signals`}
     >
       {tab === 'today' && <>
-      {/* The leaving card is the page's highlight, so it comes first. */}
-      {onService && <DepartureCard onService={onService} />}
-
       {/* Naming the connection state stops a sleeping car's last-known figures reading as live. */}
       {connection && !reachable && (
         <p className="volvo-banner is-asleep" role="status">
@@ -610,6 +587,30 @@ export function VolvoView({ entities, onExpand, onService, slide, onSelectSlide 
           <span>{sentence(attention)}</span>
         </p>
       )}
+
+      <DeviceStage slot="car" alt={car.deviceName} light={light} active={chargingNow} asleep={!reachable} placeholder={<Car />}>
+        <button type="button" className="volvo-stage-charge" onClick={() => open(ID.chargingStatus, 'Charging', 'battery')} disabled={!entities.has(ID.chargingStatus)}>
+          <span className={`volvo-stage-state is-${chargeFault ? 'danger' : chargingNow ? 'good' : low ? 'warn' : 'plain'}`}>
+            {chargingNow ? <BatteryCharging size={20} aria-hidden="true" /> : <Plug size={20} aria-hidden="true" />}{chargeTitle}
+          </span>
+          {chargeDetail && <small>{chargeDetail}</small>}
+        </button>
+        {exposed && (
+          <button type="button" className="volvo-stage-open" onClick={() => setDrawer('closures')}>
+            <LockOpen size={17} aria-hidden="true" />{[locked === false ? 'Unlocked' : null, openClosures.length ? `${openClosures.length} open` : null].filter(Boolean).join(' · ')}
+          </button>
+        )}
+        <button type="button" className="volvo-stage-level" onClick={() => open(ID.battery, 'Battery', 'battery')} disabled={!entities.has(ID.battery)}>
+          <strong className="reading">{batteryPercent === null ? '--' : Math.round(batteryPercent)}<small>%</small></strong>
+          <span className="volvo-meter glass-inset" role="meter" aria-label="Battery charge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(batteryPercent ?? 0)}>
+            <i className={chargingNow ? 'is-charging' : undefined} style={{ width: `${clampPercent(batteryPercent ?? 0)}%` }} />
+            {targetPercent !== null && targetPercent > 0 && targetPercent < 100 && <b style={{ left: `${targetPercent}%` }} aria-hidden="true" />}
+          </span>
+          <small>{measure(get(ID.rangeBattery), 0) ? `${measure(get(ID.rangeBattery), 0)} on battery` : 'Range unknown'}{measure(get(ID.rangeTank), 0) ? ` · ${measure(get(ID.rangeTank), 0)} on fuel` : ''}</small>
+        </button>
+      </DeviceStage>
+
+      {onService && <DepartureCard onService={onService} />}
 
       <div className="volvo-hero-row">
         {heroCards.map((card) => {

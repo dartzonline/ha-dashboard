@@ -1,4 +1,4 @@
-"""The API behind silent devices, the bedtime and leaving cards, suggested rules, comfort and wear."""
+"""The API behind silent devices, the bedtime and leaving cards, storm prep, laundry, suggested rules, comfort and wear."""
 
 from __future__ import annotations
 
@@ -12,13 +12,15 @@ from typing import Any, Awaitable, Callable
 import httpx
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from . import bedtime, comfort, leaving, morning_run, panel_lock, silence, slow_cache, suggestions, wear
+from . import bedtime, comfort, laundry, leaving, morning_run, panel_lock, silence, slow_cache, storm, suggestions, wear, weather_advice
 from . import rules as house_rules
 
 logger = logging.getLogger(__name__)
 SUGGEST_TTL_S = 30 * 60.0
 WEAR_TTL_S = 60 * 60.0
 STATS_TTL_S = 60 * 60.0
+LAUNDRY_TTL_S = 60 * 60.0
+LAUNDRY_HISTORY_H = 10 * 24
 SETTLE_S = 4.0
 
 
@@ -44,8 +46,9 @@ class Sources:
 class Household:
     def __init__(
         self, sources: Sources, watch: silence.SilenceWatch, engine: house_rules.RuleEngine,
-        dismissed: suggestions.Dismissed, changes: comfort.ChangeLog,
+        dismissed: suggestions.Dismissed, changes: comfort.ChangeLog, machines: laundry.Laundry, prep: storm.PrepLog,
     ) -> None:
+        self.machines, self.prep = machines, prep
         self.sources, self.watch, self.engine, self.dismissed, self.changes = sources, watch, engine, dismissed, changes
 
     async def _silent(self, states: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -78,6 +81,31 @@ class Household:
         rows = leaving.rows(
             leaving.weather_row(await self.sources.get_forecast(states), local, imperial), leaving.car_row(plan), bins, left, await self._silent(states))
         return {"show": leaving.showing(local, usual.get("minute")), "usual": usual.get("time"), "rows": rows}
+
+    async def storm(self) -> dict[str, Any]:
+        states, bins, plan, imperial = await asyncio.gather(
+            self.sources.get_states(), self.sources.get_bins(), self.sources.get_departure(), self.sources.get_imperial())
+        forecast = await self.sources.get_forecast(states)
+        advice = [item.as_dict() for item in weather_advice.build_advice(forecast, imperial)] if forecast else []
+        weather = storm.threats(advice)
+        return {"show": bool(weather), "weather": weather, "rows": storm.checklist(weather, states, await self._silent(states), bins, plan, self.prep.ticked())}
+
+    async def laundry(self) -> dict[str, Any]:
+        states = await self.sources.get_states()
+        pairs = self.machines.history_ids(states)
+
+        async def load() -> bool:
+            history = await self.sources.get_history([*pairs, *pairs.values()], LAUNDRY_HISTORY_H)
+            for status, ends in pairs.items():
+                self.machines.learn(status, history.get(status) or [], history.get(ends) or [])
+            return True
+
+        if pairs:
+            try:
+                await slow_cache.cached("laundry-runs", LAUNDRY_TTL_S, load)
+            except (ConnectionError, RuntimeError, asyncio.TimeoutError, httpx.HTTPError):
+                logger.warning("Laundry: no history to learn from", exc_info=True)
+        return {"machines": self.machines.status(states, time.time())}
 
     async def suggested(self) -> list[dict[str, Any]]:
         states, zone = await asyncio.gather(self.sources.get_states(), self.sources.get_zone())
@@ -153,6 +181,29 @@ def build_router(house: Household, require: list[Any]) -> APIRouter:
     @router.get("/api/leaving")
     async def morning() -> dict[str, Any]:
         return await reading(house.morning())
+
+    @router.get("/api/storm")
+    async def weather_prep() -> dict[str, Any]:
+        """What to do before the wind, freeze or storm in the forecast; empty in ordinary weather."""
+        return await reading(house.storm())
+
+    @router.post("/api/storm/{row_id}")
+    async def ticked(row_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        if row_id not in storm.BY_HAND or not isinstance(payload.get("done"), bool):
+            raise HTTPException(422, "Not something on the list")
+        house.prep.tick(row_id, payload["done"])
+        return await reading(house.storm())
+
+    @router.get("/api/laundry")
+    async def machines() -> dict[str, Any]:
+        return await reading(house.laundry())
+
+    @router.post("/api/laundry/{entity_id}/emptied")
+    async def emptied(entity_id: str) -> dict[str, Any]:
+        """Someone moved the load: the panel stops mentioning it. Nothing is sent to the machine."""
+        if not house.machines.emptied(entity_id):
+            raise HTTPException(404, "That machine has nothing waiting.")
+        return await reading(house.laundry())
 
     @router.get("/api/rule-suggestions")
     async def suggested() -> dict[str, Any]:

@@ -89,6 +89,13 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
   - Frontend: `useHouseChecks.ts`, `HouseCheckCard`, `ComfortView`, `WearPanel`, `RuleSuggestions`.
   - `silence._SAME` pairs a "main" or "entry" door sensor with the front lock.
 
+- **2.3.0:**
+  - `laundry.py`: LG machines report `end` for 30 s and then `power_off`, so a finish is worked out from the last phase seen. State is kept in `laundry.json`.
+  - `laundry_time.py`: past loads are grouped by the machine's opening estimate; seeded from ten days of recorder history.
+  - `pictures.py` and `ui/DeviceStage`: one household picture per slot in `/data/pictures`, lit by state. To light another page, add its slot to `SLOTS`. Never commit the pictures.
+  - `storm.py`: checklist built on `weather_advice`; ticks and sent notes are kept in `storm-prep.json` for 36 h.
+  - Frontend: `LaundrySheet`, `laundryWords.ts`, `StormPrepCard`; both are read by `useHouseChecks.ts`.
+
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.

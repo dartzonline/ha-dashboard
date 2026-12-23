@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app import bedtime, comfort, household, inbox, leaving, panel_lock, rules, silence, slow_cache, suggestions, wear
+from app import bedtime, comfort, household, inbox, laundry, leaving, panel_lock, rules, silence, slow_cache, storm, suggestions, wear
 
 UTC = timezone.utc
 NOW = datetime(2026, 12, 22, 22, 0, tzinfo=UTC)  # a Tuesday
@@ -277,7 +277,8 @@ def house(tmp_path, monkeypatch):
         get_imperial=later(True), get_bins=later({"enabled": False}), get_night_start=lambda: clock_time(22, 30), get_departure=later(None),
         get_forecast=later(None), get_rooms=later({"rooms": [{"entityId": "sensor.media", "label": "Media"}]}), get_dropouts=later(None),
         get_fridge=later(None), get_garage=later(None), run_calls=run)
-    checks = household.Household(sources, silence.SilenceWatch(), engine, suggestions.Dismissed(tmp_path / "no.json"), comfort.ChangeLog(tmp_path / "c.json"))
+    checks = household.Household(sources, silence.SilenceWatch(), engine, suggestions.Dismissed(tmp_path / "no.json"), comfort.ChangeLog(tmp_path / "c.json"),
+                                 laundry.Laundry(tmp_path / "l.json"), storm.PrepLog(tmp_path / "s.json"))
     monkeypatch.setattr(household, "SETTLE_S", 0)
     monkeypatch.setattr(household.time, "time", lambda: T)
     app = FastAPI()
@@ -319,3 +320,11 @@ def test_the_den_display_gets_the_leaving_card_only_in_time():
     [shown] = echo_den.leaving_card({"show": True, "rows": rows})
     assert (shown["title"], shown["detail"]) == ("Bins to the curb", "Feels 36° now")
     assert echo_den.alerts([], [], [{"kind": "lock", "name": "Patio Door"}]) == ["Patio Door lock not reporting"]
+
+
+def test_storm_and_laundry_answer_and_take_ticks(house):
+    assert house.get("/api/storm").json() == {"show": False, "weather": [], "rows": []}
+    assert house.post("/api/storm/furniture", json={"done": True}).status_code == 200
+    assert house.post("/api/storm/openings", json={"done": True}).status_code == 422
+    assert house.get("/api/laundry").json() == {"machines": []}
+    assert house.post("/api/laundry/sensor.washer/emptied").status_code == 404

@@ -99,6 +99,7 @@ from typing import Any, Awaitable, Callable, Iterable
 
 from . import hatch
 from . import heartbeat
+from . import laundry
 
 logger = logging.getLogger(__name__)
 
@@ -852,6 +853,8 @@ def _hvac_empty_house(entity: dict[str, Any], since: float, ctx: Context) -> Fin
 def _laundry_waiting(entity: dict[str, Any], since: float, ctx: Context) -> Finding | None:
     if not _mentions(entity, LAUNDRY_TERMS) or str(entity.get("state", "")).lower() not in LAUNDRY_DONE_STATES:
         return None
+    if laundry.kind_of(entity):
+        return None  # washers and dryers have their own watch, which also sees short "finished" states
     waiting = ctx.now - since
     if waiting < LAUNDRY_WAITING_AFTER_S or waiting > LAUNDRY_FORGET_AFTER_S:
         return None

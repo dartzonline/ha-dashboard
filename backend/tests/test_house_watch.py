@@ -440,9 +440,9 @@ class TestDaytimeAndAppliances:
         assert any(item.rule == "hvac_empty_house" for item in house_watch.findings(states, BASE))
 
     def test_laundry_waiting_then_forgotten(self):
-        [finding] = house_watch.findings([row("sensor.washer_status", "complete", changed_ago=45 * MINUTE)], BASE)
+        [finding] = house_watch.findings([row("sensor.dishwasher_status", "complete", changed_ago=45 * MINUTE)], BASE)
         assert finding.severity == "info"
-        assert house_watch.findings([row("sensor.washer_status", "complete", changed_ago=13 * HOUR)], BASE) == []
+        assert house_watch.findings([row("sensor.dishwasher_status", "complete", changed_ago=13 * HOUR)], BASE) == []
 
     def test_bath_fan_left_running(self):
         states = [row("fan.main_bath_exhaust", "on", changed_ago=2 * HOUR)]

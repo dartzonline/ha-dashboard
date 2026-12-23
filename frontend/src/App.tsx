@@ -29,6 +29,9 @@ import { nextRotationSection } from './morningRotation'
 import { headsUp, preferredUnits, useMorningBrief, type Advice } from './useMorningBrief'
 import { useReminders } from './useReminders'
 import { HouseCheckCard } from './HouseCheckCard'
+import { LaundrySheet } from './LaundrySheet'
+import { laundryNotice, laundryRunning } from './laundryWords'
+import { StormPrepCard, StormPrepSheet } from './StormPrepCard'
 import { lastHeardWords, useHouseChecks, type SilentDevice } from './useHouseChecks'
 import { MorningRunCard, useMorningRun } from './MorningRunCard'
 import { DepartureCard } from './DepartureCard'
@@ -929,6 +932,8 @@ function App() {
   const [deviceSearch, setDeviceSearch] = useState({ sectionId: '', query: '' })
   const [sidebarTouchedAt, setSidebarTouchedAt] = useState(0)
   const [securityOpen, setSecurityOpen] = useState(false)
+  const [laundryOpen, setLaundryOpen] = useState(false)
+  const [stormOpen, setStormOpen] = useState(false)
   const [configOpen, setConfigOpen] = useState(false)
   const [configTab, setConfigTab] = useState<ConfigTab | undefined>(undefined)
   const [wifiOpen, setWifiOpen] = useState(false)
@@ -1035,10 +1040,15 @@ function App() {
       }))
       : []),
   ]
-  const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || eventLogOpen || connectionOpen || wifiOpen
+  const checks = useHouseChecks(guest)
+  const storm = !guest && checks.storm?.show ? checks.storm : null
+  const washing = guest ? [] : checks.laundry
+  const loadDone = laundryNotice(washing)
+  const timeCard = checks.leaving?.show || checks.evening?.show
+  const isStorm = (item: Advice) => Boolean(storm?.weather.some((threat) => threat.kind === item.id.split(':')[0]))
+  const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || laundryOpen || Boolean(stormOpen && storm) || eventLogOpen || connectionOpen || wifiOpen
   const review = useReview(!guest)
   const habitData = useHabits()
-  const checks = useHouseChecks(guest)
   const attention = useMemo(() => attentionItems(habitData.habits, habitData.batteries), [habitData.habits, habitData.batteries])
   // The night clock: idle in the small hours, never over a sheet or the PIN pad; a tap wakes the
   // dashboard for WAKE_MS.
@@ -1061,6 +1071,8 @@ function App() {
     setEventLogOpen(false)
     setConnectionOpen(false)
     setWifiOpen(false)
+    setLaundryOpen(false)
+    setStormOpen(false)
   }, [])
   // The tablet's Back button closes whatever sheet is open instead of leaving the dashboard.
   useBackToClose(sheetOpen, closeAllSheets)
@@ -1544,10 +1556,11 @@ function App() {
               energyRatePerKwh={energyRatePerKwh}
               seasonLabel={seasonLabel}
               silent={checks.silent}
-              review={guest ? undefined : checks.leaving?.show || checks.evening?.show ? (
+              laundry={laundryRunning(washing)}
+              review={guest ? undefined : timeCard ? (
                 <HouseCheckCard kind={checks.leaving?.show ? 'leaving' : 'bedtime'} evening={checks.evening} leaving={checks.leaving} onChanged={(next) => next ? checks.setEvening(next) : void checks.reload()} />
-              ) : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
-              notices={<HomeNotices attention={guest ? [] : attention} forecast={forecastHeadsUp} onOpenHabits={() => selectSection('habits')} onOpenForecast={openMorningFor} />}
+              ) : storm ? <StormPrepCard prep={storm} onOpen={() => { stopRotation(); setStormOpen(true) }} /> : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
+              notices={<HomeNotices laundry={loadDone ? { ...loadDone, onOpen: () => { stopRotation(); setLaundryOpen(true) } } : undefined} attention={guest ? [] : attention} forecast={timeCard ? forecastHeadsUp : forecastHeadsUp.filter((item) => !isStorm(item))} onOpenHabits={() => selectSection('habits')} onOpenForecast={(item) => { if (isStorm(item)) { stopRotation(); setStormOpen(true) } else openMorningFor(item) }} />}
             />
           </>
         )}
@@ -1691,6 +1704,8 @@ function App() {
           />
         )}
       </main>
+      {laundryOpen && <LaundrySheet machines={washing} onChanged={checks.setLaundry} onClose={() => setLaundryOpen(false)} />}
+      {stormOpen && storm && <StormPrepSheet prep={storm} onChanged={checks.setStorm} onClose={() => setStormOpen(false)} />}
       {securityOpen && (
         <Suspense fallback={null}><SecurityPanel
           entities={entities}

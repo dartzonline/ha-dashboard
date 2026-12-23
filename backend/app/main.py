@@ -27,7 +27,7 @@ from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
 from . import ai_facts, ai_review, echo_den, fast, habits, house_log, inbox, stable_import
-from . import comfort, household, silence, suggestions, wear
+from . import comfort, household, laundry, pictures, silence, storm, suggestions, wear
 from .storage import data_file
 from .config import load_settings
 from .dashboard_config import DashboardConfigPayload, clear_overrides, load_overrides, save_overrides
@@ -67,6 +67,10 @@ async def watch_tick(states: list[dict[str, Any]], moment: float) -> None:
         await silence_watch.tick(states, await entity_origins(), mode_keeper.state()["mode"], moment)
     except Exception:  # noqa: BLE001 - a check that fails must not stop the rules below
         logger.warning("The silent-device check failed", exc_info=True)
+    try:
+        await laundry_watch.tick(states, mode_keeper.state()["mode"], moment)
+    except Exception:  # noqa: BLE001
+        logger.warning("The laundry check failed", exc_info=True)
     await rule_engine.tick(states, datetime.fromtimestamp(moment, zone_now), moment)
     run_settings = morning_run.settings_from_overrides(overrides)
     zone = await local_time.home_zone(ha_client.config)
@@ -215,9 +219,9 @@ async def notify_household(title: str, message: str) -> None:
         await phone_notifier.send(notifier.Message(key="pet", title=title, message=message, tag="pet-care", critical=True), targets)
 
 
-async def notify_house_check(title: str, message: str) -> None:
+async def notify_house_check(title: str, message: str, tag: str = "house-check") -> None:
     targets = await household_phones()
-    if not targets or not await phone_notifier.send(notifier.Message(key="house-check", title=title, message=message, tag="house-check"), targets):
+    if not targets or not await phone_notifier.send(notifier.Message(key=tag, title=title, message=message, tag=tag), targets):
         raise RuntimeError("No phone took the alert")
 
 
@@ -240,6 +244,8 @@ async def entity_origins() -> dict[str, str]:
 
 silence_watch = silence.SilenceWatch(notify=notify_house_check)
 wear_notes = wear.NoteLog(data_file("wear-note.json"))
+laundry_watch = laundry.Laundry(data_file("laundry.json"), notify=lambda title, message: notify_house_check(title, message, "laundry"))
+storm_log = storm.PrepLog(data_file("storm-prep.json"), notify=lambda title, message: notify_house_check(title, message, "storm"))
 
 
 hatch_keeper = hatch.HatchKeeper(
@@ -263,6 +269,17 @@ async def weekly_wear_note() -> None:
         except Exception:  # noqa: BLE001 - tried again next pass
             logger.warning("The weekly wear note failed", exc_info=True)
         await asyncio.sleep(30 * 60)
+
+
+async def storm_notes() -> None:
+    """Says once when weather worth preparing for enters the forecast."""
+    while True:
+        try:
+            prep = await home_checks.storm()
+            await storm_log.tell(prep["weather"], prep["rows"], quiet=mode_keeper.state()["mode"] == "night")
+        except Exception:  # noqa: BLE001 - tried again next pass
+            logger.warning("The storm check failed", exc_info=True)
+        await asyncio.sleep(20 * 60)
 
 
 daily_archive = ai_facts.DailyArchive(data_file("ai-daily.json"))
@@ -325,12 +342,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     log_task = asyncio.create_task(house_log.start(bridge, lambda: local_time.home_zone(ha_client.config))) if settings.configured else None
     review_task = asyncio.create_task(reviewer.run()) if settings.configured else None
     wear_task = asyncio.create_task(weekly_wear_note()) if settings.configured else None
+    storm_task = asyncio.create_task(storm_notes()) if settings.configured else None
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task, wear_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task, wear_task, storm_task):
         if background is None:
             continue
         background.cancel()
@@ -354,6 +372,7 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 app.include_router(flights_router)
 app.include_router(photos_router)
+app.include_router(pictures.router)
 app.include_router(inbox.router)
 app.include_router(house_log.router)
 app.include_router(panel_lock.router)
@@ -430,7 +449,7 @@ home_checks = household.Household(household.Sources(
     get_departure=lambda: _optional(car_departure(ha_client)), get_forecast=_forecast_for,
     get_rooms=lambda: room_balance_insight(7, ha_client), get_dropouts=lambda: _optional(device_dropouts(7, ha_client)),
     get_fridge=lambda: _optional(fridge_insight(ha_client)), get_garage=_garage_wear, run_calls=_run_calls,
-), silence_watch, rule_engine, suggestions.Dismissed(data_file("rule-suggestions.json")), comfort.ChangeLog(data_file("comfort-log.json")))
+), silence_watch, rule_engine, suggestions.Dismissed(data_file("rule-suggestions.json")), comfort.ChangeLog(data_file("comfort-log.json")), laundry_watch, storm_log)
 app.include_router(household.build_router(home_checks, [Depends(require_configuration)]))
 
 
@@ -2160,7 +2179,7 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
     async def nothing() -> None:
         return None
 
-    forecast, leave, habit, energy, aircraft, bin_day, silent, morning = await asyncio.gather(
+    forecast, leave, habit, energy, aircraft, bin_day, silent, morning, washing, prep = await asyncio.gather(
         _safe(weather_advice.fetch_forecast(get_http_client(), *location)) if location else nothing(),
         # Guests see the clock, the weather and the sky, not the household's comings and goings.
         nothing() if guest else _optional(car_departure(client)),
@@ -2170,6 +2189,8 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
         _safe(bins_status_now(client)),
         nothing() if guest else _safe(home_checks.silent()),
         nothing() if guest else _safe(home_checks.morning()),
+        nothing() if guest else _safe(home_checks.laundry()),
+        nothing() if guest else _safe(home_checks.storm()),
     )
     days = weather_advice.week_ahead(forecast, imperial) if forecast else []
     queries, blocked = (echo_den.number(next((entity for key, entity in by_id.items() if key.endswith(suffix)), None)) for suffix in ("adguard_home_dns_queries", "adguard_home_dns_queries_blocked"))
@@ -2183,7 +2204,7 @@ async def echo_den_display(client: HomeAssistantClient = Depends(get_client)) ->
         "den": None if temperature is None else {"temperature": round(temperature), "unit": (den.get("attributes") or {}).get("unit_of_measurement") or "°"},
         "outside": {"temperature": _outside_temperature(by_id, forecast, imperial), "sky": echo_den.sky((today or {}).get("weatherCode"))},
         "alerts": echo_den.alerts(states, open_long, (silent or {}).get("items")),
-        "cards": echo_den.leaving_card(morning) + echo_den.build_cards(
+        "cards": echo_den.leaving_card(morning) + echo_den.storm_card(prep) + echo_den.laundry_cards(washing) + echo_den.build_cards(
             now, today=today, tomorrow=days[0] if days else None, leave=leave, fridge=(habit or {}).get("fridge"), energy=energy,
             ads=(queries, blocked) if queries is not None and blocked is not None and not guest else None, bins=bin_day,
             report=None if guest else reviewer.latest("week"), aircraft=aircraft, imperial=imperial,

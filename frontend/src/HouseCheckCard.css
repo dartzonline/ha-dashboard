@@ -14,3 +14,16 @@
 .house-check-list small { color: var(--muted); font-size: var(--text-sm); }
 .house-check-note { margin: var(--space-2) 0 0; color: var(--text); font-size: var(--text-sm); }
 .detail-action.house-check-fix { width: 100%; margin-top: var(--space-4); }
+/* Storm prep's hand-ticked rows, and the laundry sheet's button. */
+.house-check-list li.is-by-hand { display: block; }
+.house-check-list .is-by-hand button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); width: 100%; min-height: 3.4rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.house-check-list .is-by-hand.is-todo svg { color: var(--muted); }
+.house-check-list .is-by-hand.is-ok strong { color: var(--muted); font-weight: 550; }
+.house-check-list li.laundry-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.laundry-row .detail-action { width: auto; margin: 0; }
+@media (min-width: 900px) {
+  .detail-sheet.house-check-sheet.is-long { width: min(900px, 100%); }
+  .is-long .house-check-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6, 2rem); }
+  .is-long .house-check-list li { border-top: 1px solid var(--border); }
+  .is-long .house-check-list li:nth-child(-n + 2) { border-top: 0; }
+}
