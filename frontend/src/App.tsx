@@ -31,6 +31,7 @@ import { useReminders } from './useReminders'
 import { HouseCheckCard } from './HouseCheckCard'
 import { LaundrySheet } from './LaundrySheet'
 import { laundryNotice, laundryRunning } from './laundryWords'
+import { HostLoad } from './HostLoad'
 import { BinArt } from './ui/DeviceArt'
 import { ClimateStage, LaundryStage, SecurityStage } from './SectionStage'
 import { StormPrepCard, StormPrepSheet } from './StormPrepCard'
@@ -1022,6 +1023,9 @@ function App() {
   const activeSection = section.id
   const searchQuery = deviceSearch.sectionId === activeSection ? deviceSearch.query : ''
   const visibleTiles = section.tiles
+    // A switch or light Home Assistant no longer has at all is left out until it is back. Locks,
+    // doors and readings stay, so that a missing one is still seen.
+    .filter((tile) => !(tile.kind === 'toggle' && entities.size > 0 && !entities.has(tile.entityId)))
     .filter((tile) => !(activeSection === 'climate' && tile.entityId === 'climate.mainfoor_thermostat'))
     .filter((tile) => !(activeSection === 'home' && !searchQuery.trim() && HOME_LAUNCHER_TILES.has(tile.entityId)))
     .filter((tile) => `${tile.label} ${tile.entityId}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
@@ -1468,6 +1472,7 @@ function App() {
             {/* Status tray: shell-wide indicators (inbox bell, PIN lock). Add more as children;
                 any <button> inside gets the round icon-key look. */}
             <div className="status-tray">
+              <HostLoad onOpen={stopRotation} />
               <InboxButton entities={entities} />
               <PanelLockButton />
             </div>

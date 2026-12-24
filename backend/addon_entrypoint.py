@@ -25,6 +25,10 @@ OPTION_ENV_MAP = {
     "gemini_daily_limit": "GEMINI_DAILY_LIMIT",
     "ai_review_day": "AI_REVIEW_DAY",
     "ai_review_hour": "AI_REVIEW_HOUR",
+    "glances_url": "GLANCES_URL",
+    "homebridge_url": "HOMEBRIDGE_URL",
+    "homebridge_username": "HOMEBRIDGE_USERNAME",
+    "homebridge_password": "HOMEBRIDGE_PASSWORD",
 }
 
 

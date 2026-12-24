@@ -3,6 +3,15 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.5.0 - 2026-12-23: how busy the computer is
+
+- Two small rings at the top right show how busy the computer is (processor and memory). Tap them for
+  disk, running time, the last half hour and, with Glances, the busiest apps.
+- The rings can show the computer underneath Home Assistant, not only its virtual machine: set
+  `glances_url`, or `homebridge_url` with a Homebridge user name and password.
+- Office temperature uses the sensor's new id. Patio, garage entry and media door sensors are on
+  Security. A switch or light that Home Assistant no longer has is left off its page until it returns.
+
 ## 2.4.0 - 2026-12-22: pictures that show what is happening
 
 - **The house (Security, Climate and Holiday lights):** a drawing of the front of the house. Its

@@ -1,5 +1,5 @@
 name: Home Panel
-version: 2.4.0
+version: 2.5.0
 slug: home_command_center
 description: Information-rich Home Assistant dashboard with secure ingress and guarded home controls
 arch:
@@ -31,6 +31,10 @@ options:
   gemini_daily_limit: 20
   ai_review_day: sunday
   ai_review_hour: 18
+  glances_url: ""
+  homebridge_url: ""
+  homebridge_username: ""
+  homebridge_password: ""
 schema:
   opensky_client_id: str?
   opensky_client_secret: password?
@@ -46,3 +50,9 @@ schema:
   gemini_daily_limit: int(1,10000)?
   ai_review_day: list(monday|tuesday|wednesday|thursday|friday|saturday|sunday)?
   ai_review_hour: int(0,23)?
+  # Glances on the computer under Home Assistant, e.g. http://192.168.1.10:61208. Empty: not asked.
+  glances_url: str?
+  # Homebridge on that computer, instead of Glances, e.g. http://192.168.1.10:8581 and a user of its own.
+  homebridge_url: str?
+  homebridge_username: str?
+  homebridge_password: password?

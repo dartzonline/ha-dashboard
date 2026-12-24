@@ -102,6 +102,8 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
   - `den_scenes.py` makes the den display's picture cards; its page spells out the drawings' colours in `echoDen.css` because the display's browser may lack `color-mix`. The house rules there mirror `houseStage.ts`: change both.
   - `/api/entity-picture/{id}` is the only way to show a media cover; Home Assistant's own path needs its token.
 
+- **2.5.0:** `host_load.py` (`GET /api/load`) and `HostLoad.tsx`: processor and memory rings in the top bar. `/proc` describes Home Assistant's machine; the computer underneath needs Glances (`glances_url`) or the Homebridge UI (`homebridge_url` and a sign-in; it only signs in and reads status). Tiles of kind `toggle` whose entity is gone are not drawn.
+
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.

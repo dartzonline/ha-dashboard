@@ -26,7 +26,7 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import ai_facts, ai_review, den_scenes, echo_den, fast, habits, house_log, inbox, stable_import
+from . import ai_facts, ai_review, den_scenes, echo_den, host_load, fast, habits, house_log, inbox, stable_import
 from . import comfort, household, laundry, pictures, silence, storm, suggestions, wear
 from .storage import data_file
 from .config import load_settings
@@ -330,6 +330,9 @@ reviewer = ai_review.Reviewer(data_file("ai-reviews.json"), ai_review.Sources(
 ))
 
 
+computer_load = host_load.HostLoad()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     house_watch.apply_settings(house_watch.settings_from_overrides(load_overrides()))
@@ -343,12 +346,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     review_task = asyncio.create_task(reviewer.run()) if settings.configured else None
     wear_task = asyncio.create_task(weekly_wear_note()) if settings.configured else None
     storm_task = asyncio.create_task(storm_notes()) if settings.configured else None
+    load_task = asyncio.create_task(computer_load.run())
     if settings.configured:
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(bridge.wait_until_connected(), timeout=5)
     yield
     await bridge.stop()
-    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task, wear_task, storm_task):
+    for background in (task, watchdog_task, notifier_task, hatch_task, discovery_task, log_task, review_task, wear_task, storm_task, load_task):
         if background is None:
             continue
         background.cancel()
@@ -2156,6 +2160,16 @@ async def _daily_electricity(states: list[dict[str, Any]], zone: Any) -> list[fl
     today = datetime.now(zone).date()
     days = ai_facts.statistic_days(stats.get(meter, []), zone, {"counter": True, "scale": scale, "monthly": True})
     return [round(days[day], 1) for day in sorted(days) if day < today][-14:]
+
+
+@app.get("/api/load")
+async def computer_busy() -> dict[str, Any]:
+    """Processor and memory of the machine(s) behind the panel (see host_load)."""
+    host = await computer_load.computer(get_http_client())
+    machines = [machine for machine in (host, computer_load.local()) if machine]
+    if mode_keeper.state()["mode"] == "guest":
+        machines = [machine | {"top": []} for machine in machines]
+    return {"machines": machines}
 
 
 @app.get("/api/echo-den", dependencies=[Depends(require_configuration)])
