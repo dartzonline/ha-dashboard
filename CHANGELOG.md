@@ -3,6 +3,13 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.6.0 - 2026-12-24: the VPN and downloads
+
+- Network has a Downloads tab: whether the VPN is on and where it comes out, and qBittorrent's
+  speeds, torrent counts and slow-speed switch.
+- Home warns when the VPN is off, and more strongly if torrents are running without it.
+- The VPN reading is `binary_sensor.surfshark_vpn`, which your own computer reports to Home Assistant.
+
 ## 2.5.0 - 2026-12-23: how busy the computer is
 
 - Two small rings at the top right show how busy the computer is (processor and memory). Tap them for

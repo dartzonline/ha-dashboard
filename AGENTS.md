@@ -104,6 +104,8 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 
 - **2.5.0:** `host_load.py` (`GET /api/load`) and `HostLoad.tsx`: processor and memory rings in the top bar. `/proc` describes Home Assistant's machine; the computer underneath needs Glances (`glances_url`) or the Homebridge UI (`homebridge_url` and a sign-in; it only signs in and reads status). Tiles of kind `toggle` whose entity is gone are not drawn.
 
+- **2.6.0:** `downloadsModel.ts` and `DownloadsTab.tsx` (Network's fourth tab): `binary_sensor.surfshark_vpn` (a webhook sensor on the household's HA) and the qBittorrent integration.
+
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.

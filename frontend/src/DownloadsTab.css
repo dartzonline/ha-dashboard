@@ -1,0 +1,18 @@
+/* The VPN first, large enough to read across the room; the torrents beside it. */
+.downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--gap); align-items: stretch; }
+.downloads > section { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.downloads h3 { margin: 0; color: var(--text-strong); font: 650 var(--text-lg)/1.2 var(--display-font); }
+.downloads p { margin: 0; color: var(--muted); }
+.downloads-vpn { align-items: center; justify-content: center; text-align: center; }
+.downloads-vpn svg { color: var(--muted); }
+.downloads-vpn.is-on svg { color: var(--good); }
+.downloads-vpn.is-off svg { color: var(--warn); }
+.downloads-vpn.is-exposed svg, .downloads-vpn.is-exposed h3 { color: var(--danger); }
+.downloads-speeds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.downloads-speeds p { display: grid; justify-items: start; gap: 2px; }
+.downloads-speeds strong { color: var(--text-strong); font: 500 2rem/1.1 var(--display-font); font-variant-numeric: tabular-nums; }
+.downloads dl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.downloads dt { color: var(--muted); font-size: var(--text-xs); }
+.downloads dd { margin: 0; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.downloads-slow { align-self: flex-start; min-height: var(--tap); padding: 0 18px; }
+.downloads-slow[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); }

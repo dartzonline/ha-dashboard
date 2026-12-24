@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Check, CloudAlert, DoorOpen, Lightbulb, Lock, Pause, Play, Thermometer, Tv, Volume1, Volume2, WashingMachine, X } from 'lucide-react'
+import { AlertTriangle, Check, CloudAlert, DoorOpen, Lightbulb, Lock, Pause, Play, Thermometer, Tv, Volume1, Volume2, WashingMachine, X, ShieldAlert } from 'lucide-react'
 import { apiUrl } from './api'
 import { cachedJson, peekCached } from './cachedFetch'
 import type { RegistrySnapshot } from './entityClassifier'
@@ -98,6 +98,7 @@ export function NowPlaying({ entities, onService }: { entities: Map<string, HAEn
 // --- Notices --------------------------------------------------------------------------------
 
 interface HomeNoticesProps {
+  vpn?: { text: string; severity: string; onOpen: () => void }
   /** A finished load still in the machine; opens the laundry sheet. */
   laundry?: { text: string; late: boolean; onOpen: () => void }
   attention: { id: string; text: string; severity: 'warn' | 'critical' }[]
@@ -107,13 +108,18 @@ interface HomeNoticesProps {
 }
 
 /** What is worth acting on today: the house's own warnings, then the weather's. */
-export function HomeNotices({ laundry, attention, forecast, onOpenHabits, onOpenForecast }: HomeNoticesProps) {
-  const room = 3 - (laundry ? 1 : 0)
+export function HomeNotices({ vpn, laundry, attention, forecast, onOpenHabits, onOpenForecast }: HomeNoticesProps) {
+  const room = 3 - (laundry ? 1 : 0) - (vpn ? 1 : 0)
   const warnings = attention.slice(0, Math.max(1, room - Math.min(2, forecast.length)))
   return (
     <section className="home-notices" aria-label="Worth a look">
       <h2 className="glance-label">Worth a look</h2>
-      {!laundry && !attention.length && !forecast.length && <p className="home-notices-clear"><Check size={18} aria-hidden="true" />Nothing needs you right now.</p>}
+      {!vpn && !laundry && !attention.length && !forecast.length && <p className="home-notices-clear"><Check size={18} aria-hidden="true" />Nothing needs you right now.</p>}
+      {vpn && (
+        <div role="status" aria-label="VPN">
+          <button type="button" className={`is-${vpn.severity}`} onClick={vpn.onOpen}><ShieldAlert size={17} aria-hidden="true" /><span>{vpn.text}</span></button>
+        </div>
+      )}
       {laundry && (
         <div role="status" aria-label="Laundry">
           <button type="button" className={laundry.late ? 'is-warn' : 'is-info'} onClick={laundry.onOpen}><WashingMachine size={17} aria-hidden="true" /><span>{laundry.text}</span></button>

@@ -31,6 +31,7 @@ import { useReminders } from './useReminders'
 import { HouseCheckCard } from './HouseCheckCard'
 import { LaundrySheet } from './LaundrySheet'
 import { laundryNotice, laundryRunning } from './laundryWords'
+import { downloadsModel, vpnNotice } from './downloadsModel'
 import { HostLoad } from './HostLoad'
 import { BinArt } from './ui/DeviceArt'
 import { ClimateStage, LaundryStage, SecurityStage } from './SectionStage'
@@ -834,7 +835,7 @@ const HOME_LAUNCHER_TILES = new Set([
   'sensor.dashboard_battery_level',
 ])
 
-const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 3, health: 3, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
+const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 4, health: 3, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
 
 /**
  * Home is split into screens instead of scrolling: the launcher, then the house's controls, then
@@ -1050,6 +1051,7 @@ function App() {
   const storm = !guest && checks.storm?.show ? checks.storm : null
   const washing = guest ? [] : checks.laundry
   const loadDone = laundryNotice(washing)
+  const vpnWarning = guest ? null : vpnNotice(downloadsModel(entities))
   const timeCard = checks.leaving?.show || checks.evening?.show
   const isStorm = (item: Advice) => Boolean(storm?.weather.some((threat) => threat.kind === item.id.split(':')[0]))
   const sheetOpen = Boolean(expandedTile) || configOpen || securityOpen || laundryOpen || Boolean(stormOpen && storm) || eventLogOpen || connectionOpen || wifiOpen
@@ -1576,7 +1578,7 @@ function App() {
               review={guest ? undefined : timeCard ? (
                 <HouseCheckCard kind={checks.leaving?.show ? 'leaving' : 'bedtime'} evening={checks.evening} leaving={checks.leaving} onChanged={(next) => next ? checks.setEvening(next) : void checks.reload()} />
               ) : storm ? <StormPrepCard prep={storm} onOpen={() => { stopRotation(); setStormOpen(true) }} /> : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
-              notices={<HomeNotices laundry={loadDone ? { ...loadDone, onOpen: () => { stopRotation(); setLaundryOpen(true) } } : undefined} attention={guest ? [] : attention} forecast={timeCard ? forecastHeadsUp : forecastHeadsUp.filter((item) => !isStorm(item))} onOpenHabits={() => selectSection('habits')} onOpenForecast={(item) => { if (isStorm(item)) { stopRotation(); setStormOpen(true) } else openMorningFor(item) }} />}
+              notices={<HomeNotices vpn={vpnWarning ? { ...vpnWarning, onOpen: () => { selectSection('network'); selectTabSlide('network', 3) } } : undefined} laundry={loadDone ? { ...loadDone, onOpen: () => { stopRotation(); setLaundryOpen(true) } } : undefined} attention={guest ? [] : attention} forecast={timeCard ? forecastHeadsUp : forecastHeadsUp.filter((item) => !isStorm(item))} onOpenHabits={() => selectSection('habits')} onOpenForecast={(item) => { if (isStorm(item)) { stopRotation(); setStormOpen(true) } else openMorningFor(item) }} />}
             />
           </>
         )}
