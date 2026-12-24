@@ -3,6 +3,23 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.7.0 - 2026-12-24: pictures on most pages
+
+- **Lights** shows the front of the house, and its windows, garage and lamps light one by one with the
+  real lights. **Comfort, Scenes, Morning and House log** show the house too.
+- **Network opens on a map**: every device as a turning 3D web around the router, with Zigbee and Z-Wave
+  devices gathered around their hubs and sparks moving along the lines. Drag to spin it, tap a device to
+  see what it is, or pick one kind of connection.
+- **Energy, AdGuard, Habits, Health and Maintenance** have a picture that follows the
+  real thing: the fridge opens, the meter reads this month's use, the battery is as full as the lowest
+  one in the house, and so on.
+- Downloads has VPN Wi-Fi buttons for `input_select.vpn_wifi_profile`, such as New York and India. An
+  automation of your own does the switching.
+- Downloads draws the VPN between the computer and the world. Hatch and Photos have a picture while
+  they are empty. Any of the pictures can be swapped for your own with the button in its corner.
+- Energy uses the meter's own monthly total, so the bill matches Home even when little history is kept.
+- Maintenance's list of updates pages instead of running off the screen.
+
 ## 2.6.0 - 2026-12-24: the VPN and downloads
 
 - Network has a Downloads tab: whether the VPN is on and where it comes out, and qBittorrent's

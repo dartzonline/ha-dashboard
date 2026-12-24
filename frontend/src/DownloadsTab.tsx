@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Wifi } from 'lucide-react'
 import type { HAEntity } from './types'
-import { downloadsModel } from './downloadsModel'
+import { WIFI_PROFILE, downloadsModel, wifiProfiles } from './downloadsModel'
+import { VpnArt } from './ui/PageArt'
 import './DownloadsTab.css'
 
 const WORDS: Record<string, string> = { idle: 'Idle', downloading: 'Downloading', seeding: 'Sharing', up_down: 'Downloading and sharing', connected: 'Connected', firewalled: 'Behind a firewall', disconnected: 'Disconnected' }
@@ -23,9 +24,11 @@ function size(entity: HAEntity | undefined) {
 
 export function DownloadsTab({ entities, onService }: { entities: Map<string, HAEntity>; onService: (domain: string, service: string, data: Record<string, unknown>) => Promise<unknown> }) {
   const [problem, setProblem] = useState('')
+  const [switching, setSwitching] = useState(false)
+  const [wifiProblem, setWifiProblem] = useState('')
+  const profiles = wifiProfiles(entities)
   const model = downloadsModel(entities)
   const { torrents } = model
-  const Shield = model.vpn === 'on' ? ShieldCheck : model.vpn === 'off' ? ShieldAlert : ShieldQuestion
   const slow = torrents?.('alternative_speed')
   const speed = (key: string) => {
     const entity = torrents?.(key)
@@ -42,16 +45,41 @@ export function DownloadsTab({ entities, onService }: { entities: Map<string, HA
     }
   }
 
+  async function pickWifi(option: string) {
+    setWifiProblem('')
+    setSwitching(true)
+    try {
+      await onService('input_select', 'select_option', { entity_id: WIFI_PROFILE, option })
+    } catch (error) {
+      setWifiProblem(error instanceof Error && error.message ? error.message : 'Could not switch the VPN Wi-Fi.')
+    } finally {
+      setSwitching(false)
+    }
+  }
+
   return (
     <div className="downloads">
       <section className={`glass glass-card downloads-vpn is-${model.exposed ? 'exposed' : model.vpn}`} aria-label="VPN">
-        <Shield size={56} aria-hidden="true" />
+        <span className="art-inline"><VpnArt state={model.exposed ? 'exposed' : model.vpn} /></span>
         <h3>{model.vpn === 'on' ? 'VPN on' : model.vpn === 'off' ? 'VPN off' : 'VPN not reporting'}</h3>
         <p>{model.exposed ? 'Torrents are running without it.'
           : model.vpn === 'on' ? model.place || 'Traffic goes through Surfshark.'
             : model.vpn === 'off' ? 'Surfshark is off, or the computer stopped reporting.'
               : 'Home Assistant has no VPN sensor reading.'}</p>
         {model.ip && <p className="network-ip">Seen as {model.ip}</p>}
+        {profiles.length > 0 && (
+          <div className="downloads-wifi" role="group" aria-label="VPN Wi-Fi">
+            <h4><Wifi size={18} aria-hidden="true" />VPN Wi-Fi</h4>
+            <div>
+              {profiles.map(({ option, place, picked }) => (
+                <button key={option} type="button" className="glass-pill" aria-pressed={picked} disabled={switching} onClick={() => { if (!picked) void pickWifi(option) }}>
+                  <strong>{place}</strong><small>{option}</small>
+                </button>
+              ))}
+            </div>
+            {wifiProblem && <p className="network-notice is-warning" role="status">{wifiProblem}</p>}
+          </div>
+        )}
       </section>
       <section className="glass glass-card downloads-torrents" aria-label="Torrents">
         {torrents ? <>

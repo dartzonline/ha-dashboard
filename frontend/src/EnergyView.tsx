@@ -392,7 +392,7 @@ export function EnergyView({ entities, ratePerKwh, onSaveRate, fixedMonthly = 0,
       {(wholeHome || meters.length > 0) && (
         <div className="energy-whole-home">
           <Home size={14} aria-hidden="true" />
-          <span>{wholeHome ? `Whole-home meter: ${formatKWh(wholeHome.currentPeriodKWh)} in the last 30 days` : 'No whole-home meter found'}</span>
+          <span>{wholeHome ? `Whole-home meter: ${/month/i.test(wholeHome.id) && wholeHome.thisMonthKWh !== null ? `${formatKWh(wholeHome.thisMonthKWh)} this month` : `${formatKWh(wholeHome.currentPeriodKWh)} in the last 30 days`}` : 'No whole-home meter found'}</span>
           {onSaveMeter && meters.length > 0 && (
             <label className="energy-meter-pick">
               <span>Meter</span>

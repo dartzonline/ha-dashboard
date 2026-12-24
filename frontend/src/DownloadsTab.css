@@ -4,10 +4,7 @@
 .downloads h3 { margin: 0; color: var(--text-strong); font: 650 var(--text-lg)/1.2 var(--display-font); }
 .downloads p { margin: 0; color: var(--muted); }
 .downloads-vpn { align-items: center; justify-content: center; text-align: center; }
-.downloads-vpn svg { color: var(--muted); }
-.downloads-vpn.is-on svg { color: var(--good); }
-.downloads-vpn.is-off svg { color: var(--warn); }
-.downloads-vpn.is-exposed svg, .downloads-vpn.is-exposed h3 { color: var(--danger); }
+.downloads-vpn.is-exposed h3 { color: var(--danger); }
 .downloads-speeds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
 .downloads-speeds p { display: grid; justify-items: start; gap: 2px; }
 .downloads-speeds strong { color: var(--text-strong); font: 500 2rem/1.1 var(--display-font); font-variant-numeric: tabular-nums; }
@@ -16,3 +13,10 @@
 .downloads dd { margin: 0; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
 .downloads-slow { align-self: flex-start; min-height: var(--tap); padding: 0 18px; }
 .downloads-slow[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); }
+
+.downloads-wifi { display: grid; gap: var(--space-2); width: 100%; padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+.downloads-wifi h4 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--text); font: 650 var(--text-md, 1rem)/1.2 var(--display-font); }
+.downloads-wifi > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2); }
+.downloads-wifi button { display: grid; place-content: center; justify-items: center; gap: 2px; min-height: 60px; padding: 6px 14px; color: var(--text); }
+.downloads-wifi button small { color: var(--muted); }
+.downloads-wifi button[aria-pressed='true'] { background-color: var(--accent-soft); border-color: var(--accent); }

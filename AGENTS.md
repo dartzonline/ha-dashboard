@@ -106,6 +106,8 @@ Home Panel is a Home Assistant wall-tablet dashboard, shipped as an HA add-on.
 
 - **2.6.0:** `downloadsModel.ts` and `DownloadsTab.tsx` (Network's fourth tab): `binary_sensor.surfshark_vpn` (a webhook sensor on the household's HA) and the qBittorrent integration.
 
+- **2.7.0:** `PageStage.tsx` puts a picture down the left of most pages (`PICTURE_PAGES` in `App.tsx`; Lights and Scenes use the `has-stage` tile layout). Drawings are in `ui/PageArt.tsx`, what they show and say in `pageStories.ts`, layout overrides in `PageArt.css`. Each has a slot in `pictures.py`; every view of the house shares `house`, and must be the owner's house (`HouseArt`), never an invented one. Rules and System have no picture, by the owner's choice. Network's picture is its first tab, the map: `network_mesh.py` (`GET /api/network/mesh`, no addresses in the reply) works out each device's radio and hub from the device registry, `meshLayout.ts` places them, `NetworkMap.tsx` draws on a canvas. Home Assistant does not report mesh routes, so devices link to their hub; do not draw invented routes. The VPN Wi-Fi buttons on Downloads only set `input_select.vpn_wifi_profile`; the household's own automation runs the switch, and `shell_command` stays blocked from the panel.
+
 ## Still to do (known gaps and follow-ups)
 
 - **Not yet verified on the Fire tablet's WebView:** fonts, motion and `:has()`.

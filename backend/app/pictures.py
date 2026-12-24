@@ -19,7 +19,10 @@ from . import panel_lock
 from .photos import ALLOWED_CONTENT_TYPES, MAX_PHOTO_BYTES, MAX_PHOTO_PIXELS
 from .storage import data_file
 
-SLOTS = ("car", "house", "climate", "laundry", "vacuum")
+SLOTS = (
+    "car", "house", "climate", "laundry", "vacuum", "fridge", "battery", "purifier",
+    "adguard", "meter", "morning",
+)
 BOX = (1600, 1000)
 # Shown until the household adds its own; removing its own brings this back.
 DEFAULTS = Path(__file__).parent / "default_pictures"

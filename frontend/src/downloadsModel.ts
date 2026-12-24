@@ -1,6 +1,8 @@
 import type { HAEntity } from './types'
 
 export const VPN_ENTITY = 'binary_sensor.surfshark_vpn'
+/** The household's pick of where its VPN Wi-Fi comes out; an automation in Home Assistant does the switching. */
+export const WIFI_PROFILE = 'input_select.vpn_wifi_profile'
 const TRAFFIC = new Set(['downloading', 'seeding', 'up_down'])
 
 export interface Downloads {
@@ -33,4 +35,17 @@ export function downloadsModel(entities: Map<string, HAEntity>): Downloads {
 export function vpnNotice(model: Downloads): { text: string; severity: 'warn' | 'critical' } | null {
   if (model.exposed) return { text: 'Torrents are running without the VPN', severity: 'critical' }
   return model.vpn === 'off' ? { text: 'VPN is off or not reporting', severity: 'warn' } : null
+}
+
+/** "Somewhere-IN" comes out in India. The profile with no country code at its end is the everyday one, New York. */
+export function profilePlace(option: string): string {
+  const code = /[-_ ]([A-Z]{2})$/.exec(option)?.[1]
+  return (code && new Intl.DisplayNames('en', { type: 'region' }).of(code)) || 'New York'
+}
+
+export function wifiProfiles(entities: Map<string, HAEntity>): { option: string; place: string; picked: boolean }[] {
+  const entity = entities.get(WIFI_PROFILE)
+  const options = entity?.attributes.options
+  if (!entity || entity.state === 'unavailable' || !Array.isArray(options)) return []
+  return options.filter((option): option is string => typeof option === 'string').map((option) => ({ option, place: profilePlace(option), picked: option === entity.state }))
 }

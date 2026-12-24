@@ -35,6 +35,8 @@ import { downloadsModel, vpnNotice } from './downloadsModel'
 import { HostLoad } from './HostLoad'
 import { BinArt } from './ui/DeviceArt'
 import { ClimateStage, LaundryStage, SecurityStage } from './SectionStage'
+import { PageStage, type PicturePage } from './PageStage'
+import { findWholeHomeMeter } from './energyMeter'
 import { StormPrepCard, StormPrepSheet } from './StormPrepCard'
 import { lastHeardWords, useHouseChecks, type SilentDevice } from './useHouseChecks'
 import { MorningRunCard, useMorningRun } from './MorningRunCard'
@@ -823,6 +825,8 @@ function EntityDetails({ config, entity, onService, onClose }: { config: TileCon
 
 /** Pages that are mostly figures and lists: the seasonal decorations fade back there so a drifting
  *  sprite never lands on top of a number someone is trying to read. Home and Morning stay lively. */
+/** Pages with a picture down their left side (PageStage); Lights and Scenes put it beside their tiles. */
+const PICTURE_PAGES = new Set(['comfort', 'log', 'habits', 'health', 'maintenance', 'morning', 'energy', 'adguard'])
 const DATA_PAGES = new Set(['volvo', 'maintenance', 'health', 'network', 'adguard', 'habits', 'comfort', 'review', 'roborock', 'insights', 'energy'])
 
 /** Pages split into tabs instead of scrolling: the rotation steps through each one's tabs in turn,
@@ -835,7 +839,7 @@ const HOME_LAUNCHER_TILES = new Set([
   'sensor.dashboard_battery_level',
 ])
 
-const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 4, health: 3, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
+const TAB_SECTION_COUNTS: Record<string, number> = { maintenance: 3, network: 5, health: 3, roborock: 2, habits: 2, review: 3, system: 4, volvo: 2 }
 
 /**
  * Home is split into screens instead of scrolling: the launcher, then the house's controls, then
@@ -1363,6 +1367,22 @@ function App() {
   const activePaletteId = themePref.autoSeason === false ? null : effectivePalette(themePref, now)
   const seasonLabel = activePaletteId && activePaletteId !== 'residence' ? themePalettes[activePaletteId].label : null
   const thermostat = entities.get('climate.mainfoor_thermostat')
+  const monthMeter = entities.get(findWholeHomeMeter(entities, energyMeterId) ?? '')
+  const monthKwh = monthMeter && Number.isFinite(Number(monthMeter.state)) ? Number(monthMeter.state) : null
+  const pagePicture = (page: PicturePage) => (
+    <PageStage
+      page={page}
+      entities={entities}
+      silent={checks.silent}
+      lightIds={dashboardSections.find((item) => item.id === 'lights')?.tiles.map((tile) => tile.entityId) ?? []}
+      mode={modeInfo}
+      bins={binReminder ? { kinds: binReminder.kinds, title: binReminder.title ?? 'Bins go out' } : null}
+      energy={{ kwh: monthKwh, cost: monthKwh === null || !energyRatePerKwh ? null : monthKwh * energyRatePerKwh }}
+    />
+  )
+  // Network's own picture is its map; its AdGuard screen has the shield beside it.
+  const sidePicture = activeSection === 'network' && tabSlides.network === 3 ? 'adguard' as const
+    : PICTURE_PAGES.has(activeSection) ? activeSection as PicturePage : null
   const stage = activeSection === 'climate' && thermostat ? (
     <ClimateStage thermostat={thermostat}>
       <ThermostatKnob entity={thermostat} pending={false} size="large" onSet={(value) => void callService('climate', 'set_temperature', { entity_id: 'climate.mainfoor_thermostat', temperature: value })} />
@@ -1371,7 +1391,7 @@ function App() {
     <SecurityStage entities={entities} silent={checks.silent} onInspect={() => { stopRotation(); setSecurityOpen(true) }} />
   ) : activeSection === 'appliances' && washing.length ? (
     <LaundryStage machines={washing} onOpen={() => { stopRotation(); setLaundryOpen(true) }} />
-  ) : null
+  ) : activeSection === 'lights' || activeSection === 'scenes' ? pagePicture(activeSection) : null
   const minutesSinceData = lastMessageAt === null ? null : Math.max(0, Math.floor((now.getTime() - lastMessageAt) / 60_000))
   const showConfigHint = health !== null && health.home_assistant.configured === false
   const showError = Boolean(error) && !loading && !authFailed && connection !== 'stale'
@@ -1578,7 +1598,7 @@ function App() {
               review={guest ? undefined : timeCard ? (
                 <HouseCheckCard kind={checks.leaving?.show ? 'leaving' : 'bedtime'} evening={checks.evening} leaving={checks.leaving} onChanged={(next) => next ? checks.setEvening(next) : void checks.reload()} />
               ) : storm ? <StormPrepCard prep={storm} onOpen={() => { stopRotation(); setStormOpen(true) }} /> : <ReviewTeaser review={review.status} onOpen={() => selectSection('review')} />}
-              notices={<HomeNotices vpn={vpnWarning ? { ...vpnWarning, onOpen: () => { selectSection('network'); selectTabSlide('network', 3) } } : undefined} laundry={loadDone ? { ...loadDone, onOpen: () => { stopRotation(); setLaundryOpen(true) } } : undefined} attention={guest ? [] : attention} forecast={timeCard ? forecastHeadsUp : forecastHeadsUp.filter((item) => !isStorm(item))} onOpenHabits={() => selectSection('habits')} onOpenForecast={(item) => { if (isStorm(item)) { stopRotation(); setStormOpen(true) } else openMorningFor(item) }} />}
+              notices={<HomeNotices vpn={vpnWarning ? { ...vpnWarning, onOpen: () => { selectSection('network'); selectTabSlide('network', 4) } } : undefined} laundry={loadDone ? { ...loadDone, onOpen: () => { stopRotation(); setLaundryOpen(true) } } : undefined} attention={guest ? [] : attention} forecast={timeCard ? forecastHeadsUp : forecastHeadsUp.filter((item) => !isStorm(item))} onOpenHabits={() => selectSection('habits')} onOpenForecast={(item) => { if (isStorm(item)) { stopRotation(); setStormOpen(true) } else openMorningFor(item) }} />}
             />
           </>
         )}
@@ -1628,7 +1648,8 @@ function App() {
         )}
 
         <SectionTitle value={section.label}>
-        <div className="page-slide" key={activeSection}>
+        <div className={`page-slide${sidePicture ? ' has-picture' : ''}`} key={activeSection}>
+        {sidePicture && pagePicture(sidePicture)}
         {activeSection === 'insights' ? (
           lazyView('Preparing insights', <InsightsView entities={entities} series={insights.series} loading={insights.loading} slide={insightsSlide} onSelectSlide={selectInsightsSlide} energyMeterId={energyMeterId} />)
         ) : activeSection === 'world' ? (

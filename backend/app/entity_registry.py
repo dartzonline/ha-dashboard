@@ -26,6 +26,10 @@ class RegistrySnapshot:
         self._areas: dict[str, str] = {}
         # Which integration each entity comes from (its config entry), for spotting a silent hub.
         self.origins: dict[str, str] = {}
+        # Make, model, parent and radio of each device. Kept here, never sent whole: it holds addresses.
+        self.devices: dict[str, dict[str, Any]] = {}
+        # The name of each entity's integration, such as "hubitat".
+        self.platforms: dict[str, str] = {}
         # Every browser tab asks for the registry on load, and on a cold start they all arrive
         # together with an empty cache. Without this each one would fire its own three registry
         # requests at Home Assistant instead of sharing the first refresh.
@@ -65,6 +69,7 @@ class RegistrySnapshot:
                 areas[area_id] = name
 
         device_areas: dict[str, str | None] = {}
+        devices: dict[str, dict[str, Any]] = {}
         for row in device_rows if isinstance(device_rows, list) else []:
             if not isinstance(row, dict):
                 continue
@@ -72,9 +77,16 @@ class RegistrySnapshot:
             if isinstance(device_id, str):
                 area_id = row.get("area_id")
                 device_areas[device_id] = area_id if isinstance(area_id, str) else None
+                links = [pair for pair in row.get("connections") or [] if isinstance(pair, list) and len(pair) == 2]
+                devices[device_id] = {
+                    "name": row.get("name_by_user") or row.get("name"), "manufacturer": row.get("manufacturer"), "model": row.get("model"),
+                    "via": row.get("via_device_id"), "links": [str(kind) for kind, _ in links],
+                    "macs": [str(address).lower() for kind, address in links if kind == "mac"],
+                }
 
         entities: dict[str, dict[str, Any]] = {}
         origins: dict[str, str] = {}
+        platforms: dict[str, str] = {}
         for row in entity_rows if isinstance(entity_rows, list) else []:
             if not isinstance(row, dict):
                 continue
@@ -84,6 +96,8 @@ class RegistrySnapshot:
             origin = row.get("config_entry_id")
             if isinstance(origin, str):
                 origins[entity_id] = origin
+            if isinstance(row.get("platform"), str):
+                platforms[entity_id] = row["platform"]
             device_id = row.get("device_id")
             area_id = row.get("area_id")
             if not isinstance(area_id, str) and isinstance(device_id, str):
@@ -98,4 +112,6 @@ class RegistrySnapshot:
 
         self._entities = entities
         self.origins = origins
+        self.devices = devices
+        self.platforms = platforms
         self._areas = areas

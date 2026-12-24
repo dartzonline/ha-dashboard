@@ -5,6 +5,7 @@ import {
 import { apiUrl } from './api'
 import { PageFrame } from './ui/PageFrame'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
+import { FramesArt } from './ui/PageArt'
 import { useTwoTapConfirm } from './ui/useTwoTapConfirm'
 import './PhotosView.css'
 
@@ -247,11 +248,11 @@ export function PhotosView() {
         {photos === null && !loadFailed && <LoadingState label="Loading photos" />}
 
         {photos !== null && photos.length === 0 && (
-          <EmptyState
+          <div className="photos-none"><span className="art-inline"><FramesArt /></span><EmptyState
             icon={<ImageIcon />}
             title="No photos yet"
             hint="Add a few and they will appear here, then behind the quieter pages."
-          />
+          /></div>
         )}
 
         {photos !== null && photos.length > 0 && (

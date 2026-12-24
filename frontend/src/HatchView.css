@@ -22,3 +22,7 @@
 .hatch-times { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .hatch-times label { display: flex; flex-direction: column; gap: var(--space-1); color: var(--muted); font-size: var(--text-xs); font-weight: 650; }
 .hatch-times input { min-height: var(--tap); font: inherit; font-size: var(--text-md); font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-raised); border: 1px solid transparent; border-radius: var(--r-sm); padding: 0 .6rem; }
+
+/* Nothing to control yet: the lamp itself, unlit, above the words. */
+.hatch-absent { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--space-4); }
+.hatch-absent .art-inline { height: 240px; }

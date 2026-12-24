@@ -8,6 +8,11 @@
 .art-ground { fill: rgb(0 0 0 / .2); }
 .art-glass, .art-garage-inside, .art-doorway, .art-hollow, .art-drum { fill: #16262a; }
 .windows-lit .art-glass, .windows-warm .art-glass { fill: var(--glow-warm); }
+/* After the whole-house rules' dark glass, so one lit window shows on a dark house. */
+.art-glass.is-lit { fill: var(--glow-warm); }
+.house-garage-glow { stroke: var(--glow-warm); stroke-width: 5; }
+.house-moon { fill: #f0dfa8; }
+.house-sun { fill: #f5b942; }
 .windows-cool .art-glass { fill: #6fb7ea; }
 .art-garage-inside.is-open, .art-doorway { fill: color-mix(in srgb, var(--danger) 55%, #16262a); }
 .art-unsure { fill: none; stroke: var(--warn); stroke-width: 3; stroke-dasharray: 8 6; }

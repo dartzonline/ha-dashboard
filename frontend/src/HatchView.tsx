@@ -81,7 +81,7 @@ export function HatchView({ entities, onService }: HatchViewProps) {
   const lightId = Array.from(entities.keys()).find((id) => /^light\.\w*hatch\w*_night_light$/.test(id))
 
   if (!lightId) {
-    return <PageFrame title="Hatch" icon={<Baby />}><EmptyState title="No Hatch found in Home Assistant" /></PageFrame>
+    return <PageFrame title="Hatch" icon={<Baby />}><div className="hatch-absent"><span className="art-inline"><HatchArt glow={null} /></span><EmptyState title="No Hatch found in Home Assistant" hint="It appears here by itself once Home Assistant has it again." /></div></PageFrame>
   }
 
   const base = lightId.slice('light.'.length, -'_night_light'.length)

@@ -10,6 +10,7 @@ import type { TileConfig } from './types'
 import { PageFrame } from './ui/PageFrame'
 import type { Tone } from './ui/PageFrame'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
+import { PagedList } from './ui/PagedList'
 import './MaintenanceView.css'
 
 type Severity = 'critical' | 'warning' | 'ok' | 'unknown'
@@ -285,8 +286,7 @@ export function MaintenanceView({ onExpand, onService, slide = 0, onSelectSlide 
                         </div>
                   <div className="maint-col">
       {payload && payload.updates.length > 0 && (
-        <ul className="maint-list glass">
-          {payload.updates.map((item) => (
+        <PagedList className="maint-list glass" label="Updates" items={payload.updates} render={(item) => (
             <li key={item.entityId} className="maint-update">
               <div className="maint-update-body">
                 <Download size={16} aria-hidden="true" />
@@ -324,8 +324,7 @@ export function MaintenanceView({ onExpand, onService, slide = 0, onSelectSlide 
                 <small id={`confirm-${item.entityId}`} className="maint-update-warning" role="status">This may briefly restart Home Assistant.</small>
               )}
             </li>
-          ))}
-        </ul>
+          )} />
       )}
 
                     {payload && payload.faults.length > 0 && (

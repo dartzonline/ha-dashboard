@@ -40,7 +40,7 @@ function ok(body: unknown) {
   return Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response)
 }
 
-function renderView(entities: HAEntity[] = [entity('binary_sensor.cbr750_gateway_wan_status', 'on')], onService = vi.fn(() => Promise.resolve()), slide = 0) {
+function renderView(entities: HAEntity[] = [entity('binary_sensor.cbr750_gateway_wan_status', 'on')], onService = vi.fn(() => Promise.resolve()), slide = 1) {
   render(<NetworkView entities={new Map(entities.map((item) => [item.entity_id, item]))} onService={onService} onExpand={vi.fn()} slide={slide} />)
   return onService
 }
@@ -72,7 +72,7 @@ describe('NetworkView', () => {
         ? Promise.resolve({ ok: false, status: 500, statusText: 'Server error', json: () => Promise.resolve({}), text: () => Promise.resolve('') } as Response)
         : ok(clientsBody)
     }))
-    renderView(undefined, undefined, 1)
+    renderView(undefined, undefined, 2)
     const retries = await screen.findAllByRole('button', { name: 'Retry' })
     fireEvent.click(retries[0])
     expect(await screen.findByText('Phone')).toBeTruthy()

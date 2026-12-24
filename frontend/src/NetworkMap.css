@@ -1,0 +1,31 @@
+/* The moving map of every device. Each radio keeps one colour and one shape (checked for colour blindness). */
+.network-map {
+  --map-wifi: #2fa3ae; --map-zigbee: #9a72e6; --map-zwave: #dd5c86; --map-thread: #86a52e; --map-bluetooth: #86a52e; --map-hub: #97a3a6;
+  --map-pane: var(--glass-bg);
+  display: grid; gap: var(--gap); min-height: 0;
+}
+:root[data-appearance='day'] .network-map { --map-wifi: #00839f; --map-zigbee: #8a4fd0; --map-zwave: #c93a72; --map-thread: #5f8a1a; --map-bluetooth: #5f8a1a; --map-hub: #6d787b; }
+.network-map-stage { position: relative; height: 62vh; padding: 0; overflow: hidden; display: grid; }
+.network-map-stage canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: grab; }
+.network-map-stage canvas:active { cursor: grabbing; }
+.network-map-hint, .network-map-chosen { position: absolute; left: 16px; bottom: 12px; margin: 0; max-width: calc(100% - 32px); }
+.network-map-hint { color: var(--muted); font-size: .78rem; pointer-events: none; }
+.network-map-chosen { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 14px; background: var(--map-pane); border: 1px solid var(--glass-border); }
+.network-map-chosen span { color: var(--muted); font-size: .85rem; }
+.network-map-chosen button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--text); }
+.network-map-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.network-map-key { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+.network-map-side button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: .85rem; text-align: left; }
+.network-map-side button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.network-map-side button[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.network-map-side i { flex: 0 0 auto; width: 11px; height: 11px; background: var(--mark); border-radius: 50%; }
+.network-map-side i.is-zigbee { border-radius: 0; width: 13px; height: 13px; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.network-map-side i.is-zwave { border-radius: 1px; }
+.network-map-side i.is-thread { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.network-map-side i.is-hub { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.network-map-list { list-style: none; margin: 0; padding: 0; }
+
+@media (min-width: 761px) {
+  .network-page > .network-map { flex: 1 1 0; grid-template-columns: minmax(0, 1fr) minmax(230px, 24%); grid-template-rows: minmax(0, 1fr); }
+  .network-map-stage { height: auto; min-height: 0; }
+}

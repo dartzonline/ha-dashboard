@@ -322,7 +322,11 @@ export function useEnergy(entities: Map<string, HAEntity>, preferredMeter: strin
         device.isBareCounter &&
         WHOLE_HOME_HINTS.some((hint) => device.id.toLowerCase().includes(hint) || device.name.toLowerCase().includes(hint)),
     )
-    const wholeHome = wholeHomeIndex >= 0 ? allDevices[wholeHomeIndex] : null
+    const metered = wholeHomeIndex >= 0 ? allDevices[wholeHomeIndex] : null
+    // A meter that itself counts the month is right even when little history is kept to add up.
+    const monthly = metered && /month/i.test(metered.id) ? bareEntities.find((entity) => entity.entity_id === metered.id) : undefined
+    const running = monthly ? toKWh(Number(monthly.state), unitOf(monthly)) : NaN
+    const wholeHome = metered && Number.isFinite(running) ? { ...metered, thisMonthKWh: Math.max(running, metered.thisMonthKWh ?? 0) } : metered
     const devices = wholeHomeIndex >= 0 ? allDevices.filter((_, index) => index !== wholeHomeIndex) : allDevices
 
     // The whole-home meter already covers everything downstream of it, so mixing it with per-appliance

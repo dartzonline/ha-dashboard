@@ -1,29 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Cpu, X } from 'lucide-react'
-import { apiUrl, timeoutSignal } from './api'
+import { useLoad } from './useLoad'
 import { useDialog } from './ui/useDialog'
 import { busiest, level, sizeLabel, upLabel, VERDICT, type Machine } from './hostLoadWords'
 import './HostLoad.css'
-
-/** Processor and memory, asked every few seconds; faster while the details are open. */
-function useLoad(every: number) {
-  const [machines, setMachines] = useState<Machine[]>([])
-  useEffect(() => {
-    let alive = true
-    async function read() {
-      try {
-        const response = await fetch(apiUrl('load'), { signal: timeoutSignal(15_000) })
-        if (!response.ok) return
-        const data = await response.json() as { machines?: Machine[] }
-        if (alive) setMachines(data.machines ?? [])
-      } catch { /* The next reading tries again. */ }
-    }
-    void read()
-    const timer = window.setInterval(() => void read(), every)
-    return () => { alive = false; window.clearInterval(timer) }
-  }, [every])
-  return machines
-}
 
 function Ring({ percent, label, big = false }: { percent: number | null; label: string; big?: boolean }) {
   const shown = percent === null ? 0 : Math.max(0, Math.min(100, percent))

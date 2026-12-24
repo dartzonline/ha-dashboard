@@ -18,7 +18,7 @@
 .holiday-card.is-on { border-color: var(--holiday-glow); box-shadow: 0 0 0 1px var(--holiday-glow), 0 0 1.6rem rgba(255, 191, 90, .28); }
 .holiday-card.is-missing { border-style: dashed; }
 .holiday-card-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.holiday-card h3 { margin: 0; font-size: 1.1rem; color: var(--text-strong, var(--text)); }
+.holiday-card h3 { min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 1.1rem; color: var(--text-strong, var(--text)); }
 .holiday-card p { margin: 0; }
 .holiday-schedule { font-weight: 700; color: var(--text); }
 .holiday-tonight, .holiday-watts { color: var(--muted); }

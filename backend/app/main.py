@@ -26,7 +26,7 @@ from . import panel_lock
 from . import heartbeat, holiday_lights, system_status
 from . import rules as house_rules
 from . import about, air_quality, bins, car_energy, connectivity, departure, flaky, fridge_trend, garage_health, garden, hatch, home_health, house_watch, hvac_runtime, local_time, maintenance, morning_run, notifier, room_balance, routines, salt_watch, slow_cache, weather_advice, weekly
-from . import ai_facts, ai_review, den_scenes, echo_den, host_load, fast, habits, house_log, inbox, stable_import
+from . import ai_facts, ai_review, den_scenes, echo_den, host_load, network_mesh, fast, habits, house_log, inbox, stable_import
 from . import comfort, household, laundry, pictures, silence, storm, suggestions, wear
 from .storage import data_file
 from .config import load_settings
@@ -2031,6 +2031,20 @@ async def maintenance_insights(
         "saltForecast": forecast,
         "replaceNow": maintenance.replace_now(all_states, forecast),
     }
+
+
+@app.get("/api/network/mesh", dependencies=[Depends(require_configuration)])
+async def whole_network(client: HomeAssistantClient = Depends(get_client)) -> dict[str, Any]:
+    """Every device and the hub or router it talks through (see network_mesh)."""
+    try:
+        states = await client.states()
+    except httpx.HTTPError as error:
+        raise upstream_error(error) from error
+    registry: dict[str, Any] = {"entities": {}, "areas": {}}
+    # Without the registry there is still the router's own list.
+    with contextlib.suppress(ConnectionError, RuntimeError, asyncio.TimeoutError):
+        registry = await registry_snapshot.get()
+    return network_mesh.build(states, registry["entities"], registry_snapshot.devices, registry_snapshot.platforms, registry["areas"])
 
 
 @app.get("/api/insights/clients", dependencies=[Depends(require_configuration)])

@@ -1,0 +1,50 @@
+/* The page pictures keep their own materials in every theme, as the house does (ui/DeviceArt.css). */
+.page-art { --art-wall: #9aa7aa; --art-dark: #6f7d81; display: block; width: 100%; height: 100%; }
+
+.router-side { fill: #b9c2c4; }
+@keyframes art-wave { 0%, 100% { opacity: .85; } 50% { opacity: .25; } }
+
+.vpn-screen { fill: #16262a; } .vpn-arrow { fill: none; stroke: #bfe3e6; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.vpn-line { fill: none; stroke: var(--vpn, var(--muted)); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 2 15; }
+.vpn-shield { fill: var(--vpn, var(--muted)); } .vpn-shield-edge { fill: rgb(0 0 0 / .14); } .vpn-mark { fill: none; stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.vpn-art.is-on { --vpn: #2f9e6b; } .vpn-art.is-off { --vpn: #c98a2c; } .vpn-art.is-exposed { --vpn: #d0453c; } .vpn-art.is-silent { --vpn: #7d8a8e; }
+.vpn-art.is-on .vpn-line { animation: art-flow 1.6s linear infinite; } @keyframes art-flow { to { stroke-dashoffset: -34; } }
+.vpn-sea { fill: #3d86b8; } .vpn-land { fill: #6da567; }
+
+.shield-track, .shield-share { fill: none; stroke-width: 12; } .shield-track { stroke: color-mix(in srgb, var(--text) 13%, transparent); } .shield-share { stroke: #e2725b; stroke-linecap: round; }
+.shield-body { fill: #7d8a8e; } .shield-art.is-on .shield-body { fill: #2f9e6b; } .shield-half { fill: rgb(0 0 0 / .14); } .shield-edge { fill: none; stroke: rgb(255 255 255 / .35); stroke-width: 3; } .shield-mark { fill: none; stroke: #fff; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
+
+.meter-pipe { fill: #78868a; } .meter-box { fill: #a7b2b5; } .meter-screw { stroke: #6a777b; stroke-width: 9; stroke-linecap: round; } .meter-ring { fill: #57656a; } .meter-face { fill: #eef1ee; }
+.meter-lcd { fill: #b9c8ae; } .meter-digits { fill: #1c2a22; font: 700 32px/1 ui-monospace, monospace; letter-spacing: 1px; } .meter-unit { fill: #56636a; font: 700 14px/1 var(--display-font); }
+.meter-slot { fill: #26343a; } .meter-disc { fill: none; stroke: #c9d3d6; stroke-width: 5; stroke-dasharray: 84 12 4 12; animation: art-disc 3s linear infinite; } @keyframes art-disc { to { stroke-dashoffset: -112; } } .meter-bolt { fill: #e0962e; }
+
+.fridge-body { fill: #59666b; } .fridge-door { fill: #a9b4b7; stroke: #6f7d81; stroke-width: 1.5; } .fridge-handle { fill: none; stroke: #e6ebec; stroke-width: 7; stroke-linecap: round; }
+.fridge-dispenser { fill: #1d2b30; } .fridge-display { fill: #7fc0c9; } .fridge-inside { fill: #fdf6dc; } .fridge-shelf { stroke: #c3d2d6; stroke-width: 4; }
+
+.battery-cap { fill: #a9b4b7; } .battery-shell { fill: #7d8a8e; } .battery-well { fill: #1c2a2f; } .battery-tick { fill: none; stroke: rgb(255 255 255 / .5); stroke-width: 3; }
+.battery-fill { fill: #2f9e6b; } .is-warn .battery-fill { fill: #d6952f; } .is-low .battery-fill { fill: #d0453c; } .is-unknown .battery-fill { fill: #59666b; }
+
+.purifier-loop { fill: #c9d1d3; } .purifier-slot { fill: none; stroke: #7f8d91; stroke-width: 3; } .purifier-base { fill: #aab5b8; } .purifier-well { fill: #3b494e; } .purifier-filter { fill: #5aa7c9; } .purifier-pleat { fill: none; stroke: rgb(0 0 0 / .25); stroke-width: 2.5; }
+.is-spent .purifier-filter { fill: #d0453c; } .is-spent .purifier-well { stroke: #d0453c; stroke-width: 4; }
+.purifier-air { fill: none; stroke: #8fd0e6; stroke-width: 6; stroke-linecap: round; opacity: 0; } .is-running .purifier-air { opacity: 1; } .is-running .purifier-air path { animation: art-wave 2.4s ease-in-out infinite; }
+
+
+.frames-wood { fill: #7a5a3f; } .frames-hang { fill: none; stroke: var(--muted); stroke-width: 2; }
+
+/* A page with its picture down the left, as Security and Climate have. */
+@media (min-width: 761px) {
+  .page-slide.has-picture { display: grid; grid-template-columns: minmax(250px, 23%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
+  .page-slide.has-picture > * { min-width: 0; min-height: 0; width: 100%; }
+}
+@media (max-width: 760px) { .page-slide.has-picture > .device-stage { margin-bottom: var(--gap); } }
+.device-stage-placeholder .bin-art { width: 100%; height: 100%; }
+@media (min-width: 761px) {
+  .page-slide.has-picture .device-stage-placeholder.is-drawn { inset: 40px 10px 4px; }
+  .has-picture .stage-story { padding-right: 0; }
+  /* What the picture's own words now say, or room the page needs beside it. */
+  .has-picture .energy-view .page-frame-line { display: none; }
+  .has-picture .energy-bill { flex-wrap: nowrap; }
+}
+.art-inline { display: block; width: min(100%, 420px); height: 200px; margin: 0 auto; }
+
+@media (prefers-reduced-motion: reduce) { .page-art *, .page-art { animation: none !important; } }

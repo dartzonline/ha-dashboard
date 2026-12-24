@@ -14,7 +14,15 @@ export interface HouseArtProps {
   /** The lamps in the garden wall and planters. */
   yard?: boolean
   festive?: boolean
+  /** Windows lit one by one, for lights that are known by room; `windows` lights them all. */
+  lit?: readonly HouseWindow[]
+  /** Lamplight showing under the garage door, and the lamps either side of it. */
+  garageLight?: boolean
+  driveway?: boolean
+  /** The sun or moon over the roof. */
+  sky?: 'day' | 'night'
 }
+export type HouseWindow = 'upstairs' | 'downstairs' | 'entry' | 'wing'
 
 /** Where fairy lights hang along the two gables, and in the tree by the path. */
 const EAVES = [[52, 134], [69, 117], [86, 101], [103, 85], [120, 68], [137, 53], [154, 68], [171, 85], [188, 101], [222, 146], [234, 124], [246, 102], [258, 80], [269, 60], [280, 42], [291, 60], [302, 80], [314, 102], [326, 124], [338, 146], [382, 128], [408, 109], [435, 91], [462, 113], [488, 135]]
@@ -28,9 +36,10 @@ const STONES: [number, number, number, string][] = [
 const YARD_LAMPS = [[52, 331], [112, 331], [168, 331], [212, 353], [352, 331]]
 
 /** The front of the house: brick gable and porch, stone entry, garage on the right. */
-export function HouseArt({ garage = 'closed', door = 'closed', windows = 'dark', porch = false, yard = false, festive = false }: HouseArtProps) {
+export function HouseArt({ garage = 'closed', door = 'closed', windows = 'dark', porch = false, yard = false, festive = false, lit = [], garageLight = false, driveway = false, sky }: HouseArtProps) {
+  const glass = (window: HouseWindow) => `art-glass${lit.includes(window) ? ' is-lit' : ''}`
   return (
-    <svg className={`device-art house-art windows-${windows}`} viewBox="16 26 500 356" aria-hidden="true">
+    <svg className={`device-art house-art windows-${windows}`} viewBox={sky ? '16 -14 500 396' : '16 26 500 356'} aria-hidden="true">
       <defs>
         <pattern id="house-brick" width="16" height="10" patternUnits="userSpaceOnUse">
           <rect width="16" height="10" className="house-mortar" />
@@ -43,6 +52,8 @@ export function HouseArt({ garage = 'closed', door = 'closed', windows = 'dark',
         </pattern>
         <clipPath id="house-entry"><path d="M218 320V152l62-108 62 108v168z" /></clipPath>
       </defs>
+      {sky === 'night' && <path className="house-moon" d="M452 2a24 24 0 1 0 16 42 20 20 0 0 1-16-42z" />}
+      {sky === 'day' && <circle className="house-sun" cx="450" cy="24" r="22" />}
       <ellipse className="house-lawn" cx="266" cy="346" rx="246" ry="32" />
 
       {/* Main roof, behind the gables */}
@@ -50,7 +61,7 @@ export function HouseArt({ garage = 'closed', door = 'closed', windows = 'dark',
       {/* Right wing: render above, brick and the garage below */}
       <path className="house-render" d="M340 160 435 92l68 62v62H340z" />
       <path className="house-trim-line" d="M344 156 435 88l78 66" />
-      <rect className="house-dark" x="413" y="142" width="44" height="52" rx="2" /><rect className="art-glass" x="418" y="147" width="34" height="42" /><path className="house-muntin" d="M435 147v42M418 168h34" />
+      <rect className="house-dark" x="413" y="142" width="44" height="52" rx="2" /><rect className={glass('wing')} x="418" y="147" width="34" height="42" /><path className="house-muntin" d="M435 147v42M418 168h34" />
       <path className="house-roof" d="M336 224 346 202h158l10 22z" />
       <rect fill="url(#house-brick)" x="340" y="224" width="164" height="96" />
       <rect className="house-trim" x="360" y="242" width="130" height="78" />
@@ -59,13 +70,16 @@ export function HouseArt({ garage = 'closed', door = 'closed', windows = 'dark',
         ? <rect className="house-garage" x="366" y="248" width="118" height="12" />
         : <><rect className="house-garage" x="366" y="248" width="118" height="72" /><path className="house-garage-line" d="M366 266h118M366 284h118M366 302h118" /></>}
 
+      {garageLight && garage === 'closed' && <><path className="house-garage-glow" d="M366 318h118" /><ellipse className="house-lamp-pool" cx="425" cy="327" rx="66" ry="9" /></>}
+      {[350, 497].map((x) => <path key={x} className={`house-lantern${driveway ? ' is-lit' : ''}`} d={`M${x - 4} 252h8l-2 13h-4z`} />)}
+
       {/* Brick gable with the porch */}
       <path fill="url(#house-brick)" d="M60 320V132l77-74 78 74v188z" />
       <path className="house-trim-line" d="M46 140 137 52l92 88" />
-      <path className="house-dark" d="M108 206v-70c8-14 50-14 58 0v70z" /><path className="art-glass" d="M115 199v-59c8-10 36-10 44 0v59z" /><path className="house-muntin" d="M115 168h44" />
+      <path className="house-dark" d="M108 206v-70c8-14 50-14 58 0v70z" /><path className={glass('upstairs')} d="M115 199v-59c8-10 36-10 44 0v59z" /><path className="house-muntin" d="M115 168h44" />
       <path className="house-metal" d="M36 224 58 204h164v20z" /><path className="house-metal-line" d="M78 204 64 224M102 204l-10 20M126 204l-6 20M150 204l-3 20M174 204v20M198 204l3 20" />
       <rect className="house-dark" x="48" y="224" width="174" height="10" /><rect className="house-dark" x="194" y="234" width="12" height="74" /><rect className="house-dark" x="50" y="234" width="10" height="74" />
-      <rect className="house-dark" x="84" y="242" width="94" height="62" rx="1" /><rect className="art-glass" x="91" y="249" width="80" height="48" /><path className="house-muntin is-wide" d="M131 249v48" /><path className="house-muntin" d="M91 275h80" />
+      <rect className="house-dark" x="84" y="242" width="94" height="62" rx="1" /><rect className={glass('downstairs')} x="91" y="249" width="80" height="48" /><path className="house-muntin is-wide" d="M131 249v48" /><path className="house-muntin" d="M91 275h80" />
       <rect className="house-step" x="44" y="306" width="180" height="16" />
 
       {/* Stone entry */}
@@ -74,7 +88,7 @@ export function HouseArt({ garage = 'closed', door = 'closed', windows = 'dark',
         {STONES.map(([x, y, width, shade]) => <rect key={`${x}-${y}`} className={`house-stone-${shade}`} x={x} y={y + 1} width={width} height="12" />)}
       </g>
       <path className="house-trim-line" d="M208 166 280 40l72 126" />
-      <path className="house-dark" d="M266 152v-36c4-8 24-8 28 0v36z" /><path className="art-glass" d="M270 148v-31c4-5 16-5 20 0v31z" /><path className="house-muntin" d="M280 113v35M270 131h20" />
+      <path className="house-dark" d="M266 152v-36c4-8 24-8 28 0v36z" /><path className={glass('entry')} d="M270 148v-31c4-5 16-5 20 0v31z" /><path className="house-muntin" d="M280 113v35M270 131h20" />
       <rect fill="url(#house-brick)" x="246" y="212" width="68" height="106" /><rect className="house-shade" x="246" y="212" width="68" height="106" />
       <rect className="house-dark" x="238" y="203" width="84" height="10" />
       <rect className="house-trim" x="256" y="231" width="48" height="87" />

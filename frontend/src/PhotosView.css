@@ -126,3 +126,5 @@
   .photos-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .photos-grid img { height: 110px; }
 }
+
+.photos-none { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--space-4); }

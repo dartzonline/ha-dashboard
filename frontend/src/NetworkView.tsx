@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import {
-  Activity, ArrowDownToLine, ArrowUpFromLine, Globe, MonitorSmartphone, RotateCw, Router, Search, ShieldCheck, Wifi, WifiOff,
+  Activity, ArrowDownToLine, ArrowUpFromLine, Globe, MonitorSmartphone, RotateCw, Router, Search, ShieldCheck, Waypoints, Wifi, WifiOff,
 } from 'lucide-react'
 import { cachedJson, isAbortError } from './cachedFetch'
 import { ConnectivityPanel, ThroughputPanel } from './NetworkDetail'
@@ -20,6 +20,7 @@ import { PageFrame } from './ui/PageFrame'
 import { EmptyState, InlineError, LoadingState } from './ui/StateMessages'
 import { useTwoTapConfirm } from './ui/useTwoTapConfirm'
 import './NetworkView.css'
+import { NetworkMap } from './NetworkMap'
 import { DownloadsTab } from './DownloadsTab'
 import { downloadsModel, vpnNotice } from './downloadsModel'
 
@@ -36,8 +37,8 @@ interface NetworkViewProps {
   onSelectSlide?: (index: number) => void
 }
 
-/** Is the internet working first; the devices behind it second; the DNS filter that protects them third. */
-const NETWORK_TABS = ['internet', 'devices', 'adguard', 'downloads'] as const
+/** Everything at once first; then the internet, the devices behind it, and the DNS filter that protects them. */
+const NETWORK_TABS = ['map', 'internet', 'devices', 'adguard', 'downloads'] as const
 type NetworkTab = typeof NETWORK_TABS[number]
 
 interface Client {
@@ -314,7 +315,7 @@ export function NetworkView({ entities, onService, onExpand, slide = 0, onSelect
 
   const actions = (
     <>
-      {rangeTabs}
+      {activeTab !== 'map' && rangeTabs}
       {restartEntity && (
         <button
           type="button"
@@ -363,7 +364,9 @@ export function NetworkView({ entities, onService, onExpand, slide = 0, onSelect
           same detail sheet (with its own history chart) that tiles elsewhere in
           the dashboard do -- rather than being a dead read-only figure. */}
       <div className="network-page" id="network-panel" role="tabpanel" aria-labelledby={`network-tab-${activeTab}`}>
-        {activeTab === 'internet' ? (
+        {activeTab === 'map' ? (
+          <NetworkMap online={online} />
+        ) : activeTab === 'internet' ? (
           <>
       <div className="network-view-cards">
         {CARDS.map((card) => {
@@ -563,6 +566,7 @@ export function NetworkView({ entities, onService, onExpand, slide = 0, onSelect
         active={activeTab}
         onChange={(id) => onSelectSlide(NETWORK_TABS.indexOf(id as NetworkTab))}
         tabs={[
+          { id: 'map', label: 'Map', icon: <Waypoints size={15} aria-hidden="true" /> },
           { id: 'internet', label: 'Internet', icon: <Wifi size={15} aria-hidden="true" /> },
           { id: 'devices', label: 'Devices', icon: <MonitorSmartphone size={15} aria-hidden="true" />, badge: dropouts?.devices.length ? dropouts.devices.length : 0, tone: 'warn' },
           { id: 'adguard', label: 'AdGuard', icon: <ShieldCheck size={15} aria-hidden="true" />, badge: adguardProblem ? 1 : 0, tone: 'danger' },

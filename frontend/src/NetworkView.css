@@ -228,3 +228,10 @@
 
 /* Residence: list rules are hairlines. */
 .network-outage-log li, .network-clients li, .network-activity li, .network-ip-log { border-top-color: var(--hairline); }
+
+/* On a short wall panel the router card keeps only what the figures above do not already say, so the
+   interruptions under it fit. */
+@media (min-width: 761px) and (max-height: 850px) {
+  .network-side .network-router dl > :nth-child(n + 3) { display: none; }
+  .network-side .network-outage-log { flex: 1 1 0; min-height: 0; overflow: hidden; }  .network-side .network-outage-log li { padding: 0; font-size: .72rem; line-height: 1.45; white-space: nowrap; } .network-side .network-outage-log span { min-width: 0; } .network-side .network-outage-log small { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .network-side .network-outage-log ul { margin-top: 2px; grid-template-columns: minmax(0, 1fr); }
+}
