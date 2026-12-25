@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from .atomic import write_text_atomic
-from . import heartbeat
+from . import hatch, heartbeat
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,9 @@ def suggest(entity: dict[str, Any]) -> dict[str, str] | None:
     device_class = str(attributes.get("device_class") or "")
     haystack = f"{entity_id} {_name(entity)}".lower()
     if domain == "light":
+        # The rest of the gadget speaks for it instead: the Hatch's night light, the Echo Show's speaker.
+        if hatch.is_gadget_part(entity_id) or (hatch.is_hatch_light(entity_id) and entity_id.endswith("_clock_display")):
+            return None
         return {"sectionId": "lights", "kind": "toggle", "icon": "sparkles" if _FESTIVE.search(haystack) else "lightbulb"}
     if domain == "lock":
         return {"sectionId": "security", "kind": "lock", "icon": "lock"}

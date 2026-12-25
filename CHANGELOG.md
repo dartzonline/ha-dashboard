@@ -3,6 +3,15 @@
 Home Assistant's Supervisor shows this file's newest entries as the add-on's "What's new" release
 notes, so every version bump in `config.yaml` gets a matching entry here.
 
+## 2.7.1 - 2026-12-25: the Hatch and the salt sensor are back
+
+- The Hatch's light and clock tiles and the salt level follow the new names those devices came back with.
+  The softener sensor is found by the end of its name, and may report in feet, inches or metres.
+- The Hatch's status lamps and an Echo Show's screen are no longer treated as room lights, so nothing
+  switches them off as forgotten.
+- A new gadget is offered by its main part (a speaker, a night light) and not by its screen or clock.
+- The network map leaves out weather forecasts that a hub publishes.
+
 ## 2.7.0 - 2026-12-24: pictures on most pages
 
 - **Lights** shows the front of the house, and its windows, garage and lamps light one by one with the

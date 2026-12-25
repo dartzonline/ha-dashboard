@@ -40,7 +40,7 @@ describe('useInsights', () => {
     const first = renderHook(() => useInsights(true))
     await waitFor(() => expect(first.result.current.loading).toBe(false))
     expect(first.result.current.error).toBe('1 of 13 histories unavailable')
-    expect(first.result.current.series.get('sensor.esphome_web_79cc76_salt_level_percent')).toEqual([])
+    expect(first.result.current.series.get('sensor.garrage_salt_level_salt_level_percent')).toEqual([])
     first.unmount()
 
     salt503 = false

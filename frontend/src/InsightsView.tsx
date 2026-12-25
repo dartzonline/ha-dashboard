@@ -352,7 +352,7 @@ export function InsightsView({ entities, series, loading, slide, onSelectSlide, 
   const dashboardBattery = numericState(entities, 'sensor.dashboard_battery_level', 0)
   const download = numericState(entities, 'sensor.cbr750_gateway_download_speed', 0) * mbpsScale
   const upload = numericState(entities, 'sensor.cbr750_gateway_upload_speed', 0) * mbpsScale
-  const salt = numericState(entities, 'sensor.esphome_web_79cc76_salt_level_percent', 0)
+  const salt = numericState(entities, 'sensor.garrage_salt_level_salt_level_percent', 0)
   const airQuality = numericState(entities, 'sensor.dyson_3wf_us_ugf5956a_air_quality_index', 0)
   const airQualityCategory = humanState(entities.get('sensor.dyson_3wf_us_ugf5956a_air_quality_category')?.state)
   const windSpeed = numericState(entities, 'sensor.open_weather_windspeed', 0)
@@ -396,7 +396,7 @@ export function InsightsView({ entities, series, loading, slide, onSelectSlide, 
   // recorder samples on every WebSocket frame was the single largest cost on this page.
   const climateData = useMemo(() => mergeHistory(series, climateSeries), [series])
   const networkData = useMemo(() => mergeHistory(series, networkDefinitions, 5), [series])
-  const saltData = useMemo(() => series.get('sensor.esphome_web_79cc76_salt_level_percent') ?? [], [series])
+  const saltData = useMemo(() => series.get('sensor.garrage_salt_level_salt_level_percent') ?? [], [series])
 
   const energyData = useMemo(() => [
     { name: 'Home', current: monthlyEnergy, previous: 0 },
@@ -552,7 +552,7 @@ export function InsightsView({ entities, series, loading, slide, onSelectSlide, 
       icon: Waves, label: 'Softener salt', value: `${formatNumber(salt)}%`, detail: salt < 25 ? 'Refill soon' : 'Level healthy', tone: salt < 25 ? 'danger' : '',
       detailConfig: {
         id: 'salt', title: 'Water softener salt', subtitle: '30-day salt level trend', value: `${formatNumber(salt)}%`, unit: '%', hours: 24 * 30, chart: 'area',
-        series: [...seriesFor('sensor.esphome_web_79cc76_salt_level_percent', 'Salt level', detailColors.salt)],
+        series: [...seriesFor('sensor.garrage_salt_level_salt_level_percent', 'Salt level', detailColors.salt)],
         explanation: 'An ESPHome distance sensor measures the salt remaining in the brine tank and converts it to a percentage. The 30-day slope shows your consumption rate, and each refill appears as a sharp step upward.',
         factors: [
           { label: 'Current level', value: `${formatNumber(salt)}%`, tone: salt < 25 ? 'danger' : salt < 40 ? 'warn' : 'good' },

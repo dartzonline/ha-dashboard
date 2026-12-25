@@ -33,7 +33,7 @@ const insightEntities: InsightRequest[] = [
   { entityId: 'sensor.open_weather_temperature', hours: 24 },
   { entityId: 'sensor.cbr750_gateway_download_speed', hours: 24, unit: 'KiB/s' },
   { entityId: 'sensor.cbr750_gateway_upload_speed', hours: 24, unit: 'KiB/s' },
-  { entityId: 'sensor.esphome_web_79cc76_salt_level_percent', hours: 24 * 30 },
+  { entityId: 'sensor.garrage_salt_level_salt_level_percent', hours: 24 * 30 },
   { entityId: 'sensor.lawn_plant_sensor_maple_humidity', hours: 24 * 7 },
   { entityId: 'sensor.lawn_plant_sensor_magnolia_humidity', hours: 24 * 7 },
 ]

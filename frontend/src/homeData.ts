@@ -1,3 +1,4 @@
+import { isGadgetPart } from './longRunningLights'
 import type { RegistrySnapshot } from './entityClassifier'
 import type { HAEntity } from './types'
 
@@ -34,7 +35,7 @@ export function buildRooms(entities: Map<string, HAEntity>, registry: RegistrySn
     const room = rooms.get(meta.areaId) ?? { id: meta.areaId, name: registry.areas[meta.areaId] ?? meta.areaId, lights: [], switches: [], temperature: null, unit: '°', open: [], unlocked: [] }
     const domain = entityId.split('.')[0]
     const deviceClass = String(entity.attributes.device_class ?? '')
-    if (domain === 'light') room.lights.push(entity)
+    if (domain === 'light') { if (!isGadgetPart(entityId) && !entityId.endsWith('_clock_display')) room.lights.push(entity) }
     else if (domain === 'switch') room.switches.push(entity)
     else if (domain === 'sensor' && deviceClass === 'temperature' && room.temperature === null) {
       const value = Number(entity.state)

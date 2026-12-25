@@ -89,6 +89,8 @@ def build(states: list[dict[str, Any]], entities: dict[str, dict[str, Any]], dev
     for key in sorted(behind - hubs.keys()):
         device = devices.get(key) or {}
         said = words(key)
+        if "weather" in said.lower():
+            continue  # a forecast a hub publishes, not a thing in the house
         link = radio(platforms[key], device.get("links") or [], said)
         # A Matter or HomeKit device with no hub over it is on Wi-Fi, and the router has it already.
         if link == "hub" and not device.get("via") and not platforms[key] & {"hubitat", "smartthings"}:

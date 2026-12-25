@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 _NIGHT_LIGHT = re.compile(r"^light\.(\w*hatch\w*)_night_light$")
 _LIGHT = re.compile(r"^light\.\w*hatch\w*_(night_light|clock_display)$")
+# A gadget's own screen (the Echo Show) and its status lamps (the Hatch) are lights to Home Assistant only.
+_PART = re.compile(r"^light\.\w+_(screen|indicator)$")
 _CLOCK = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 RED = [255, 0, 0, 0]
 
@@ -84,7 +86,12 @@ def settings_as_dict(settings: HatchSettings) -> dict[str, Any]:
 
 def is_hatch_light(entity_id: str) -> bool:
     """The Hatch's night light or clock: meant to stay on, so nothing may switch it off as forgotten."""
-    return bool(_LIGHT.match(entity_id))
+    return bool(_LIGHT.match(entity_id)) or is_gadget_part(entity_id)
+
+
+def is_gadget_part(entity_id: str) -> bool:
+    """A gadget's screen or status lamp, which is no room's light."""
+    return bool(_PART.match(entity_id))
 
 
 def within(moment: clock_time, start: clock_time, end: clock_time) -> bool:

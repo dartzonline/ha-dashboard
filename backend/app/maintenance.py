@@ -22,6 +22,7 @@ figure, because the device knows things a percentage cannot express.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Iterable
 
 DEAD_STATES = {"unavailable", "unknown"}
@@ -53,6 +54,7 @@ CONSUMABLE_CRITICAL = 0.05
 # looks down at the salt from above. Calibrated from the observed range on this
 # install rather than assumed, and used only as a fallback when the device's own
 # percentage is untrustworthy (see `salt_status`).
+CM_PER = {"mm": 0.1, "cm": 1.0, "m": 100.0, "in": 2.54, "ft": 30.48}
 SALT_FULL_CM = 15.0
 SALT_EMPTY_CM = 55.0
 
@@ -180,8 +182,9 @@ def salt_status(states: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
     worked around.
     """
     index = _index(states)
-    depth_entity = index.get("sensor.esphome_web_79cc76_salt_level")
-    percent_entity = index.get("sensor.esphome_web_79cc76_salt_level_percent")
+    # By the end of the name: the first half is whatever the sensor was called when it was last added.
+    depth_entity = next((entity for key, entity in index.items() if re.match(r"sensor\.\w+_salt_(level|distance)$", key)), None)
+    percent_entity = next((entity for key, entity in index.items() if re.match(r"sensor\.\w+_salt_level_percent$", key)), None)
     if not depth_entity and not percent_entity:
         # The sensor's entities vanish when its ESPHome device stops answering; anything else still
         # named for salt (its automation, its network sensor) says there should be one.
@@ -208,6 +211,8 @@ def salt_status(states: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
         }
 
     depth_cm = _number((depth_entity or {}).get("state")) if depth_entity and depth_entity.get("state") not in DEAD_STATES else None
+    if depth_cm is not None and depth_entity is not None:
+        depth_cm *= CM_PER.get(str((depth_entity.get("attributes") or {}).get("unit_of_measurement")), 1.0)
     reported = _number((percent_entity or {}).get("state")) if percent_entity and percent_entity.get("state") not in DEAD_STATES else None
 
     from_depth: float | None = None

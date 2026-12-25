@@ -15,9 +15,14 @@ export function isHatchLight(entityId: string): boolean {
   return /^light\.\w*hatch\w*_(night_light|clock_display)$/.test(entityId)
 }
 
+/** A gadget's own screen or status lamp (Echo Show, Hatch): a light to Home Assistant, not to the room. */
+export function isGadgetPart(entityId: string): boolean {
+  return /^light\.\w+_(screen|indicator)$/.test(entityId)
+}
+
 function isExemptLight(entity: HAEntity): boolean {
   const searchable = `${entity.entity_id} ${friendlyName(entity)}`.toLowerCase()
-  return isHatchLight(entity.entity_id) || EXEMPT_LIGHT_TERMS.some((term) => searchable.includes(term))
+  return isHatchLight(entity.entity_id) || isGadgetPart(entity.entity_id) || EXEMPT_LIGHT_TERMS.some((term) => searchable.includes(term))
 }
 
 function isGroup(entity: HAEntity): boolean {

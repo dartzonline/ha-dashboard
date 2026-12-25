@@ -437,7 +437,7 @@ export function MaintenanceView({ onExpand, onService, slide = 0, onSelectSlide 
                 type="button"
                 className="maint-link glass-pill"
                 disabled={payload.salt.offline}
-                onClick={() => open('sensor.esphome_web_79cc76_salt_level', 'Salt depth', 'waves')}
+                onClick={() => open('sensor.garrage_salt_level_salt_distance', 'Salt depth', 'waves')}
               >
                 Open depth history
               </button>
